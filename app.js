@@ -89,7 +89,7 @@ async function offDel(a,v){const tag=a.id+':'+v.id;const ks=[];
  await new Promise(r=>{const q=DB.db.transaction('off').objectStore('off').getAll();q.onsuccess=()=>{for(const o of q.result||[])if(o.tag===tag)ks.push(o.url);r()};q.onerror=()=>r()});
  for(const k of ks)await OFF.del(k);render();toast(`「${v.name}」 저장본을 지웠습니다`)}
 const eulReul=w=>{const c=String(w).charCodeAt(String(w).length-1)-0xAC00;return c>=0&&c<11172&&c%28?'을':'를'};
-function offBar(a){const v=verOf(a);if(!v||!offNeeds(a,v))return '';
+function offBar(a){const v=verOf(a);if(a.nodl||!v||!offNeeds(a,v))return '';
  if(OFF.job&&OFF.job.tag===a.id+':'+v.id)return `<div class="offrow">${svg('save')}<span id="offst">저장하는 중… ${OFF.job.done} / ${OFF.job.total}</span><button class="ghost" data-offstop>그만</button></div>`;
  const c=offCount(a,v);
  if(c.n&&c.n===c.all)return `<div class="offrow on">${svg('save')}<span><b>「${esc(v.name)}」 저장됨</b><small>인터넷 없이 들을 수 있습니다</small></span><button class="ghost" data-offdel>지우기</button></div>`;
@@ -113,7 +113,7 @@ function trackSrc(t){if(t.blob){if(!urls[t.id])urls[t.id]=URL.createObjectURL(t.
  if(partOn(t))return partUrl(t,'acc');
  return OFF.url(rawSrc(t))} // 기기에 저장된 곡이면 저장본으로 (인터넷 없이)
 // 내려받기(웹 앱만): 곡 하나 = 지금 고른 반주 파일, 앨범 전체 = catalog의 zip
-const canDL=()=>window.BUILD==='웹';
+const canDL=a=>window.BUILD==='웹'&&!(a&&a.nodl);
 function dlName(t,a){const v=verOf(a),src=rawSrc({...t,album:a}),ext=(src.split('?')[0].match(/\.(\w+)$/)||[])[1]||'m4a';
  return `${String(t.n).padStart(2,'0')} ${t.kind?t.kind+' ':''}${t.title}${v?' ('+v.name+')':''}.${ext}`.replace(/[\\/:*?"<>|]/g,'')}
 function verBar(a){const vs=(a.versions||[]).filter(v=>v.local||a.media); if(vs.length<2)return '';
@@ -135,12 +135,12 @@ function render(){ pickBar();
   albumId=a.id; let h='';
   if(CAT.albums.length>1) h+=`<div class="albums">${CAT.albums.map(x=>`<button data-alb="${x.id}" aria-pressed="${x.id===a.id}"><img src="${esc(x.cover)}" alt=""><span>${esc(x.title)}</span></button>`).join('')}</div>`;
   const total=a.tracks.reduce((s,t)=>s+(t.dur||0),0);
-  h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="sr">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL()&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL()&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
+  h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="sr">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL(a)&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL(a)&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
   let part=null;
   for(const t of a.tracks){
    if(t.part&&t.part!==part){part=t.part;h+=`<h2 class="part"><span>${esc(part)}</span><button class="partplay" data-playpart="${esc(part)}" data-from="${a.id}" aria-label="${esc(part)} 듣기">${svg('play')}${esc(((part.match(/^\s*(\d+\s*부)/)||[])[1]||part.replace(/^\s*\d+\.\s*/,'').split('—')[0].trim()||'이 부').replace(/(\d)\s+부/,'$1부'))} 듣기</button></h2>`}
    const now=cur&&cur.id===t.id;
-   h+=`<div class="row${now?' now':''}">${numCell(t.id,t.n)}<button class="t" data-play="${t.id}" data-from="${a.id}"><b>${t.kind?esc(t.kind)+' ':''}「${esc(t.title)}」</b><small>${fmt(t.dur)}</small></button><button class="icon" data-desc="${t.id}" aria-label="곡 설명">${svg('info')}</button><button class="icon" data-add="${t.id}" aria-label="재생 목록에 넣기">${svg('plus')}</button>${canDL()&&t.src?`<a class="icon" href="${esc(rawSrc({...t,album:a}))}" download="${esc(dlName(t,a))}" aria-label="이 곡 내려받기" title="이 곡 내려받기">${svg('download')}</a>`:''}`;
+   h+=`<div class="row${now?' now':''}">${numCell(t.id,t.n)}<button class="t" data-play="${t.id}" data-from="${a.id}"><b>${t.kind?esc(t.kind)+' ':''}「${esc(t.title)}」</b><small>${fmt(t.dur)}</small></button><button class="icon" data-desc="${t.id}" aria-label="곡 설명">${svg('info')}</button><button class="icon" data-add="${t.id}" aria-label="재생 목록에 넣기">${svg('plus')}</button>${canDL(a)&&t.src?`<a class="icon" href="${esc(rawSrc({...t,album:a}))}" download="${esc(dlName(t,a))}" aria-label="이 곡 내려받기" title="이 곡 내려받기">${svg('download')}</a>`:''}`;
    if(openDesc===t.id) h+=descHtml(t);
    h+='</div>';
   }
@@ -601,7 +601,7 @@ function progPool(P,d){let l=[];for(const a of CAT.albums)if(!a.noradio)for(cons
  if(P.order==='mix'){const s=new Date(progStart(P,d));const r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from);for(let i=l.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}}
  // 오늘의 주제 곡을 앞에 (첫 앨범 기준 곡 번호)
  const D=dayPlan(d),first=CAT.albums[0]&&CAT.albums[0].id,top=[];
- for(const n of D.order){const i=l.findIndex(t=>t.album.id===first&&String(t.n)===String(n));if(i>=0)top.push(l.splice(i,1)[0])}
+ for(const n of D.order){const [ai,nn]=String(n).includes(':')?String(n).split(':'):[first,String(n)];const i=l.findIndex(t=>t.album.id===ai&&String(t.n)===nn);if(i>=0)top.push(l.splice(i,1)[0])}
  // 이번 주일 렉셔너리 본문과 이어지는 곡을 맨 앞에
  try{const rs=rclSongs(rclNext(d));for(const r of rs.reverse()){const i=l.findIndex(t=>t.album.id===r.album.id&&String(t.n)===String(r.n));if(i>=0)top.unshift(l.splice(i,1)[0])}}catch(e){}
  if(P.talk){const T=talkOf(P.talk),n=T?talkN(T,d):-1;if(talkReady(T,n))top.unshift(...talkList2(T,n))}
