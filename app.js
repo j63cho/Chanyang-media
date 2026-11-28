@@ -8,6 +8,8 @@ const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const ERR={list:LS.get('errlog',[]),add(m){this.list.push({t:new Date().toISOString().slice(0,19),b:String(window.BUILD||''),m:String(m).slice(0,300)});this.list=this.list.slice(-30);LS.set('errlog',this.list)}};
 addEventListener('error',e=>ERR.add((e.message||'오류')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||'')));
 addEventListener('unhandledrejection',e=>ERR.add('처리 안 된 오류: '+((e.reason&&e.reason.message)||e.reason)));
+// 곡마다 rel(공개 시각, 예: 2026-11-29T07:00-05:00)이 있으면 그 시각 전에는 숨김
+function relCut(){const now=Date.now();for(const a of CAT.albums||[])a.tracks=(a.tracks||[]).filter(t=>!t.rel||Date.parse(t.rel)<=now)}
 let CAT={albums:[]}, tab='album', albumId=LS.get('album',null), openDesc=null;
 let queue=[], qi=-1, repeat=LS.get('repeat','all'), shuf=LS.get('shuf',false), ver=LS.get('ver','B'), pick=null, mine=[], lists=LS.get('lists',[]), openList=null;
 const urls={};
@@ -761,7 +763,7 @@ function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오
  const rows=[...PROGS.filter(P=>!P.days||P.days.includes(day)),...TPROGS.filter(P=>talkOf(P.talk))].sort((a,b)=>a.from-b.from||(a.talk?1:-1));
  const lst=rows.map(P=>{const T=P.talk&&talkOf(P.talk),n=T?talkN(T):0,soon=T&&n<0,done=T&&n>=T.eps.length;
   return `<li class="${P.id===R.P.id?'cur':''}${P.talk?' talk':''}"><b>${hm(P.from)}–${hm(P.to)}</b><span>${P.talk?`<i class="tag">낭독</i>`:''}${esc(P.name)}<small>${T?esc(soon?`${T.book} · ${+T.start.split('-')[1]}월 ${+T.start.split('-')[2]}일 시작`:done?'방송을 마쳤습니다':`${T.book} · ${n+1}회 「${T.eps[n].t}」`):esc(P.desc)}</small></span></li>`}).join('');
- const D=dayPlan(),dn=cur.album&&cur.album.id===CAT.albums[0]?.id?D.notes[String(cur.n)]:'';
+ const D=dayPlan(),dn=cur.album?D.notes[cur.album.id===CAT.albums[0]?.id?String(cur.n):cur.album.id+':'+cur.n]||'':'';
  const vt=(CAT.albums[0]?.tracks||[]).find(t=>String(t.n)===String(D.verse));
  const note=dn||cur.talk?'':(()=>{if(!(cur.listen&&cur.listen[0]))return '';const ss=String(cur.listen[0][1]).split(/(?<=다\.)\s*/);let o='';for(const x of ss){if((o+x).length>170)break;o+=x+' '}return o.trim()||ss[0]})();
  const now=new Date(),clock=`${now.getHours()<12?'오전':'오후'} ${now.getHours()%12||12}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -781,12 +783,12 @@ function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오
  <p class="rhelp">같은 시간에는 모두 같은 방송을 함께 듣습니다. 낭독은 정해진 시각에 먼저 나오고, 놓친 회는 「지난 회」에서 들을 수 있습니다.</p></section>`}
 // 지난 방송 다시 보기: radio.json days 가운데 오늘 전 날짜(최근 7일)
 function pastDays(){const k=dayKey(new Date()),D=RD().days||{};return Object.keys(D).filter(x=>x<k).sort().reverse().slice(0,7)}
-function pastList(){const R=RD(),T=CAT.albums[0]?.tracks||[],tr=n=>T.find(t=>String(t.n)===String(n)),W='일월화수목금토';
+function pastList(){const R=RD(),T=CAT.albums[0]?.tracks||[],tr=n=>{const s=String(n);if(s.includes(':')){const[ai,k]=s.split(':'),al=CAT.albums.find(x=>x.id===ai),t=al&&al.tracks.find(t=>String(t.n)===k);return t&&{...t,_al:al}}return T.find(t=>String(t.n)===s)},W='일월화수목금토';
  let h=`<div class="tlist rpast"><h3>지난 방송 다시 보기</h3><p class="rclsrc">최근 ${pastDays().length}일의 인사·말씀·진행자의 말</p>`;
  for(const k of pastDays()){const d=R.days[k],[y,m,dd]=k.split('-').map(Number),th=R.themes.find(t=>t.id===d.theme),vt=tr(d.verse);
   h+=`<details><summary><b>${m}월 ${dd}일 (${W[new Date(y,m-1,dd).getDay()]})</b> ${esc(d.title||'')}${th?` <small>${esc(th.name)}</small>`:''}</summary>`
    +(d.greeting?`<p>${esc(d.greeting)}</p>`:'')+(vt&&vt.verse?`<blockquote><small>그날의 말씀</small>${esc(vt.verse)}</blockquote>`:'')
-   +`<ol>${(d.order||[]).map(n=>{const t=tr(n);return `<li><b>${t?esc(label({...t,album:CAT.albums[0]})):n}</b>${d.notes&&d.notes[String(n)]?`<span>${esc(d.notes[String(n)])}</span>`:''}</li>`}).join('')}</ol></details>`}
+   +`<ol>${(d.order||[]).map(n=>{const t=tr(n);return `<li><b>${t?esc(label({...t,album:t._al||CAT.albums[0]})):n}</b>${d.notes&&d.notes[String(n)]?`<span>${esc(d.notes[String(n)])}</span>`:''}</li>`}).join('')}</ol></details>`}
  sheet(h+`<button class="pill" data-close>닫기</button></div>`)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-rpast]'))pastList()});
 function talkList(id){const T=talkOf(id);if(!T)return;const n=Math.min(talkN(T),T.eps.length-1);
@@ -851,6 +853,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
  CAT=(isWeb?local:LS.get('cat',null)||local)||{albums:[]};
  if(!isWeb)try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const r=await fetch(REMOTE+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});
   if(r.ok){const j=await r.json();if(j&&Array.isArray(j.albums)&&j.albums.length){CAT=j;LS.set('cat',j)}}}catch(e){}
+ relCut();
  await loadRadio(isWeb&&!!window.CATALOG);
  await loadRcl(isWeb&&!!window.CATALOG);
  await loadPlan();
