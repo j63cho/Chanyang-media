@@ -135,7 +135,7 @@ function render(){ pickBar();
  if(tab==='album'){
   const a=album(albumId)||CAT.albums[0]; if(!a){v.innerHTML='<p class="empty">앨범이 없습니다.</p>';return}
   albumId=a.id; let h='';
-  if(CAT.albums.length>1) h+=`<div class="albums">${CAT.albums.map(x=>`<button data-alb="${x.id}" aria-pressed="${x.id===a.id}"><img src="${esc(x.cover)}" alt=""><span>${esc(x.title)}</span></button>`).join('')}</div>`;
+  if(CAT.albums.length>1) h+=`<div class="albums">${CAT.albums.map(x=>`<button data-alb="${x.id}" aria-pressed="${x.id===a.id}"><i class="abadge">${esc(x.badge||x.title.replace(/^(오라토리오|칸타타)\s*/,'').slice(0,2))}</i><span>${esc(x.title)}</span></button>`).join('')}</div>`;
   const total=a.tracks.reduce((s,t)=>s+(t.dur||0),0);
   h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="sr">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL(a)&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL(a)&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
   let part=null;

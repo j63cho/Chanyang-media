@@ -57,6 +57,8 @@ main,.player .pt,.pickbar>.pin,.lyrtop,.lyrin,.sheet>div{zoom:var(--z)}
 .albums{display:flex;gap:10px;overflow-x:auto;padding:14px 0 0;scrollbar-width:none}
 .albums button{justify-content:flex-start;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);white-space:nowrap}
 .albums img{width:40px;height:40px;border-radius:8px;object-fit:cover}
+.albums .abadge{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--gold);color:var(--on);font-style:normal;font-weight:700;font-size:12px;letter-spacing:-.5px;flex:none}
+.albums button[aria-pressed=true] .abadge{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--gold)}
 .albums button[aria-pressed=true]{border-color:var(--gold);background:var(--gold2)}
 .hero{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:20px;align-items:center;padding:20px 0 12px}
 .hero img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;box-shadow:0 12px 30px rgba(50,20,100,.25)}
