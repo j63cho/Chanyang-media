@@ -733,19 +733,19 @@ var BKEEP=[],BUNLOCK=false;const BSIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm1
 // 아이폰: 무음 스위치가 켜져 있어도 들리게, 첫 누름 때 소리 없는 짧은 음을 한 번 틀어 소리 통로를 엶
 function bUnlock(){if(BUNLOCK||NTTS)return;BUNLOCK=true;try{const a=new Audio(BSIL);a.setAttribute('playsinline','');a.volume=0.01;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function bRateLabel(){const r=LS.get('brate',0.95);return (BRATES.find(x=>x[0]===r)||BRATES[1])[1]}
-function bVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));const want=LS.get('bvoice',null);return vs.find(v=>v.name===want)||vs.find(v=>/premium|enhanced|고급/i.test(v.name))||vs[0]||null}catch(e){return null}}
+function bVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));const want=LS.get('bvoice',null);return vs.find(v=>(v.voiceURI||v.name)===want)||vs.find(v=>v.name===want)||vs.find(v=>/premium|enhanced|고급/i.test(v.name+' '+(v.voiceURI||'')))||vs[0]||null}catch(e){return null}}
 async function bVoices(){if(NTTS){try{const r=await NTTS.getSupportedVoices();return (r.voices||[]).map((v,k)=>({id:k,name:v.name||v.voiceURI||('목소리 '+(k+1)),lang:v.lang||''})).filter(v=>/^ko/i.test(v.lang))}catch(e){return []}}
  let vs=[];try{vs=speechSynthesis.getVoices();if(!vs.length){await new Promise(r=>setTimeout(r,600));vs=speechSynthesis.getVoices()}}catch(e){}
- return vs.filter(v=>/^ko/i.test(v.lang)).map(v=>({id:v.name,name:v.name,lang:v.lang}))}
+ return vs.filter(v=>/^ko/i.test(v.lang)).map(v=>({id:v.voiceURI||v.name,name:v.name+(/enhanced|premium/i.test(v.voiceURI||'')&&!/enhanced|premium|고급/i.test(v.name)?' (고급)':''),lang:v.lang}))}
 function bVoiceName(n){return String(n).replace(/\s*\(.*?\)\s*/g,' ').replace(/ko-?kr|korean|한국어/ig,'').replace(/\s+/g,' ').trim()||String(n)}
 async function bVoicePick(){const vs=await bVoices();const cur=LS.get('bvoice',null);
  if(!vs.length){sheet(`<h3>목소리 고르기</h3><p class="empty">이 기기에서 한국어 목소리를 찾지 못했습니다.<br>아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 목소리를 받아 주세요.</p><button class="ghost" data-close>닫기</button>`);return}
- const def=NTTS?null:(bVoice()||{}).name;
- sheet(`<h3>목소리 고르기</h3><p class="bsrc">누르면 한 구절을 읽어 들려 드립니다.</p><div class="bvlist">${vs.map(v=>`<button class="bpk${(cur!==null?String(cur)===String(v.id):v.name===def)?' on':''}" data-bv="${esc(String(v.id))}">${esc(bVoiceName(v.name))}${/premium|enhanced|고급/i.test(v.name)?' ★':''}</button>`).join('')}</div>
+ const dv=NTTS?null:bVoice();const def=dv?(dv.voiceURI||dv.name):null;
+ sheet(`<h3>목소리 고르기</h3><p class="bsrc">누르면 한 구절을 읽어 들려 드립니다.</p><div class="bvlist">${vs.map(v=>`<button class="bpk${(cur!==null?String(cur)===String(v.id):String(v.id)===def)?' on':''}" data-bv="${esc(String(v.id))}">${esc(bVoiceName(v.name))}${/premium|enhanced|고급/i.test(v.name)?' ★':''}</button>`).join('')}</div>
  <p class="bsrc">아이폰은 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 「고급」 목소리를 받으면 여기에 더 나옵니다.</p><button class="ghost" data-close>닫기</button>`)}
 function bSay(text){const rate=LS.get('brate',0.95);
  if(NTTS){const o={text,lang:'ko-KR',rate,pitch:1,volume:1,category:'playback'};const v=LS.get('bvoice',null);if(v!==null&&v!==''&&!isNaN(+v))o.voice=+v;return NTTS.speak(o)}
- return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=rate;const v=bVoice();if(v)u.voice=v;BKEEP.push(u);if(BKEEP.length>5)BKEEP.shift();try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+ return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=rate;const v=bVoice();if(v){u.voice=v;u.lang=v.lang}BKEEP.push(u);if(BKEEP.length>5)BKEEP.shift();try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
   u.onstart=()=>{BREAD.started=true};u.onend=()=>res();u.onerror=e=>(e.error==='interrupted'||e.error==='canceled')?res():rej(e);speechSynthesis.speak(u)})}
 function bBtn(){const b=$('#bRead');if(b)b.innerHTML=BREAD.on?svg('pause')+'멈춤':svg('play')+'듣기'}
 function bStop(){if(!BREAD.on)return;BREAD.on=false;BREAD.run++;try{NTTS?NTTS.stop():speechSynthesis.cancel()}catch(e){}
