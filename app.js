@@ -848,7 +848,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
  $('#bplay').innerHTML=svg('play');$('#npPlay').innerHTML=svg('play'); applySet(); showRep(); $('#bver').textContent='주찬양 플레이어'+(window.BUILD?' · 판 '+window.BUILD:''); await DB.open(); await OFF.load(); mine=(await DB.all()).sort((a,b)=>a.added-b.added);
  // 곡 목록: 저장소(인터넷)에서 새로 받고, 안 되면 마지막에 받은 것, 그것도 없으면 앱 안의 것
  const REMOTE='https://raw.githubusercontent.com/j63cho/Chanyang-media/main/catalog.json';
- let local=null; try{local=await (await fetch(window.CATALOG||'catalog.json')).json()}catch(e){}
+ let local=null; try{local=await (await fetch((window.CATALOG||'catalog.json')+(window.BUILD==='웹'?'?t='+Date.now():''),{cache:'no-store'})).json()}catch(e){}
  const isWeb=window.BUILD==='웹'; // 웹 앱(링크)은 바깥 주소를 막으므로 자기 안의 곡 목록만 씀
  CAT=(isWeb?local:LS.get('cat',null)||local)||{albums:[]};
  if(!isWeb)try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const r=await fetch(REMOTE+'?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});
