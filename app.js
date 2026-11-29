@@ -138,11 +138,12 @@ function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
   if(CAT.albums.length>1) h+=`<div class="albums">${CAT.albums.map(x=>`<button data-alb="${x.id}" aria-pressed="${x.id===a.id}"><i class="abadge">${esc(x.badge||x.title.replace(/^(오라토리오|칸타타)\s*/,'').slice(0,2))}</i><span>${esc(x.title)}</span></button>`).join('')}</div>`;
   const total=a.tracks.reduce((s,t)=>s+(t.dur||0),0);
   h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="sr">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL(a)&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL(a)&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
+  if(a.lock&&!albOpen(a.id))h+=`<div class="bkbuy"><p>앞 ${a.lock.free}곡은 누구나 들을 수 있습니다. 나머지 곡은 구입하신 분이 <b>열쇠 코드</b>를 넣으면 열립니다. 주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.</p><div class="row"><a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a><button class="ghost" data-albcode="${a.id}">열쇠 코드 넣기</button></div></div>`;
   let part=null;
   for(const t of a.tracks){
    if(t.part&&t.part!==part){part=t.part;h+=`<h2 class="part"><span>${esc(part)}</span><button class="partplay" data-playpart="${esc(part)}" data-from="${a.id}" aria-label="${esc(part)} 듣기">${svg('play')}${esc(((part.match(/^\s*(\d+\s*부)/)||[])[1]||part.replace(/^\s*\d+\.\s*/,'').split('—')[0].trim()||'이 부').replace(/(\d)\s+부/,'$1부'))} 듣기</button></h2>`}
    const now=cur&&cur.id===t.id;
-   h+=`<div class="row${now?' now':''}">${numCell(t.id,t.n)}<button class="t" data-play="${t.id}" data-from="${a.id}"><b>${t.kind?esc(t.kind)+' ':''}「${esc(t.title)}」</b><small>${fmt(t.dur)}</small></button><button class="icon" data-desc="${t.id}" aria-label="곡 설명">${svg('info')}</button><button class="icon" data-add="${t.id}" aria-label="재생 목록에 넣기">${svg('plus')}</button>${canDL(a)&&t.src?`<a class="icon" href="${esc(rawSrc({...t,album:a}))}" download="${esc(dlName(t,a))}" aria-label="이 곡 내려받기" title="이 곡 내려받기">${svg('download')}</a>`:''}`;
+   h+=`<div class="row${now?' now':''}">${numCell(t.id,t.n)}<button class="t" data-play="${t.id}" data-from="${a.id}"><b>${t.kind?esc(t.kind)+' ':''}「${esc(t.title)}」</b><small>${tLock({...t,album:a})?'🔒 ':''}${fmt(t.dur)}</small></button><button class="icon" data-desc="${t.id}" aria-label="곡 설명">${svg('info')}</button><button class="icon" data-add="${t.id}" aria-label="재생 목록에 넣기">${svg('plus')}</button>${canDL(a)&&t.src?`<a class="icon" href="${esc(rawSrc({...t,album:a}))}" download="${esc(dlName(t,a))}" aria-label="이 곡 내려받기" title="이 곡 내려받기">${svg('download')}</a>`:''}`;
    if(openDesc===t.id) h+=descHtml(t);
    h+='</div>';
   }
@@ -189,7 +190,16 @@ function descHtml(t){
 }
 
 // ---------- 재생 ----------
-function setQueue(list,i,src,mix){const o=list.slice();let l=o;if(mix||shuf){l=shuffled(o,mix?-1:i);i=0;l.orig=o;o.src=src}queue=l;queue.src=src;qi=i;load(true)}
+// ---------- 앨범 잠금: 앞 몇 곡만 듣기 (라디오는 잠그지 않음) ----------
+function albOpen(id){return !!LS.get('albkey_'+id,'')}
+function tLock(t){const a=t&&t.album;const L=a&&a.lock;if(!L||albOpen(a.id))return false;const k=(a.tracks||[]).findIndex(x=>x.id===t.id);return k>=L.free}
+async function albHash(code){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jcy-album:'+String(code).toUpperCase().replace(/[^A-Z0-9]/g,'')));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function albLockSheet(id){const a=album(id);if(!a||!a.lock)return;
+ sheet(`<h3>🔒 ${a.lock.free+1}곡부터는 열쇠 코드가 필요합니다</h3><p class="bsrc">「${esc(a.title)}」은 앞 ${a.lock.free}곡을 누구나 들을 수 있습니다. 나머지는 구입하신 분이 받은 <b>열쇠 코드</b>를 넣으면 열립니다. (주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.)</p>
+ <input id="albin" class="bkin" placeholder="열쇠 코드 (예: XMAS-…)" autocapitalize="characters" autocomplete="off">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="bkbuyb" style="border:0;min-width:96px;justify-content:center" data-albok="${id}">열기</button><a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a></div>
+ <p id="albmsg" class="bsrc" style="margin-top:8px"></p>`)}
+function setQueue(list,i,src,mix){const ck=list[i];if(ck&&tLock(ck)){albLockSheet(ck.album.id);return}list=list.filter(t=>!tLock(t));if(!list.length)return;i=Math.max(0,list.indexOf(ck));const o=list.slice();let l=o;if(mix||shuf){l=shuffled(o,mix?-1:i);i=0;l.orig=o;o.src=src}queue=l;queue.src=src;qi=i;load(true)}
 function load(play){
  const t=queue[qi]; if(!t)return;
  setSrc(t); partsSetup(t); LS.set('last',{id:t.id,src:queue.src,ids:queue.map(x=>x.id)});
@@ -769,10 +779,13 @@ async function bkNext(auto){const p=bkPos(),b=p.id&&bkBook(p.id);if(!b||p.n==nul
  bkSetPos({id:b.id,n});await bookLoad();scrollTo(0,0);return true}
 document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-bmode]')){bStop();LS.set('bmode',b.dataset.bmode);render();scrollTo(0,0);return}
+ if(b=e.target.closest('[data-albcode]')){albLockSheet(b.dataset.albcode);return}
+ if(b=e.target.closest('[data-albok]')){const id=b.dataset.albok,a=album(id),code=($('#albin').value||'').trim();if(!code){$('#albmsg').textContent='열쇠 코드를 넣어 주세요';return}
+  if(a&&a.lock&&await albHash(code)===a.lock.h){LS.set('albkey_'+id,code);$('#sheet').classList.remove('open');toast('앨범 전체가 열렸습니다');render()}else $('#albmsg').textContent='열쇠 코드가 맞지 않습니다. 대문자·숫자를 다시 확인해 주세요.';return}
  if(e.target.closest('[data-bkhome]')){bkSetPos({id:null,n:null});bookLoad();scrollTo(0,0);return}
  if(e.target.closest('[data-bktoc]')){bStop();const p=bkPos();bkSetPos({id:p.id,n:null});bookLoad();scrollTo(0,0);return}
  if(b=e.target.closest('[data-bkopen]')){bkSetPos({id:b.dataset.bkopen,n:b.dataset.bkn!=null?+b.dataset.bkn:null});bookLoad();scrollTo(0,0);return}
- if(b=e.target.closest('[data-bkch]')){const p=bkPos(),bk=bkBook(p.id),n=+b.dataset.bkch;if(n>=bk.free&&!bkCode(bk.id)){bkLockSheet(bk.id);return}bkSetPos({id:p.id,n});bookLoad();scrollTo(0,0);return}
+ if(b=e.target.closest('[data-bkch]')){const p=bkPos(),bk=bkBook(p.id),n=+b.dataset.bkch;if(n>=bk.free&&!bkCode(bk.id)){window.open(bk.buy,'_blank','noopener');return}bkSetPos({id:p.id,n});bookLoad();scrollTo(0,0);return}
  if(b=e.target.closest('[data-bkgo]')){bStop();const p=bkPos(),bk=bkBook(p.id),n=p.n+(+b.dataset.bkgo);if(n<0||n>=bk.chapters.length)return;if(n>=bk.free&&!bkCode(bk.id)){bkLockSheet(bk.id);return}bkSetPos({id:p.id,n});bookLoad();scrollTo(0,0);return}
  if(b=e.target.closest('[data-bkcode]')){bkLockSheet(b.dataset.bkcode);return}
  if(b=e.target.closest('[data-bkok]')){const id=b.dataset.bkok,code=($('#bkin').value||'').trim();if(!code){$('#bkmsg').textContent='열쇠 코드를 넣어 주세요';return}
@@ -939,7 +952,7 @@ function openShared(){const q=new URLSearchParams(location.search);const s=q.get
  let A=null,i=-1;for(const a of CAT.albums){const k=a.tracks.findIndex(t=>t.id===s);if(k>=0){A=a;i=k;break}}if(!A){toast('링크의 곡을 찾지 못했습니다');return false}
  const v=q.get('v');if(v&&(A.versions||[]).some(x=>x.id===v)){ver=v;LS.set('ver',v)}
  const p=q.get('p'),T=A.tracks[i];if(p&&Array.isArray(T.parts)&&T.parts.some(x=>x.k===p)){partsOn=true;LS.set('partsOn',true);const o={};for(const x of T.parts)o[x.k]=x.k===p||x.k==='acc'?2:1;PL[T.id]=o;LS.set('partLv',PL)}
- albumId=A.id;tab='album';const l=A.tracks.map(t=>({...t,album:A}));l.src='album:'+A.id;queue=l;qi=i;
+ albumId=A.id;tab='album';if(tLock({...A.tracks[i],album:A})){setTimeout(()=>albLockSheet(A.id),300);return false}const l=A.tracks.map(t=>({...t,album:A})).filter(t=>!tLock(t));i=Math.max(0,l.findIndex(t=>t.id===s));l.src='album:'+A.id;queue=l;qi=i;
  const tt=+q.get('t')||0;au.addEventListener('loadedmetadata',()=>{if(tt>0&&tt<(au.duration||0)-2)au.currentTime=tt},{once:true});
  load(false);applyPartVols();
  const m=q.get('m');if(m==='lyr'||m==='score'){lmode=m;LS.set('lmode',m)}
