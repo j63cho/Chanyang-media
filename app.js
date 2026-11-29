@@ -729,6 +729,9 @@ document.addEventListener('click',e=>{let b;
 const NTTS=(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()&&CAP.registerPlugin)?CAP.registerPlugin('TextToSpeech'):null;
 var BRATES=[[0.8,'느리게'],[0.95,'보통'],[1.15,'빠르게']];
 var BREAD={on:false,run:0};
+var BKEEP=[],BUNLOCK=false;const BSIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+// 아이폰: 무음 스위치가 켜져 있어도 들리게, 첫 누름 때 소리 없는 짧은 음을 한 번 틀어 소리 통로를 엶
+function bUnlock(){if(BUNLOCK||NTTS)return;BUNLOCK=true;try{const a=new Audio(BSIL);a.setAttribute('playsinline','');a.volume=0.01;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function bRateLabel(){const r=LS.get('brate',0.95);return (BRATES.find(x=>x[0]===r)||BRATES[1])[1]}
 function bVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));const want=LS.get('bvoice',null);return vs.find(v=>v.name===want)||vs.find(v=>/premium|enhanced|고급/i.test(v.name))||vs[0]||null}catch(e){return null}}
 async function bVoices(){if(NTTS){try{const r=await NTTS.getSupportedVoices();return (r.voices||[]).map((v,k)=>({id:k,name:v.name||v.voiceURI||('목소리 '+(k+1)),lang:v.lang||''})).filter(v=>/^ko/i.test(v.lang))}catch(e){return []}}
@@ -742,8 +745,8 @@ async function bVoicePick(){const vs=await bVoices();const cur=LS.get('bvoice',n
  <p class="bsrc">아이폰은 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 「고급」 목소리를 받으면 여기에 더 나옵니다.</p><button class="ghost" data-close>닫기</button>`)}
 function bSay(text){const rate=LS.get('brate',0.95);
  if(NTTS){const o={text,lang:'ko-KR',rate,pitch:1,volume:1,category:'playback'};const v=LS.get('bvoice',null);if(v!==null&&v!==''&&!isNaN(+v))o.voice=+v;return NTTS.speak(o)}
- return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=rate;const v=bVoice();if(v)u.voice=v;
-  u.onend=()=>res();u.onerror=e=>(e.error==='interrupted'||e.error==='canceled')?res():rej(e);speechSynthesis.speak(u)})}
+ return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=rate;const v=bVoice();if(v)u.voice=v;BKEEP.push(u);if(BKEEP.length>5)BKEEP.shift();try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
+  u.onstart=()=>{BREAD.started=true};u.onend=()=>res();u.onerror=e=>(e.error==='interrupted'||e.error==='canceled')?res():rej(e);speechSynthesis.speak(u)})}
 function bBtn(){const b=$('#bRead');if(b)b.innerHTML=BREAD.on?svg('pause')+'멈춤':svg('play')+'듣기'}
 function bStop(){if(!BREAD.on)return;BREAD.on=false;BREAD.run++;try{NTTS?NTTS.stop():speechSynthesis.cancel()}catch(e){}
  document.querySelectorAll('#btext .bv.reading').forEach(p=>p.classList.remove('reading'));bBtn()}
@@ -751,8 +754,9 @@ function bVerseText(p){return [...p.childNodes].filter(n=>n.nodeName!=='SUP').ma
 async function bRead(from){
  if(!NTTS&&!('speechSynthesis' in window)){toast('이 기기에서는 읽어 주기를 쓸 수 없습니다');return}
  try{if(!au.paused)au.pause()}catch(e){}
- try{if(!NTTS)speechSynthesis.cancel()}catch(e){}
- const run=++BREAD.run;BREAD.on=true;bBtn();
+ bUnlock();try{if(!NTTS&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel()}catch(e){}
+ const run=++BREAD.run;BREAD.on=true;BREAD.started=false;bBtn();
+ if(!NTTS)setTimeout(()=>{if(run===BREAD.run&&BREAD.on&&!BREAD.started&&!speechSynthesis.speaking)toast('소리가 안 나면: 무음 스위치를 끄고 소리 크기를 올린 뒤 다시 눌러 주세요')},3500);
  const ps=[...document.querySelectorAll('#btext .bv')];
  if(!from){const h=$('#btext .bch');if(h){try{await bSay(h.textContent+'.')}catch(e){}if(run!==BREAD.run)return}}
  for(let k=from||0;k<ps.length;k++){if(run!==BREAD.run)return;const p=ps[k];
@@ -766,7 +770,7 @@ async function bRead(from){
 document.addEventListener('click',e=>{let b;
  if(e.target.closest('[data-blisten]')){BREAD.on?bStop():bRead(0);return}
  if(e.target.closest('[data-bvoice]')){bStop();bVoicePick();return}
- if(b=e.target.closest('[data-bv]')){LS.set('bvoice',b.dataset.bv);document.querySelectorAll('[data-bv]').forEach(x=>x.classList.toggle('on',x===b));try{NTTS?NTTS.stop():speechSynthesis.cancel()}catch(e){}bSay('태초에 하나님이 천지를 창조하시니라').catch(()=>{});return}
+ if(b=e.target.closest('[data-bv]')){LS.set('bvoice',b.dataset.bv);document.querySelectorAll('[data-bv]').forEach(x=>x.classList.toggle('on',x===b));bUnlock();try{NTTS?NTTS.stop():((speechSynthesis.speaking||speechSynthesis.pending)&&speechSynthesis.cancel())}catch(e){}bSay('태초에 하나님이 천지를 창조하시니라').catch(()=>{});return}
  if(e.target.closest('[data-brate]')){const r=LS.get('brate',0.95);const k=BRATES.findIndex(x=>x[0]===r);const n=BRATES[(k+1)%BRATES.length];LS.set('brate',n[0]);
   document.querySelectorAll('[data-brate]').forEach(x=>x.textContent=n[1]);if(BREAD.on){const ps=[...document.querySelectorAll('#btext .bv')];const k2=ps.findIndex(p=>p.classList.contains('reading'));bRead(Math.max(0,k2))}return}
  if(BREAD.on&&(b=e.target.closest('#btext .bv'))){const ps=[...document.querySelectorAll('#btext .bv')];bRead(ps.indexOf(b))}});
