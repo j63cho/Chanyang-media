@@ -131,7 +131,7 @@ function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
  navSel();
  const v=$('#view'); const cur=queue[qi];
  if(tab==='radio'){v.innerHTML=radioHtml();return}
- if(tab==='bible'){v.innerHTML=bibleShell();bibleLoad();return}
+ if(tab==='bible'){if(LS.get('bmode','bible')==='book'){v.innerHTML=bookShell();bookLoad();return}v.innerHTML=bibleShell();bibleLoad();return}
  if(tab==='album'){
   const a=album(albumId)||CAT.albums[0]; if(!a){v.innerHTML='<p class="empty">앨범이 없습니다.</p>';return}
   albumId=a.id; let h=''; if(!cur&&a.cover){const pi=$('#pimg');if(pi&&pi.getAttribute('src')!==a.cover)pi.src=a.cover}
@@ -702,7 +702,8 @@ async function bShow(ref,title){if(!await bIndex()){toast('성경을 열 수 없
   try{const B=await bBook(p.i);h+=`<section class="bpass"><h4>${esc(p.label)}</h4>${bVerses(B,p.segs)}
   <button class="ghost bmore" data-bread="${p.i}|${p.segs[0][0]}">${svg('book')}${esc(B.n)} ${p.segs[0][0]}장 전체 읽기</button></section>`}catch(e){h+=`<p class="bmiss">${esc(p.label)} — 불러오지 못했습니다.</p>`}}
  h+=`<p class="bsrc">성경전서 개역한글판</p><button class="pill" data-close>닫기</button></div>`;sheet(h);$('#sheetIn').scrollTop=0}
-function bibleShell(){return `<section class="bible"><div class="btop"><button class="ghost" data-bpick="book" id="bBookBtn">${svg('book')}<b>…</b></button><button class="ghost" data-bpick="ch" id="bChBtn">…장</button><span class="bver">개역한글</span><button class="ghost bread" id="bRead" data-blisten aria-label="본문 듣기">${svg('play')}듣기</button><button class="ghost brate" data-brate aria-label="읽는 빠르기">${bRateLabel()}</button><button class="ghost brate" data-bvoice aria-label="목소리 고르기">목소리</button><button class="ghost bfont" data-bset aria-label="글꼴과 글자 크기">가</button></div><div id="btext" class="btext"><p class="empty">불러오는 중…</p></div>
+function bmodeBar(m){return `<div class="bmode"><button data-bmode="bible" class="${m==='bible'?'on':''}">성경</button><button data-bmode="book" class="${m==='book'?'on':''}">내 책</button></div>`}
+function bibleShell(){return `<section class="bible">${bmodeBar('bible')}<div class="btop"><button class="ghost" data-bpick="book" id="bBookBtn">${svg('book')}<b>…</b></button><button class="ghost" data-bpick="ch" id="bChBtn">…장</button><span class="bver">개역한글</span><button class="ghost bread" id="bRead" data-blisten aria-label="본문 듣기">${svg('play')}듣기</button><button class="ghost brate" data-brate aria-label="읽는 빠르기">${bRateLabel()}</button><button class="ghost brate" data-bvoice aria-label="목소리 고르기">목소리</button><button class="ghost bfont" data-bset aria-label="글꼴과 글자 크기">가</button></div><div id="btext" class="btext"><p class="empty">불러오는 중…</p></div>
  <div class="bar bnavbar"><button class="ghost" data-bgo="-1">◀ 앞 장</button><button class="ghost" data-bgo="1">다음 장 ▶</button></div></section>`}
 async function bibleLoad(){const X=await bIndex();const t=$('#btext');if(!t)return;if(!X){t.innerHTML='<p class="empty">성경 파일을 열 수 없습니다.</p>';return}
  let {i,c}=bpos;i=Math.max(0,Math.min(65,i|0));c=Math.max(1,Math.min(X.books[i][2],c|0));bpos={i,c};LS.set('bpos',bpos);
@@ -725,6 +726,57 @@ document.addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-bgo]')){const X=BIDX;if(!X)return;let {i,c}=bpos;c+=+b.dataset.bgo;
   if(c<1){if(i>0){i--;c=X.books[i][2]}else c=1}else if(c>X.books[i][2]){if(i<65){i++;c=1}else c=X.books[i][2]}
   bGo(i,c)}});
+// ---------- 내 책 — 조재원 목사 책 읽기·듣기 (앞 20% 무료, 나머지는 열쇠 코드로 엶) ----------
+const BKBASE='https://raw.githubusercontent.com/j63cho/Chanyang-media/main/books/';
+var BKX=null,BKF={},BKL={};
+function bkPos(){return LS.get('bkpos',{id:null,n:null})}
+function bkSetPos(p){LS.set('bkpos',p)}
+async function bkIndex(){if(BKX)return BKX;try{BKX=await (await fetch(BKBASE+'index.json?t='+Date.now(),{cache:'no-store'})).json()}catch(e){BKX=null}return BKX}
+function bkBook(id){return (BKX||[]).find(b=>b.id===id)}
+function bkCode(id){return LS.get('bkcode_'+id,'')}
+async function bkKey(code){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jcy-book:'+String(code).toUpperCase().replace(/[^A-Z0-9]/g,'')));return crypto.subtle.importKey('raw',d,'AES-GCM',false,['decrypt'])}
+async function bkUnlock(id,code){const buf=new Uint8Array(await (await fetch(BKBASE+id+'/locked.bin?v='+((bkBook(id)||{}).v||''))).arrayBuffer());
+ const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},await bkKey(code),buf.slice(12));BKL[id]=JSON.parse(new TextDecoder().decode(p));return true}
+async function bkChapter(id,n){const b=bkBook(id);if(!b)return null;
+ if(n<b.free){if(!BKF[id])BKF[id]=await (await fetch(BKBASE+id+'/free.json?v='+b.v)).json();return BKF[id][n]}
+ if(!BKL[id]){const c=bkCode(id);if(!c)return 'locked';try{await bkUnlock(id,c)}catch(e){LS.set('bkcode_'+id,'');return 'locked'}}
+ return BKL[id][n-b.free]||null}
+function bookShell(){return `<section class="bible">${bmodeBar('book')}<div id="bkbody"><p class="empty">책장을 여는 중…</p></div></section>`}
+async function bookLoad(){const X=await bkIndex();const w=$('#bkbody');if(!w)return;
+ if(!X){w.innerHTML='<p class="empty">책 목록을 열 수 없습니다. 인터넷을 확인해 주세요.</p>';return}
+ const p=bkPos();const b=p.id&&bkBook(p.id);
+ if(!b){const last=LS.get('bklast',null),lb=last&&bkBook(last.id);
+  w.innerHTML=(lb?`<button class="bkcard bkcont" data-bkopen="${lb.id}" data-bkn="${last.n}"><b>▶ 이어 읽기</b><span>${esc(lb.title)} · ${esc(lb.chapters[last.n]||'')}</span></button>`:'')+
+   X.map(x=>`<button class="bkcard" data-bkopen="${x.id}"><b>${esc(x.title)}</b><span>${esc(x.sub)} · ${esc(x.author)}</span><span class="bkmeta">${x.chapters.length}개 장 · ${bkCode(x.id)?'전체 열림 ✓':'앞 '+x.free+'개 장 무료'}</span></button>`).join('');return}
+ if(p.n==null){const open=!!bkCode(b.id);
+  w.innerHTML=`<div class="bktop"><button class="ghost" data-bkhome>‹ 책장</button></div><h2 class="bch">${esc(b.title)}</h2><p class="bksub">${esc(b.sub)} · ${esc(b.author)}</p>
+   ${open?'':`<div class="bkbuy"><p>앞 ${b.free}개 장은 누구나 읽고 들을 수 있습니다. 나머지는 책을 사신 분이 책 맨 끝에 있는 <b>열쇠 코드</b>를 넣으면 열립니다.</p><div class="row"><a class="bkbuyb" href="${esc(b.buy)}" target="_blank" rel="noopener">구글 플레이에서 사기</a><button class="ghost" data-bkcode="${b.id}">열쇠 코드 넣기</button></div></div>`}
+   <div class="bktoc">${b.chapters.map((t,k)=>`<button class="bpk" data-bkch="${k}">${k>=b.free&&!open?'🔒 ':''}${esc(t)}</button>`).join('')}</div>`;return}
+ const c=await bkChapter(b.id,p.n);if(tab!=='bible'||LS.get('bmode','bible')!=='book')return;
+ if(c==='locked'){bkSetPos({id:b.id,n:null});bookLoad();bkLockSheet(b.id);return}
+ if(!c){bkSetPos({id:b.id,n:null});bookLoad();return}
+ LS.set('bklast',{id:b.id,n:p.n});
+ w.innerHTML=`<div class="btop"><button class="ghost" data-bktoc>‹ 목차</button><button class="ghost bread" id="bRead" data-blisten aria-label="본문 듣기">${svg('play')}듣기</button><button class="ghost brate" data-brate aria-label="읽는 빠르기">${bRateLabel()}</button><button class="ghost brate" data-bvoice aria-label="목소리 고르기">목소리</button></div>
+  <div id="btext" class="btext bktext">${c.sub?`<p class="bksub">${esc(c.sub)}</p>`:''}<h2 class="bch">${esc(c.title)}</h2>${c.html}</div>
+  <div class="bar bnavbar"><button class="ghost" data-bkgo="-1"${p.n>0?'':' disabled'}>◀ 앞 장</button><button class="ghost" data-bkgo="1"${p.n<b.chapters.length-1?'':' disabled'}>다음 장 ▶</button></div>`}
+function bkLockSheet(id){const b=bkBook(id);if(!b)return;
+ sheet(`<h3>🔒 여기부터는 열쇠 코드가 필요합니다</h3><p class="bsrc">「${esc(b.title)}」을 구글 플레이 북스에서 사시면, 책 맨 끝에 앱 열쇠 코드가 있습니다.</p>
+ <input id="bkin" class="bkin" placeholder="열쇠 코드 (예: ABCD-1234-…)" autocapitalize="characters" autocomplete="off">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="bkbuyb" style="border:0;min-width:96px;justify-content:center" data-bkok="${id}">열기</button><a class="bkbuyb" href="${esc(b.buy)}" target="_blank" rel="noopener">구글 플레이에서 사기</a></div>
+ <p id="bkmsg" class="bsrc"></p><button class="ghost" data-close>닫기</button>`)}
+async function bkNext(auto){const p=bkPos(),b=p.id&&bkBook(p.id);if(!b||p.n==null)return false;const n=p.n+1;if(n>=b.chapters.length){toast('책의 마지막 장입니다');return false}
+ if(n>=b.free&&!bkCode(b.id)){bkLockSheet(b.id);return false}
+ bkSetPos({id:b.id,n});await bookLoad();scrollTo(0,0);return true}
+document.addEventListener('click',async e=>{let b;
+ if(b=e.target.closest('[data-bmode]')){bStop();LS.set('bmode',b.dataset.bmode);render();scrollTo(0,0);return}
+ if(e.target.closest('[data-bkhome]')){bkSetPos({id:null,n:null});bookLoad();scrollTo(0,0);return}
+ if(e.target.closest('[data-bktoc]')){bStop();const p=bkPos();bkSetPos({id:p.id,n:null});bookLoad();scrollTo(0,0);return}
+ if(b=e.target.closest('[data-bkopen]')){bkSetPos({id:b.dataset.bkopen,n:b.dataset.bkn!=null?+b.dataset.bkn:null});bookLoad();scrollTo(0,0);return}
+ if(b=e.target.closest('[data-bkch]')){const p=bkPos(),bk=bkBook(p.id),n=+b.dataset.bkch;if(n>=bk.free&&!bkCode(bk.id)){bkLockSheet(bk.id);return}bkSetPos({id:p.id,n});bookLoad();scrollTo(0,0);return}
+ if(b=e.target.closest('[data-bkgo]')){bStop();const p=bkPos(),bk=bkBook(p.id),n=p.n+(+b.dataset.bkgo);if(n<0||n>=bk.chapters.length)return;if(n>=bk.free&&!bkCode(bk.id)){bkLockSheet(bk.id);return}bkSetPos({id:p.id,n});bookLoad();scrollTo(0,0);return}
+ if(b=e.target.closest('[data-bkcode]')){bkLockSheet(b.dataset.bkcode);return}
+ if(b=e.target.closest('[data-bkok]')){const id=b.dataset.bkok,code=($('#bkin').value||'').trim();if(!code){$('#bkmsg').textContent='열쇠 코드를 넣어 주세요';return}
+  $('#bkmsg').textContent='확인하는 중…';try{await bkUnlock(id,code);LS.set('bkcode_'+id,code);$('#sheet').classList.remove('open');toast('책 전체가 열렸습니다');bookLoad()}catch(err){$('#bkmsg').textContent='열쇠 코드가 맞지 않습니다. 대문자·숫자를 다시 확인해 주세요.'}return}});
 // ---------- 성경 듣기 — 본문을 소리 내어 읽기 (웹: 브라우저 음성 · 앱: 기기 음성 TextToSpeech) ----------
 const NTTS=(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()&&CAP.registerPlugin)?CAP.registerPlugin('TextToSpeech'):null;
 var BRATES=[[0.8,'느리게'],[0.95,'보통'],[1.15,'빠르게']];
@@ -751,6 +803,8 @@ function bBtn(){const b=$('#bRead');if(b)b.innerHTML=BREAD.on?svg('pause')+'멈�
 function bStop(){if(!BREAD.on)return;BREAD.on=false;BREAD.run++;try{NTTS?NTTS.stop():speechSynthesis.cancel()}catch(e){}
  document.querySelectorAll('#btext .bv.reading').forEach(p=>p.classList.remove('reading'));bBtn()}
 function bVerseText(p){return [...p.childNodes].filter(n=>n.nodeName!=='SUP').map(n=>n.textContent).join('').trim()}
+// 귀로 듣기 좋게: 2:12–17 → 2장 12절부터 17절, 목록 기호 빼기
+function bSpk(t){return String(t).replace(/(\d+):(\d+)\s*[–-]\s*(\d+):(\d+)/g,'$1장 $2절부터 $3장 $4절').replace(/(\d+):(\d+)\s*[–-]\s*(\d+)/g,'$1장 $2절부터 $3절').replace(/(\d+):(\d+)/g,'$1장 $2절').replace(/^[•·]\s*/,'').replace(/[「」『』]/g,'')}
 async function bRead(from){
  if(!NTTS&&!('speechSynthesis' in window)){toast('이 기기에서는 읽어 주기를 쓸 수 없습니다');return}
  try{if(!au.paused)au.pause()}catch(e){}
@@ -758,11 +812,12 @@ async function bRead(from){
  const run=++BREAD.run;BREAD.on=true;BREAD.started=false;bBtn();
  if(!NTTS)setTimeout(()=>{if(run===BREAD.run&&BREAD.on&&!BREAD.started&&!speechSynthesis.speaking)toast('소리가 안 나면: 무음 스위치를 끄고 소리 크기를 올린 뒤 다시 눌러 주세요')},3500);
  const ps=[...document.querySelectorAll('#btext .bv')];
- if(!from){const h=$('#btext .bch');if(h){try{await bSay(h.textContent+'.')}catch(e){}if(run!==BREAD.run)return}}
+ if(!from){const h=$('#btext .bch');if(h){try{await bSay(bSpk(h.textContent)+'.')}catch(e){}if(run!==BREAD.run)return}}
  for(let k=from||0;k<ps.length;k++){if(run!==BREAD.run)return;const p=ps[k];
   ps.forEach(q=>q.classList.remove('reading'));p.classList.add('reading');try{p.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}
-  try{await bSay(bVerseText(p))}catch(e){if(run===BREAD.run){bStop();toast('읽기를 멈췄습니다')}return}}
+  try{await bSay(bSpk(bVerseText(p)))}catch(e){if(run===BREAD.run){bStop();toast('읽기를 멈췄습니다')}return}}
  if(run!==BREAD.run)return;
+ if(LS.get('bmode','bible')==='book'){const ok=await bkNext(true);if(ok&&run===BREAD.run&&tab==='bible')bRead(0);else bStop();return}
  const X=BIDX;let {i,c}=bpos;if(!X){bStop();return}
  if(c<X.books[i][2])c++;else if(i<65){i++;c=1}else{bStop();return}
  bpos={i,c};LS.set('bpos',bpos);await bibleLoad();scrollTo(0,0);
