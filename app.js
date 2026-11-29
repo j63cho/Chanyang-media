@@ -702,7 +702,7 @@ async function bShow(ref,title){if(!await bIndex()){toast('성경을 열 수 없
   try{const B=await bBook(p.i);h+=`<section class="bpass"><h4>${esc(p.label)}</h4>${bVerses(B,p.segs)}
   <button class="ghost bmore" data-bread="${p.i}|${p.segs[0][0]}">${svg('book')}${esc(B.n)} ${p.segs[0][0]}장 전체 읽기</button></section>`}catch(e){h+=`<p class="bmiss">${esc(p.label)} — 불러오지 못했습니다.</p>`}}
  h+=`<p class="bsrc">성경전서 개역한글판</p><button class="pill" data-close>닫기</button></div>`;sheet(h);$('#sheetIn').scrollTop=0}
-function bibleShell(){return `<section class="bible"><div class="btop"><button class="ghost" data-bpick="book" id="bBookBtn">${svg('book')}<b>…</b></button><button class="ghost" data-bpick="ch" id="bChBtn">…장</button><span class="bver">개역한글</span><button class="ghost bread" id="bRead" data-blisten aria-label="본문 듣기">${svg('play')}듣기</button><button class="ghost brate" data-brate aria-label="읽는 빠르기">${bRateLabel()}</button><button class="ghost bfont" data-bset aria-label="글꼴과 글자 크기">가</button></div><div id="btext" class="btext"><p class="empty">불러오는 중…</p></div>
+function bibleShell(){return `<section class="bible"><div class="btop"><button class="ghost" data-bpick="book" id="bBookBtn">${svg('book')}<b>…</b></button><button class="ghost" data-bpick="ch" id="bChBtn">…장</button><span class="bver">개역한글</span><button class="ghost bread" id="bRead" data-blisten aria-label="본문 듣기">${svg('play')}듣기</button><button class="ghost brate" data-brate aria-label="읽는 빠르기">${bRateLabel()}</button><button class="ghost brate" data-bvoice aria-label="목소리 고르기">목소리</button><button class="ghost bfont" data-bset aria-label="글꼴과 글자 크기">가</button></div><div id="btext" class="btext"><p class="empty">불러오는 중…</p></div>
  <div class="bar bnavbar"><button class="ghost" data-bgo="-1">◀ 앞 장</button><button class="ghost" data-bgo="1">다음 장 ▶</button></div></section>`}
 async function bibleLoad(){const X=await bIndex();const t=$('#btext');if(!t)return;if(!X){t.innerHTML='<p class="empty">성경 파일을 열 수 없습니다.</p>';return}
  let {i,c}=bpos;i=Math.max(0,Math.min(65,i|0));c=Math.max(1,Math.min(X.books[i][2],c|0));bpos={i,c};LS.set('bpos',bpos);
@@ -730,9 +730,18 @@ const NTTS=(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()&&CAP.registerPlugi
 var BRATES=[[0.8,'느리게'],[0.95,'보통'],[1.15,'빠르게']];
 var BREAD={on:false,run:0};
 function bRateLabel(){const r=LS.get('brate',0.95);return (BRATES.find(x=>x[0]===r)||BRATES[1])[1]}
-function bVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));return vs.find(v=>/premium|enhanced|고급/i.test(v.name))||vs[0]||null}catch(e){return null}}
+function bVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));const want=LS.get('bvoice',null);return vs.find(v=>v.name===want)||vs.find(v=>/premium|enhanced|고급/i.test(v.name))||vs[0]||null}catch(e){return null}}
+async function bVoices(){if(NTTS){try{const r=await NTTS.getSupportedVoices();return (r.voices||[]).map((v,k)=>({id:k,name:v.name||v.voiceURI||('목소리 '+(k+1)),lang:v.lang||''})).filter(v=>/^ko/i.test(v.lang))}catch(e){return []}}
+ let vs=[];try{vs=speechSynthesis.getVoices();if(!vs.length){await new Promise(r=>setTimeout(r,600));vs=speechSynthesis.getVoices()}}catch(e){}
+ return vs.filter(v=>/^ko/i.test(v.lang)).map(v=>({id:v.name,name:v.name,lang:v.lang}))}
+function bVoiceName(n){return String(n).replace(/\s*\(.*?\)\s*/g,' ').replace(/ko-?kr|korean|한국어/ig,'').replace(/\s+/g,' ').trim()||String(n)}
+async function bVoicePick(){const vs=await bVoices();const cur=LS.get('bvoice',null);
+ if(!vs.length){sheet(`<h3>목소리 고르기</h3><p class="empty">이 기기에서 한국어 목소리를 찾지 못했습니다.<br>아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 목소리를 받아 주세요.</p><button class="ghost" data-close>닫기</button>`);return}
+ const def=NTTS?null:(bVoice()||{}).name;
+ sheet(`<h3>목소리 고르기</h3><p class="bsrc">누르면 한 구절을 읽어 들려 드립니다.</p><div class="bvlist">${vs.map(v=>`<button class="bpk${(cur!==null?String(cur)===String(v.id):v.name===def)?' on':''}" data-bv="${esc(String(v.id))}">${esc(bVoiceName(v.name))}${/premium|enhanced|고급/i.test(v.name)?' ★':''}</button>`).join('')}</div>
+ <p class="bsrc">아이폰은 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 「고급」 목소리를 받으면 여기에 더 나옵니다.</p><button class="ghost" data-close>닫기</button>`)}
 function bSay(text){const rate=LS.get('brate',0.95);
- if(NTTS)return NTTS.speak({text,lang:'ko-KR',rate,pitch:1,volume:1,category:'playback'});
+ if(NTTS){const o={text,lang:'ko-KR',rate,pitch:1,volume:1,category:'playback'};const v=LS.get('bvoice',null);if(v!==null&&v!==''&&!isNaN(+v))o.voice=+v;return NTTS.speak(o)}
  return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=rate;const v=bVoice();if(v)u.voice=v;
   u.onend=()=>res();u.onerror=e=>(e.error==='interrupted'||e.error==='canceled')?res():rej(e);speechSynthesis.speak(u)})}
 function bBtn(){const b=$('#bRead');if(b)b.innerHTML=BREAD.on?svg('pause')+'멈춤':svg('play')+'듣기'}
@@ -756,6 +765,8 @@ async function bRead(from){
  if(run===BREAD.run&&tab==='bible')bRead(0);else bStop()}
 document.addEventListener('click',e=>{let b;
  if(e.target.closest('[data-blisten]')){BREAD.on?bStop():bRead(0);return}
+ if(e.target.closest('[data-bvoice]')){bStop();bVoicePick();return}
+ if(b=e.target.closest('[data-bv]')){LS.set('bvoice',b.dataset.bv);document.querySelectorAll('[data-bv]').forEach(x=>x.classList.toggle('on',x===b));try{NTTS?NTTS.stop():speechSynthesis.cancel()}catch(e){}bSay('태초에 하나님이 천지를 창조하시니라').catch(()=>{});return}
  if(e.target.closest('[data-brate]')){const r=LS.get('brate',0.95);const k=BRATES.findIndex(x=>x[0]===r);const n=BRATES[(k+1)%BRATES.length];LS.set('brate',n[0]);
   document.querySelectorAll('[data-brate]').forEach(x=>x.textContent=n[1]);if(BREAD.on){const ps=[...document.querySelectorAll('#btext .bv')];const k2=ps.findIndex(p=>p.classList.contains('reading'));bRead(Math.max(0,k2))}return}
  if(BREAD.on&&(b=e.target.closest('#btext .bv'))){const ps=[...document.querySelectorAll('#btext .bv')];bRead(ps.indexOf(b))}});
