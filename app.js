@@ -77,7 +77,7 @@ async function offPages(u,files){try{const S=JSON.parse(await OFF.map.get(OFF.ke
 async function offSave(a,v){if(OFF.job)return;if(!OFF.ok()){toast('이 기기에서는 저장할 수 없습니다');return}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  const tag=a.id+':'+v.id, files=offAudio(a,v);
- if(a.scores&&a.media)for(const t of a.tracks)files.push(`${a.media}/score/${String(t.n).padStart(2,'0')}/s.json`);
+ if(a.scores&&a.media)for(const t of a.tracks)if(a.scores===true||t.sc)files.push(`${a.media}/score/${String(t.n).padStart(2,'0')}/s.json`);
  OFF.job={tag,done:0,total:files.length,stop:false};render();
  const get=async u=>{for(let k=0;k<2;k++){try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.blob()}catch(e){}}return null};
  let fail=0;
@@ -273,7 +273,7 @@ $('#bshuf').onclick=()=>{shuf=!shuf;LS.set('shuf',shuf);$('#bshuf').classList.to
 $('#bshuf').classList.toggle('on',shuf);
 // ---------- 가사 ----------
 let lyrOpen=false, lmode=LS.get('lmode','lyr'); const SC={};
-function hasScore(t){return !!(t&&t.album&&t.album.media&&t.album.scores)}
+function hasScore(t){const a=t&&t.album;return !!(a&&a.media&&a.scores&&(a.scores===true||t.sc))}
 async function scoreOf(t){const k=t.id;if(SC[k]!==undefined)return SC[k];SC[k]=null;
  try{const nn=String(t.n).padStart(2,'0');const j=await OFF.json(`${t.album.media}/score/${nn}/s.json`);j.base=`${t.album.media}/score/${nn}/`;SC[k]=j}catch(e){SC[k]=null}return SC[k]}
 let curPg=-1,curM=-1;
@@ -316,7 +316,7 @@ function lyrHtml(t){if(!t)return ecard('lyrics','아직 고른 곡이 없습니�
  if(!t.album)return h+'<p class="empty">내 곡에는 가사가 없습니다.</p>';
  if(t.verse)h+=`<blockquote>${esc(t.verse)}</blockquote>`;
  const L=t.lyr||[]; if(!L.length)return h+'<p class="empty">가사가 없는 곡입니다 (관현악).</p>';
- let r=null; L.forEach(([who,line],i)=>{if(who!==r){r=who;if(who)h+=`<h3>${esc(who)}</h3>`}h+=`<p data-li="${i}">${esc(line)}</p>`});
+ let r=null; L.forEach(([who,line,en],i)=>{if(who!==r){r=who;if(who)h+=`<h3>${esc(who)}</h3>`}h+=`<p data-li="${i}">${esc(line)}${en?`<small class="len">${esc(en)}</small>`:''}</p>`});
  return h}
 // 지금 부르는 가사 줄: 곡 자료에 줄마다 시작 시간(lyt)이 있으면 강조하고 따라 내려감
 let lyrCur=-1;
