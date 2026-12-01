@@ -130,14 +130,15 @@ function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');cl
 function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
  navSel();
  const v=$('#view'); const cur=queue[qi];
+ albTint(tab==='album'&&!lyrOpen?(album(albumId)||CAT.albums[0]):null);
  if(tab==='radio'){v.innerHTML=radioHtml();return}
  if(tab==='bible'){if(LS.get('bmode','bible')==='book'){v.innerHTML=bookShell();bookLoad();return}v.innerHTML=bibleShell();bibleLoad();return}
  if(tab==='album'){
   const a=album(albumId)||CAT.albums[0]; if(!a){v.innerHTML='<p class="empty">앨범이 없습니다.</p>';return}
   albumId=a.id; let h=''; if(!cur&&a.cover){const pi=$('#pimg');if(pi&&pi.getAttribute('src')!==a.cover)pi.src=a.cover}
-  if(CAT.albums.length>1) h+=`<div class="albums">${CAT.albums.map(x=>`<button data-alb="${x.id}" aria-pressed="${x.id===a.id}"><i class="abadge">${esc(x.badge||x.title.replace(/^(오라토리오|칸타타)\s*/,'').slice(0,2))}</i><span>${esc(x.title)}</span></button>`).join('')}</div>`;
+  if(CAT.albums.length>1) h+=`<div class="albums" role="tablist">${CAT.albums.map(x=>`<button data-alb="${x.id}" role="tab" aria-pressed="${x.id===a.id}" title="${esc(x.title)}" style="--c:${albColor(x)}">${esc(x.badge||x.title.replace(/^(오라토리오|칸타타)\s*/,'').slice(0,2))}</button>`).join('')}</div>`;
   const total=a.tracks.reduce((s,t)=>s+(t.dur||0),0);
-  h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="sr">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL(a)&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL(a)&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
+  h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="atitle">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL(a)&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL(a)&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
   if(a.lock&&!albOpen(a.id))h+=`<div class="bkbuy"><p>앞 ${a.lock.free}곡은 누구나 들을 수 있습니다. 나머지 곡은 구입하신 분이 <b>열쇠 코드</b>를 넣으면 열립니다. 주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.</p><div class="row"><a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a><button class="ghost" data-albcode="${a.id}">열쇠 코드 넣기</button></div></div>`;
   let part=null;
   for(const t of a.tracks){
@@ -199,6 +200,12 @@ function albLockSheet(id){const a=album(id);if(!a||!a.lock)return;
  <input id="albin" class="bkin" placeholder="열쇠 코드 (예: XMAS-…)" autocapitalize="characters" autocomplete="off">
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="bkbuyb" style="border:0;min-width:96px;justify-content:center" data-albok="${id}">열기</button><a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a></div>
  <p id="albmsg" class="bsrc" style="margin-top:8px"></p>`)}
+// 앨범마다 고유 색 — 앨범 화면 강조색을 그 앨범 색으로
+const ALBC={'revelation':'#5b3a9e','advent-cantata':'#b3263c','classic-world':'#24609e','funeral-1':'#5a6478','funeral-2':'#3d7a5e'};
+function albColor(a){return (a&&(a.color||ALBC[a.id]))||'#6b3fa6'}
+function albTint(a){const st=document.body.style;if(!a){st.removeProperty('--gold');st.removeProperty('--gold2');return}
+ const dark=document.documentElement.dataset.theme==='dark',c=albColor(a);
+ st.setProperty('--gold',dark?`color-mix(in srgb, ${c} 55%, white)`:c);st.setProperty('--gold2',`color-mix(in srgb, ${c} ${dark?22:12}%, var(--card))`)}
 function setQueue(list,i,src,mix){const ck=list[i];if(ck&&tLock(ck)){albLockSheet(ck.album.id);return}list=list.filter(t=>!tLock(t));if(!list.length)return;i=Math.max(0,list.indexOf(ck));const o=list.slice();let l=o;if(mix||shuf){l=shuffled(o,mix?-1:i);i=0;l.orig=o;o.src=src}queue=l;queue.src=src;qi=i;load(true)}
 function load(play){
  const t=queue[qi]; if(!t)return;
