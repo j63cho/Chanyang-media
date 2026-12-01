@@ -285,7 +285,7 @@ async function scoreTick2(){if(!lyrOpen||lmode!=='score')return;const t=queue[qi
  if(!S.sys){S.sys=[];for(let j=0;j<S.m.length;j++){const q=S.m[j];const L=S.sys[S.sys.length-1];
    if(L&&L.p===q[1]&&Math.abs(L.y-q[3])<0.01){L.x1=Math.max(L.x1,q[2]+q[4]);L.h=Math.max(L.h,q[5])}
    else S.sys.push({p:q[1],y:q[3],h:q[5],x0:q[2],x1:q[2]+q[4],j})}
-  for(const L of S.sys){L.top=Math.max(0,L.y-0.07);L.bot=Math.min(1,L.y+L.h+0.03);L.l=Math.max(0,Math.min(L.x0-0.12,0.03));L.r=Math.min(1,L.x1+0.01)}}
+  for(const L of S.sys){L.top=Math.max(0,L.y-(S.pt??0.07));L.bot=Math.min(1,L.y+L.h+(S.pb??0.03));L.l=Math.max(0,Math.min(L.x0-0.12,0.03));L.r=Math.min(1,L.x1+0.01)}}
  let si=0;for(let j=0;j<S.sys.length;j++){if(S.sys[j].j<=i)si=j}
  const first=si; // 위 줄 = 언제나 지금 부르는 줄
  const key=t.id+':'+first;
