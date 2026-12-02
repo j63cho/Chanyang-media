@@ -305,7 +305,7 @@ async function scoreTick2(){if(!lyrOpen||lmode!=='score')return;const t=queue[qi
  let si=0;for(let j=0;j<S.sys.length;j++){if(S.sys[j].j<=i)si=j}
  const first=si; // 위 줄 = 언제나 지금 부르는 줄
  const key=t.id+':'+first;
- const strip=(L,k)=>{const cw=L.r-L.l,ch=L.bot-L.top;return `<div class="sys" id="sys${k}" style="aspect-ratio:${cw}/${(ch*S.ratio).toFixed(4)}"><img src="${OFF.url(S.base+'p'+(L.p+1)+'.webp')}" alt="" style="width:${100/cw}%;left:${-L.l/cw*100}%;top:${-L.top/ch*100}%"></div>`};
+ const strip=(L,k)=>{const cw=L.r-L.l,ch=L.bot-L.top;return `<div class="sys" id="sys${k}" style="aspect-ratio:${cw}/${(ch*S.ratio).toFixed(4)}"><img src="${OFF.url(S.base+'p'+(L.p+1)+'.webp'+(S.v?'?v='+S.v:''))}" alt="" style="width:${100/cw}%;left:${-L.l/cw*100}%;top:${-L.top/ch*100}%"></div>`};
  if($('#scoreBox').dataset.key!==key){const box=$('#scoreBox');box.dataset.key=key;
   const two=S.sys.slice(first,first+2);box.innerHTML=two.map((L,k)=>strip(L,first+k)).join('');$('#sys'+first)?.classList.add('cur');
   const pg=$('#scpg');if(pg)pg.textContent=`${si+1} / ${S.sys.length}줄`;fitScore(two,S)}
