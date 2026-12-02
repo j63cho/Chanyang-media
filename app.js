@@ -219,7 +219,9 @@ function load(play){
  meta(t); if(play) au.play().catch(()=>{}); render(); if(lyrOpen)showLyr(); syncNP();
 }
 function next(auto){ if(!queue.length)return; if(auto&&repeat==='one'){au.currentTime=0;au.play();return}
- if(qi<queue.length-1){qi++;load(true)} else if(repeat==='all'||!auto){qi=0;load(true)} }
+ if(qi<queue.length-1){qi++;load(true)} else if(repeat==='all'||!auto||endV==='again'){qi=0;load(true)} else if(endV==='radio'){radioTune(true)} }
+// 설정 「다 들으면」: stop 멈춤 · again 처음부터 다시(기본) · radio 라디오로 이어서
+let endV=LS.get('endV','again'), wakeV=LS.get('wakeV','off');
 function prev(){ if(au.currentTime>4){au.currentTime=0;return} if(qi>0){qi--;load(true)} else {au.currentTime=0} }
 // 안드로이드 앱(Capacitor)에서는 기기 미디어 세션 플러그인 — 잠금 화면·알림·차 버튼·블루투스
 const CAP=window.Capacitor, NMS=(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform()&&CAP.registerPlugin)?CAP.registerPlugin('MediaSession'):null;
@@ -247,6 +249,20 @@ au.addEventListener('ended',()=>{if(au._early){au._early=false;return}onEnd()});
 au.addEventListener('timeupdate',()=>{const d=au.duration||0,t=queue[qi];if(!d||au.paused||au._early||!t||partOn(t)||repeat==='one')return;
  if(d-au.currentTime<0.4&&d>5){au._early=true;onEnd()}});
 au.addEventListener('loadstart',()=>{au._early=false});
+// 인터넷이 잠깐 끊겨 멈추면 같은 자리에서 다시 이어 틀기 (최대 3번)
+let wantPlay=false,lastPos=0,retryN=0,stallT=0;
+au.addEventListener('play',()=>{wantPlay=true;wakeOn()});au.addEventListener('playing',()=>{retryN=0;clearTimeout(stallT)});
+au.addEventListener('pause',()=>{if(!au.ended&&!au._early){wantPlay=false;wakeOff()}});
+au.addEventListener('timeupdate',()=>{if(au.currentTime>0)lastPos=au.currentTime});
+function revive(why){const t=queue[qi];if(!wantPlay||!t||retryN>=3||String(au.currentSrc).startsWith('blob:'))return;retryN++;ERR.add('다시 이어 틀기('+why+') '+retryN);
+ const p=lastPos;setSrc(t);au.addEventListener('loadedmetadata',()=>{if(p>1&&p<(au.duration||0)-1)au.currentTime=p},{once:true});au.play().catch(()=>{})}
+au.addEventListener('stalled',()=>{clearTimeout(stallT);stallT=setTimeout(()=>{if(wantPlay&&au.readyState<3)revive('stalled')},8000)});
+au.addEventListener('waiting',()=>{clearTimeout(stallT);stallT=setTimeout(()=>{if(wantPlay&&au.readyState<3)revive('waiting')},12000)});
+addEventListener('online',()=>{if(wantPlay&&au.paused)revive('online')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wantPlay&&(au.paused||au.readyState<3)&&!au.ended)revive('visible');if(wakeV==='on'&&!au.paused)wakeOn()}});
+// 설정 「듣는 동안 화면 켜 두기」 (Screen Wake Lock — 아이폰 사파리 16.4+, 안드로이드 크롬)
+let WL=null;async function wakeOn(){if(wakeV!=='on'||WL||!navigator.wakeLock)return;try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){WL=null}}
+function wakeOff(){if(WL){WL.release().catch(()=>{});WL=null}}
 au.addEventListener('seeked',()=>{if((au.duration||0)-au.currentTime>1)au._early=false});
 au.addEventListener('timeupdate',()=>{const d=au.duration||0;$('#tcur').textContent=fmt(au.currentTime);$('#tdur').textContent=fmt(d);if(d&&!seeking)$('#pos').value=au.currentTime/d*1000;
  if((au.currentTime|0)%5===0)LS.set('pos',au.currentTime);
@@ -266,7 +282,7 @@ $('#binfo').onclick=()=>{const t=queue[qi];if(!t)return;sheet(`<h3>${esc(label(t
 function setVer(id){if(ver===id)return;ver=id;LS.set('ver',ver);const t=queue[qi];
  if(t&&t.album){const pos=au.currentTime,pl=!au.paused;setSrc(t);au.addEventListener('loadedmetadata',()=>{au.currentTime=pos;if(pl)au.play().catch(()=>{})},{once:true});$('#psub').textContent=sub(t)}
  render();toast('반주: '+(verOf(album(albumId))?.name||''))}
-au.addEventListener('error',()=>{const t=queue[qi];if(t&&t.rv&&t.rv!=='B'){ERR.add('라디오: '+t.rv+' 못 불러 앙상블로');t.rv='B';const p=au.currentTime;setSrc(t);au.addEventListener('loadedmetadata',()=>{au.currentTime=p},{once:true});au.play().catch(()=>{});return}ERR.add('재생 오류 '+(au.error?au.error.code:'')+': '+String(au.currentSrc||'').slice(-50));if(t&&t.album&&!String(au.currentSrc).startsWith('blob:'))toast(navigator.onLine===false?'인터넷이 없습니다 — 이 곡은 저장되어 있지 않습니다':'이 곡을 불러오지 못했습니다 (인터넷 확인)')});
+au.addEventListener('error',()=>{const t=queue[qi];if(t&&t.rv&&t.rv!=='B'){ERR.add('라디오: '+t.rv+' 못 불러 앙상블로');t.rv='B';const p=au.currentTime;setSrc(t);au.addEventListener('loadedmetadata',()=>{au.currentTime=p},{once:true});au.play().catch(()=>{});return}ERR.add('재생 오류 '+(au.error?au.error.code:'')+': '+String(au.currentSrc||'').slice(-50));if(au.error&&au.error.code===2&&wantPlay&&retryN<3){setTimeout(()=>revive('error'),2000);return}if(t&&t.album&&!String(au.currentSrc).startsWith('blob:'))toast(navigator.onLine===false?'인터넷이 없습니다 — 이 곡은 저장되어 있지 않습니다':'이 곡을 불러오지 못했습니다 (인터넷 확인)')});
 $('#bshuf').onclick=()=>{shuf=!shuf;LS.set('shuf',shuf);$('#bshuf').classList.toggle('on',shuf);
  if(queue.length){const t=queue[qi];const base=queue.orig||queue;if(shuf){const o=queue.slice();const l=shuffled(queue,qi);l.src=queue.src;l.orig=o;queue=l;qi=0}else if(queue.orig){const l=queue.orig;l.src=queue.src;qi=l.findIndex(x=>x.id===t.id);queue=l}}
  toast(shuf?'섞어서 듣기':'차례로 듣기')};
@@ -426,6 +442,8 @@ let AC=null; const GN=new Map();
 function gainFor(el){if(GN.has(el))return GN.get(el);
  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();el.crossOrigin='anonymous';const g=AC.createGain();AC.createMediaElementSource(el).connect(g).connect(AC.destination);GN.set(el,g);return g}catch(e){return null}}
 function setVol(el,v){v=Math.max(0,Math.min(1,v));el.muted=v===0;
+ // 아이폰은 화면이 꺼지면 Web Audio가 멈춰 소리가 끊김 → 기본 재생(au)은 성부 듣기 때만 Web Audio로 돌림
+ if(el===au&&IOS&&!GN.has(el)&&!partOn(queue[qi])){try{el.volume=v}catch(e){}return}
  if(GN.has(el)||(IOS&&v>0&&v<1)){const g=gainFor(el);if(g){try{el.volume=1}catch(e){}g.gain.value=v;if(AC.state!=='running')AC.resume().catch(()=>{});return}}
  try{el.volume=v}catch(e){}}
 function setSrc(t){const s=trackSrc(t);if(partOn(t)||GN.has(au))au.crossOrigin='anonymous';else au.removeAttribute('crossorigin');au.src=s}
@@ -522,10 +540,11 @@ function applySet(){document.documentElement.style.setProperty('--z',zoomV);docu
  document.querySelector('meta[name=theme-color]')?.setAttribute('content',th==='dark'?'#120e22':'#f7f4fc');fitPad()}
 $('#bset').onclick=()=>{const seg=(k,cur,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button data-set="${k}:${v}" aria-pressed="${String(cur)===String(v)}">${n}</button>`).join('')}</div>`;
  sheet(`<h3>설정</h3><p class="setrow">글자 크기</p>${seg('zoom',zoomV,[[1,'보통'],[1.15,'크게'],[1.3,'아주 크게']])}<p class="setrow">글꼴</p>${seg('font',fontV,[['sans','고딕'],['serif','명조'],['sys','휴대폰 글꼴']])}<p class="setrow">화면</p>${seg('theme',themeV,[['light','밝게'],['dark','어둡게'],['auto','휴대폰 따라']])}
+ <p class="setrow">다 들으면</p>${seg('end',endV,[['again','처음부터 다시'],['radio','라디오로'],['stop','멈추기']])}<p class="setrow">듣는 동안 화면</p>${seg('wake',wakeV,[['off','저절로 꺼짐'],['on','켜 두기']])}<button class="opt" data-bghelp>${svg('help')}화면을 꺼도 계속 들으려면</button>
  <p class="setrow">도움</p><button class="opt" data-help>${svg('help')}도움말</button><button class="opt" data-intro>${svg('play')}처음 안내 다시 보기</button>${reportBtn()}
  <p class="setver">주찬양 플레이어 · 판 ${esc(window.BUILD||'')}</p><button class="pill" data-close style="margin-top:14px">닫기</button>`)};
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;const [k,v]=b.dataset.set.split(':');
- if(k==='zoom'){zoomV=+v;LS.set('zoom',zoomV)}else if(k==='font'){fontV=v;LS.set('font',fontV)}else{themeV=v;LS.set('theme',themeV)}applySet();
+ if(k==='zoom'){zoomV=+v;LS.set('zoom',zoomV)}else if(k==='font'){fontV=v;LS.set('font',fontV)}else if(k==='end'){endV=v;LS.set('endV',v)}else if(k==='wake'){wakeV=v;LS.set('wakeV',v);if(v==='on'&&!au.paused)wakeOn();else wakeOff()}else{themeV=v;LS.set('theme',themeV)}applySet();
  b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 
 // 재생 막대 높이에 맞춰 아래 여백 맞추기 (글자 크기를 바꿔도 가리지 않게)
@@ -1000,3 +1019,11 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
  if(!shared&&!LS.get('intro1',false))setTimeout(()=>{if(!$('#sheet').classList.contains('open'))intro(0)},600);
 })();
 }
+
+// 화면을 꺼도 계속 듣는 법 (휴대폰 설정 안내)
+$('#sheet').addEventListener('click',e=>{if(!e.target.closest('[data-bghelp]'))return;
+ sheet(`<h3>화면을 꺼도 계속 들으려면</h3>
+ <p><b>앱에서</b><br>· 설정 → 다 들으면 「처음부터 다시」 또는 「라디오로」<br>· 잠들기 타이머가 켜져 있으면 정한 때에 멈춥니다</p>
+ <p><b>아이폰</b><br>· 사파리 탭에서 들으세요 (홈 화면에 추가한 앱보다 잠금 화면에서 잘 이어집니다)<br>· 설정 → 배터리 → <b>저전력 모드 끄기</b> (켜 있으면 화면이 꺼질 때 멈출 수 있음)<br>· 사파리 탭을 닫거나 다른 소리 앱을 틀면 멈춥니다<br>· 화면이 빨리 꺼지는 게 싫으면: 설정 → 디스플레이 및 밝기 → 자동 잠금</p>
+ <p><b>안드로이드</b><br>· 설정 → 애플리케이션 → 크롬(또는 주찬양) → 배터리 → <b>제한 없음</b></p>
+ <button class="pill" data-close style="margin-top:14px">닫기</button>`)});
