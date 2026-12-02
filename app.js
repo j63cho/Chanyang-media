@@ -546,6 +546,13 @@ $('#bset').onclick=()=>{const seg=(k,cur,opts)=>`<div class="seg">${opts.map(([v
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;const [k,v]=b.dataset.set.split(':');
  if(k==='zoom'){zoomV=+v;LS.set('zoom',zoomV)}else if(k==='font'){fontV=v;LS.set('font',fontV)}else if(k==='end'){endV=v;LS.set('endV',v)}else if(k==='wake'){wakeV=v;LS.set('wakeV',v);if(v==='on'&&!au.paused)wakeOn();else wakeOff()}else{themeV=v;LS.set('theme',themeV)}applySet();
  b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+// 화면을 꺼도 계속 듣는 법 (휴대폰 설정 안내)
+$('#sheet').addEventListener('click',e=>{if(!e.target.closest('[data-bghelp]'))return;
+ sheet(`<h3>화면을 꺼도 계속 들으려면</h3>
+ <p><b>앱에서</b><br>· 설정 → 다 들으면 「처음부터 다시」 또는 「라디오로」<br>· 잠들기 타이머가 켜져 있으면 정한 때에 멈춥니다</p>
+ <p><b>아이폰</b><br>· 사파리 탭에서 들으세요 (홈 화면에 추가한 앱보다 잠금 화면에서 잘 이어집니다)<br>· 설정 → 배터리 → <b>저전력 모드 끄기</b> (켜 있으면 화면이 꺼질 때 멈출 수 있음)<br>· 사파리 탭을 닫거나 다른 소리 앱을 틀면 멈춥니다<br>· 화면이 빨리 꺼지는 게 싫으면: 설정 → 디스플레이 및 밝기 → 자동 잠금</p>
+ <p><b>안드로이드</b><br>· 설정 → 애플리케이션 → 크롬(또는 주찬양) → 배터리 → <b>제한 없음</b></p>
+ <button class="pill" data-close style="margin-top:14px">닫기</button>`)});
 
 // 재생 막대 높이에 맞춰 아래 여백 맞추기 (글자 크기를 바꿔도 가리지 않게)
 function fitPad(){const h=$('#dock').offsetHeight,pb=pick?$('#pickbar').offsetHeight:0;document.documentElement.style.setProperty('--hh',$('header.top').offsetHeight+'px');
@@ -1020,10 +1027,3 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
 })();
 }
 
-// 화면을 꺼도 계속 듣는 법 (휴대폰 설정 안내)
-$('#sheet').addEventListener('click',e=>{if(!e.target.closest('[data-bghelp]'))return;
- sheet(`<h3>화면을 꺼도 계속 들으려면</h3>
- <p><b>앱에서</b><br>· 설정 → 다 들으면 「처음부터 다시」 또는 「라디오로」<br>· 잠들기 타이머가 켜져 있으면 정한 때에 멈춥니다</p>
- <p><b>아이폰</b><br>· 사파리 탭에서 들으세요 (홈 화면에 추가한 앱보다 잠금 화면에서 잘 이어집니다)<br>· 설정 → 배터리 → <b>저전력 모드 끄기</b> (켜 있으면 화면이 꺼질 때 멈출 수 있음)<br>· 사파리 탭을 닫거나 다른 소리 앱을 틀면 멈춥니다<br>· 화면이 빨리 꺼지는 게 싫으면: 설정 → 디스플레이 및 밝기 → 자동 잠금</p>
- <p><b>안드로이드</b><br>· 설정 → 애플리케이션 → 크롬(또는 주찬양) → 배터리 → <b>제한 없음</b></p>
- <button class="pill" data-close style="margin-top:14px">닫기</button>`)});
