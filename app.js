@@ -44,7 +44,7 @@ const IC={play:'<path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none"/>'
  radio:'<rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="m7 8 10-5"/><circle cx="15.5" cy="14" r="2.8"/><path d="M6.5 12h3M6.5 16h3"/>',
  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
- book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/><path d="M12 6v7M9 8.5h6"/>'};
+ book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/><path d="M12 6v7M9 8.5h6"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" class="i" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]||''}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',svg(e.dataset.ic)));
 const EQ='<span class="eq" aria-label="재생 중"><i></i><i></i><i></i></span>';
@@ -750,13 +750,54 @@ async function bShow(ref,title){if(!await bIndex()){toast('성경을 열 수 없
   <button class="ghost bmore" data-bread="${p.i}|${p.segs[0][0]}">${svg('book')}${esc(B.n)} ${p.segs[0][0]}장 전체 읽기</button></section>`}catch(e){h+=`<p class="bmiss">${esc(p.label)} — 불러오지 못했습니다.</p>`}}
  h+=`<p class="bsrc">성경전서 개역한글판</p><button class="pill" data-close>닫기</button></div>`;sheet(h);$('#sheetIn').scrollTop=0}
 function bmodeBar(m){return `<div class="bmode"><button data-bmode="bible" class="${m==='bible'?'on':''}">성경</button><button data-bmode="book" class="${m==='book'?'on':''}">내 책</button></div>`}
-function bibleShell(){return `<section class="bible">${bmodeBar('bible')}<div class="btop"><button class="ghost" data-bpick="book" id="bBookBtn">${svg('book')}<b>…</b></button><button class="ghost" data-bpick="ch" id="bChBtn">…장</button><span class="bver">개역한글</span><button class="ghost bread" id="bRead" data-blisten aria-label="본문 듣기">${svg('play')}듣기</button><button class="ghost brate" data-brate aria-label="읽는 빠르기">${bRateLabel()}</button><button class="ghost brate" data-bvoice aria-label="목소리 고르기">목소리</button><button class="ghost bfont" data-bset aria-label="글꼴과 글자 크기">가</button></div><div id="btext" class="btext"><p class="empty">불러오는 중…</p></div>
+function bibleShell(){return `<section class="bible">${bmodeBar('bible')}<div class="btop"><button class="ghost" data-bpick="book" id="bBookBtn">${svg('book')}<b>…</b></button><button class="ghost" data-bpick="ch" id="bChBtn">…장</button><button class="ghost bsrch" data-bsearch aria-label="성경 검색">${svg('search')}찾기</button><span class="bver">개역한글</span><button class="ghost bread" id="bRead" data-blisten aria-label="본문 듣기">${svg('play')}듣기</button><button class="ghost brate" data-brate aria-label="읽는 빠르기">${bRateLabel()}</button><button class="ghost brate" data-bvoice aria-label="목소리 고르기">목소리</button><button class="ghost bfont" data-bset aria-label="글꼴과 글자 크기">가</button></div><div id="btext" class="btext"><p class="empty">불러오는 중…</p></div>
  <div class="bar bnavbar"><button class="ghost" data-bgo="-1">◀ 앞 장</button><button class="ghost" data-bgo="1">다음 장 ▶</button></div></section>`}
 async function bibleLoad(){const X=await bIndex();const t=$('#btext');if(!t)return;if(!X){t.innerHTML='<p class="empty">성경 파일을 열 수 없습니다.</p>';return}
  let {i,c}=bpos;i=Math.max(0,Math.min(65,i|0));c=Math.max(1,Math.min(X.books[i][2],c|0));bpos={i,c};LS.set('bpos',bpos);
  const B=await bBook(i);if(tab!=='bible')return;
  $('#bBookBtn b').textContent=B.n;$('#bChBtn').textContent=c+'장';
- t.innerHTML=`<h2 class="bch">${esc(B.n)} ${c}장</h2>`+bVerses(B,[[c,1,c,999]])}
+ t.innerHTML=`<h2 class="bch">${esc(B.n)} ${c}장</h2>`+bVerses(B,[[c,1,c,999]]);if(BHL&&BHL.i===i&&BHL.c===c){const p=t.querySelectorAll('.bv')[BHL.v-1];BHL=null;if(p){p.classList.add('hit');setTimeout(()=>p.scrollIntoView({block:'center',behavior:'smooth'}),60)}}}
+// ---------- 성경 찾기: 구절 바로 가기 + 낱말 검색 ----------
+let BHL=null;
+function bFindBook(s){s=s.replace(/\s/g,'').replace(/1서$/,'일서').replace(/2서$/,'이서').replace(/3서$/,'삼서').replace(/^요(\d)/,(m,d)=>'요'+'일이삼'[d-1]);
+ const B=BIDX.books;let i=B.findIndex(b=>b[0]===s||b[1]===s);if(i>=0)return i;
+ const c=B.map((b,k)=>b[0].startsWith(s)?k:-1).filter(k=>k>=0);return c.length===1?c[0]:-1}
+function bRef(q){q=q.trim().replace(/[.,]/g,' ');let m=q.match(/^(.+?)\s*(\d+)\s*(?:장|편|:)?\s*(?:(\d+)\s*절?)?\s*$/);
+ if(m){const i=bFindBook(m[1]);if(i>=0){const c=Math.min(+m[2]||1,BIDX.books[i][2]);return {i,c,v:m[3]?+m[3]:0}}}
+ const i=bFindBook(q);return i>=0?{i,c:1,v:0}:null}
+let BSR={q:'',scope:LS.get('bscope','all'),hits:[],shown:0};
+function bSearchSheet(){const sc=BSR.scope;sheet(`<h3>성경 찾기</h3><form id="bsForm" class="bsform"><input id="bsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="요 3:16 · 시편 23편 · 사랑" value="${esc(BSR.q)}"><button class="pill" type="submit">찾기</button></form>
+ <div class="bscope">${[['all','전체'],['ot','구약'],['nt','신약'],['book','이 책만']].map(([k,l])=>`<button data-bscope="${k}" class="${k===sc?'on':''}">${l}</button>`).join('')}</div>
+ <p class="bshelp">구절은 「요 3:16」, 「요한복음 3장 16절」, 「시 23」처럼, 낱말은 「사랑」, 「목자 양」처럼 넣으세요. 띄어 쓴 낱말은 모두 들어 있는 구절을 찾습니다.</p>
+ <div id="bsRes" class="bsres">${BSR.hits.length?'':''}</div><button class="ghost" data-close>닫기</button>`);
+ if(BSR.hits.length)bsRender();setTimeout(()=>{const q=$('#bsQ');if(q&&!BSR.hits.length)q.focus()},120)}
+async function bSearch(q){q=q.trim();BSR.q=q;const R=$('#bsRes');if(!q||!R)return;
+ const ref=/\d/.test(q)||bFindBook(q)>=0?bRef(q):null;
+ if(ref){BHL=ref.v?ref:null;bGo(ref.i,ref.c);return}
+ const words=q.split(/\s+/).filter(Boolean);if(words.join('').length<1)return;
+ const X=BIDX,sc=BSR.scope;let ids=[...Array(66).keys()];if(sc==='ot')ids=ids.slice(0,39);else if(sc==='nt')ids=ids.slice(39);else if(sc==='book')ids=[bpos.i];
+ const run=BSR.run=(BSR.run||0)+1;BSR.hits=[];BSR.shown=0;R.innerHTML='<p class="empty">찾는 중… 0%</p>';
+ for(let k=0;k<ids.length;k++){const i=ids[k];let B;try{B=await bBook(i)}catch(e){continue}if(run!==BSR.run)return;
+  B.c.forEach((vs,ci)=>vs.forEach((t,vi)=>{if(words.every(w=>t.includes(w)))BSR.hits.push([i,ci+1,vi+1])}));
+  if(k%6===5){const p=R.querySelector('.empty');if(p)p.textContent=`찾는 중… ${Math.round((k+1)/ids.length*100)}%`}}
+ bsRender()}
+function bsMark(t,words){let h=esc(t);for(const w of words){const e=esc(w);if(e)h=h.split(e).join(`<mark>${e}</mark>`)}return h}
+function bsRender(more){const R=$('#bsRes');if(!R)return;const H=BSR.hits,words=BSR.q.split(/\s+/).filter(Boolean),X=BIDX;
+ if(!H.length){R.innerHTML=`<p class="empty">「${esc(BSR.q)}」이(가) 들어 있는 구절이 없습니다.</p>`;return}
+ const cnt={};for(const h of H)cnt[h[0]]=(cnt[h[0]]||0)+1;
+ if(!more){BSR.shown=0;R.innerHTML=`<p class="bscount">「${esc(BSR.q)}」 ${H.length.toLocaleString()}구절 · ${Object.keys(cnt).length}권</p><div class="bsbooks">${Object.entries(cnt).map(([i,n])=>`<button data-bsjump="${i}">${esc(X.books[i][1])} ${n}</button>`).join('')}</div><div id="bsList"></div>`}
+ const L=$('#bsList');const a=BSR.shown,z=Math.min(H.length,a+150);let h='',last=a?H[a-1][0]:-1;
+ for(let k=a;k<z;k++){const [i,c,v]=H[k];if(i!==last){h+=`<h4 class="bsbk" id="bsb${i}">${esc(X.books[i][0])}</h4>`;last=i}
+  h+=`<button class="bshit" data-bhit="${i}|${c}|${v}"><b>${esc(X.books[i][1])} ${c}:${v}</b> ${bsMark(BCACHE[i].c[c-1][v-1],words)}</button>`}
+ BSR.shown=z;const old=$('#bsMore');if(old)old.remove();L.insertAdjacentHTML('beforeend',h+(z<H.length?`<button id="bsMore" class="ghost" data-bsmore>더 보기 (${(H.length-z).toLocaleString()}구절 남음)</button>`:''))}
+document.addEventListener('submit',e=>{if(e.target.id==='bsForm'){e.preventDefault();bSearch($('#bsQ').value)}});
+document.addEventListener('click',e=>{let b;
+ if(e.target.closest('[data-bsearch]')){bIndex().then(X=>X?bSearchSheet():toast('성경을 열 수 없습니다'));return}
+ if(b=e.target.closest('[data-bscope]')){BSR.scope=b.dataset.bscope;LS.set('bscope',BSR.scope);document.querySelectorAll('[data-bscope]').forEach(x=>x.classList.toggle('on',x===b));if(BSR.q&&BSR.hits.length)bSearch(BSR.q);return}
+ if(b=e.target.closest('[data-bhit]')){const [i,c,v]=b.dataset.bhit.split('|').map(Number);BHL={i,c,v};bGo(i,c);return}
+ if(e.target.closest('[data-bsmore]')){bsRender(true);return}
+ if(b=e.target.closest('[data-bsjump]')){const i=+b.dataset.bsjump;let el=$('#bsb'+i);while(!el&&BSR.shown<BSR.hits.length){bsRender(true);el=$('#bsb'+i)}if(el)el.scrollIntoView({block:'start',behavior:'smooth'});return}
+});
 function bPicker(kind){const X=BIDX;if(!X)return;
  if(kind==='book'){const g=(a,z)=>X.books.slice(a,z).map((b,k)=>`<button class="bpk${a+k===bpos.i?' on':''}" data-bbook="${a+k}" title="${esc(b[0])}">${esc(b[1])}</button>`).join('');
   sheet(`<h3>성경 고르기</h3><h4 class="bgh">구약</h4><div class="bgrid">${g(0,39)}</div><h4 class="bgh">신약</h4><div class="bgrid">${g(39,66)}</div><button class="ghost" data-close>닫기</button>`)}
