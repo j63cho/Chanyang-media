@@ -295,7 +295,7 @@ async function scoreOf(t){const k=t.id;if(SC[k]!==undefined)return SC[k];SC[k]=n
 let curPg=-1,curM=-1;
 let busy=false;async function scoreTick(){if(busy)return;busy=true;try{await scoreTick2()}finally{busy=false}}
 async function scoreTick2(){if(!lyrOpen||lmode!=='score')return;const t=queue[qi];if(!hasScore(t))return;const S=await scoreOf(t);if(!S){$('#scoreBox').innerHTML='<p class="empty">악보를 불러오지 못했습니다 (인터넷 연결 확인).</p>';return}
- const tm=au.currentTime-0.05;let i=0;for(let j=0;j<S.m.length;j++){if(S.m[j][0]<=tm)i=j;else break}
+ const tm=au.currentTime+0.1;let i=0;for(let j=0;j<S.m.length;j++){if(S.m[j][0]<=tm)i=j;else break}
  const [_,p,x,y,w,h]=S.m[i]||[0,0,0,0,0,0];
  // 악보 줄(단) 묶기: 화면에 지금 줄 + 다음 2줄 = 3줄
  if(!S.sys){S.sys=[];for(let j=0;j<S.m.length;j++){const q=S.m[j];const L=S.sys[S.sys.length-1];
@@ -316,7 +316,7 @@ async function scoreTick2(){if(!lyrOpen||lmode!=='score')return;const t=queue[qi
  // 진행 막대: 마디 안 음표 자리 사이를 시간에 맞춰 이동
  const ts=S.m[i]?S.m[i][0]:0, te=S.m[i+1]?S.m[i+1][0]:(ts+2);
  const G=(S.g||[]).filter(q=>q[2]===p&&q[1]>=x-0.002&&q[1]<=x+w&&q[0]>=ts-0.01&&q[0]<te);
- let pts=G.map(q=>[q[0],q[1]]); if(!pts.length||pts[0][0]>ts+0.01)pts.unshift([ts,x+0.004]); pts.push([te,x+w-0.003]);
+ let pts=G.map(q=>[q[0],q[1]]); if(!pts.length||pts[0][0]>ts+0.01)pts.unshift([ts,x+0.004]); const nm=S.m[i+1],ng=nm&&nm[1]===p&&Math.abs(nm[3]-y)<0.01&&(S.g||[]).find(q=>q[0]===nm[0]&&q[2]===p);pts.push([te,ng?ng[1]-0.002:x+w-0.003]);
  let bx=pts[0][1];for(let k=0;k<pts.length-1;k++){const [t0,x0]=pts[k],[t1,x1]=pts[k+1];if(tm>=t0&&tm<=t1){bx=x0+(x1-x0)*((tm-t0)/Math.max(0.01,t1-t0));break}if(tm>t1)bx=x1}
  if(bar){bar.style.left=X(bx);bar.style.top=(y-L.top)/ch*100+'%';bar.style.height=h/ch*100+'%'}}
 // 악보 두 줄이 화면 높이에 꼭 맞게 가장 크게
