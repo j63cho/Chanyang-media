@@ -634,7 +634,7 @@ const PROGS=[
  {id:'morn',name:'아침 말씀',desc:'곡마다 말씀 한 구절과 함께 여는 아침',from:5,to:9,ver:'B',order:'album'},
  {id:'rest',name:'낮의 쉼',desc:'잔잔한 피아노 반주로 듣는 한낮',from:9,to:17,ver:'A',order:'mix'},
  {id:'eve',name:'위로와 소망',desc:'하루를 마치며 듣는 관현악 오라토리오',from:17,to:22,ver:'C',order:'album'},
- {id:'night',name:'밤의 평안',desc:'새 성탄 찬양 60곡 — 처음 한 번은 차례대로, 그다음은 섞어서',from:22,to:29,ver:'A',album:'advent-cantata',order:'seq-mix'}];
+ {id:'night',name:'밤의 평안',desc:'새 성탄 찬양 60곡 — 처음 한 번(약 2시간 44분 소요됨)은 차례대로, 그다음은 섞어서',from:22,to:29,ver:'A',album:'advent-cantata',order:'seq-mix'}];
 // 낭독 방송(talks.json): 정해진 시각에 그날 회차를 먼저 틀고, 남은 시간은 찬양
 const TPROGS=[
  {id:'t-medit',talk:'medit',name:'아침 묵상',desc:'하루 한 편, 책을 읽어 드립니다',from:7,to:8,ver:'B',order:'album'},
