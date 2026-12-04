@@ -643,12 +643,14 @@ let TALKS=LS.get('talks',null);
 const MEDIA='https://raw.githubusercontent.com/j63cho/Chanyang-media/main/';
 async function loadTalks(isWeb){try{const u=isWeb?'talks.json':MEDIA+'talks.json?t='+Date.now();
  const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.medit){TALKS=j;LS.set('talks',j)}}}catch(e){}}
+const TCOV={medit:'rev-med',story:'rev-story'};
+const tcov=T=>T.cover||(BKX&&bkCov(BKX.find(x=>x.title===T.book)))||(TCOV[T.id]?BKBASE+'covers/'+TCOV[T.id]+'.jpg?v=1204':'');
 const talkOf=id=>TALKS&&TALKS[id]&&TALKS[id].eps?TALKS[id]:null;
 function talkN(T,d=new Date()){const x=radioDay(d),[y,m,dd]=T.start.split('-').map(Number);return Math.round((new Date(x.getFullYear(),x.getMonth(),x.getDate())-new Date(y,m-1,dd))/864e5)}
 const talkReady=(T,n)=>!!(T&&n>=0&&n<T.eps.length&&T.eps[n].src);
-function talkIntro(T){return T.intro&&!(T.noIntro||[]).includes(-1)?{id:`talk-${T.id}-intro`,title:'주찬양 라디오 · '+T.name,src:T.intro,rp:T.name,talk:T.id,cover:T.cover}:null}
+function talkIntro(T){return T.intro&&!(T.noIntro||[]).includes(-1)?{id:`talk-${T.id}-intro`,title:'주찬양 라디오 · '+T.name,src:T.intro,rp:T.name,talk:T.id,cover:tcov(T)}:null}
 function talkList2(T,n){const e=talkTrack(T,n),i=talkIntro(T);return i&&!(T.noIntro||[]).includes(n)?[i,e]:[e]}
-function talkTrack(T,n){const e=T.eps[n];return {id:`talk-${T.id}-${n}`,title:e.t,src:/^https?:/.test(e.src)?e.src:(window.BUILD==='웹'?'':MEDIA)+e.src,rp:T.name,talk:T.id,ep:n,cover:T.cover,dur:e.dur}}
+function talkTrack(T,n){const e=T.eps[n];return {id:`talk-${T.id}-${n}`,title:e.t,src:/^https?:/.test(e.src)?e.src:(window.BUILD==='웹'?'':MEDIA)+e.src,rp:T.name,talk:T.id,ep:n,cover:tcov(T),dur:e.dur}}
 function progAt(d){const h=d.getHours(),hh=h<5?h+24:h,day=(h<5?(d.getDay()+6)%7:d.getDay());
  const tp=TPROGS.find(P=>hh>=P.from&&hh<P.to);if(tp){const T=talkOf(tp.talk);if(T&&talkReady(T,talkN(T,d)))return tp}
  return PROGS.find(P=>P.days&&P.days.includes(day)&&hh>=P.from&&hh<P.to)||PROGS.find(P=>!P.days&&hh>=P.from&&hh<P.to)||PROGS[2]}
@@ -757,7 +759,7 @@ async function bShow(ref,title){if(!await bIndex()){toast('성경을 열 수 없
   try{const B=await bBook(p.i);h+=`<section class="bpass"><h4>${esc(p.label)}</h4>${bVerses(B,p.segs)}
   <button class="ghost bmore" data-bread="${p.i}|${p.segs[0][0]}">${svg('book')}${esc(B.n)} ${p.segs[0][0]}장 전체 읽기</button></section>`}catch(e){h+=`<p class="bmiss">${esc(p.label)} — 불러오지 못했습니다.</p>`}}
  h+=`<p class="bsrc">성경전서 개역한글판</p><button class="pill" data-close>닫기</button></div>`;sheet(h);$('#sheetIn').scrollTop=0}
-function bmodeBar(m){return `<div class="bmode"><button data-bmode="bible" class="${m==='bible'?'on':''}">성경</button><button data-bmode="book" class="${m==='book'?'on':''}">내 책</button></div>`}
+function bmodeBar(m){return `<div class="bmode"><button data-bmode="bible" class="${m==='bible'?'on':''}">성경</button><button data-bmode="book" class="${m==='book'?'on':''}">조재원 목사 저서</button></div>`}
 function bibleShell(){return `<section class="bible">${bmodeBar('bible')}<div class="btop"><button class="ghost" data-bpick="book" id="bBookBtn">${svg('book')}<b>…</b></button><button class="ghost" data-bpick="ch" id="bChBtn">…장</button><button class="ghost bsrch" data-bsearch aria-label="성경 검색">${svg('search')}찾기</button><span class="bver">개역한글</span><button class="ghost bread" id="bRead" data-blisten aria-label="본문 듣기">${svg('play')}듣기</button><button class="ghost brate" data-brate aria-label="읽는 빠르기">${bRateLabel()}</button><button class="ghost brate" data-bvoice aria-label="목소리 고르기">목소리</button><button class="ghost bfont" data-bset aria-label="글꼴과 글자 크기">가</button></div><div id="btext" class="btext"><p class="empty">불러오는 중…</p></div>
  <div class="bar bnavbar"><button class="ghost" data-bgo="-1">◀ 앞 장</button><button class="ghost" data-bgo="1">다음 장 ▶</button></div></section>`}
 async function bibleLoad(){const X=await bIndex();const t=$('#btext');if(!t)return;if(!X){t.innerHTML='<p class="empty">성경 파일을 열 수 없습니다.</p>';return}
@@ -822,8 +824,9 @@ document.addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-bgo]')){const X=BIDX;if(!X)return;let {i,c}=bpos;c+=+b.dataset.bgo;
   if(c<1){if(i>0){i--;c=X.books[i][2]}else c=1}else if(c>X.books[i][2]){if(i<65){i++;c=1}else c=X.books[i][2]}
   bGo(i,c)}});
-// ---------- 내 책 — 조재원 목사 책 읽기·듣기 (앞 20% 무료, 나머지는 열쇠 코드로 엶) ----------
+// ---------- 조재원 목사 저서 — 조재원 목사 책 읽기·듣기 (앞 20% 무료, 나머지는 열쇠 코드로 엶) ----------
 const BKBASE='https://raw.githubusercontent.com/j63cho/Chanyang-media/main/books/';
+const bkCov=x=>x&&x.cover?BKBASE+x.cover+'?v=1204':'';
 var BKX=null,BKF={},BKL={};
 function bkPos(){return LS.get('bkpos',{id:null,n:null})}
 function bkSetPos(p){LS.set('bkpos',p)}
@@ -843,9 +846,9 @@ async function bookLoad(){const X=await bkIndex();const w=$('#bkbody');if(!w)ret
  const p=bkPos();const b=p.id&&bkBook(p.id);
  if(!b){const last=LS.get('bklast',null),lb=last&&bkBook(last.id);
   w.innerHTML=(lb?`<button class="bkcard bkcont" data-bkopen="${lb.id}" data-bkn="${last.n}"><b>▶ 이어 읽기</b><span>${esc(lb.title)} · ${esc(lb.chapters[last.n]||'')}</span></button>`:'')+
-   X.map(x=>`<button class="bkcard" data-bkopen="${x.id}"><b>${esc(x.title)}</b><span>${esc(x.sub)} · ${esc(x.author)}</span><span class="bkmeta">${x.chapters.length}개 장 · ${bkCode(x.id)?'전체 열림 ✓':'앞 '+x.free+'개 장 무료'}</span></button>`).join('');return}
+   '<h2 class="bkshelf">조재원 목사 저서</h2>'+X.map(x=>`<button class="bkcard${x.cover?' hascov':''}" data-bkopen="${x.id}">${x.cover?`<img class="bkcov" src="${esc(bkCov(x))}" alt="" loading="lazy">`:''}<div><b>${esc(x.title)}</b><span>${esc(x.sub)} · ${esc(x.author)}</span><span class="bkmeta">${x.chapters.length}개 장 · ${bkCode(x.id)?'전체 열림 ✓':'앞 '+x.free+'개 장 무료'}</span></div></button>`).join('');return}
  if(p.n==null){const open=!!bkCode(b.id);
-  w.innerHTML=`<div class="bktop"><button class="ghost" data-bkhome>‹ 책장</button></div><h2 class="bch">${esc(b.title)}</h2><p class="bksub">${esc(b.sub)} · ${esc(b.author)}</p>
+  w.innerHTML=`<div class="bktop"><button class="ghost" data-bkhome>‹ 책장</button></div>${b.cover?`<img class="bkhero" src="${esc(bkCov(b))}" alt="">`:''}<h2 class="bch">${esc(b.title)}</h2><p class="bksub">${esc(b.sub)} · ${esc(b.author)}</p>
    ${open?'':`<div class="bkbuy"><p>앞 ${b.free}개 장은 누구나 읽고 들을 수 있습니다. 나머지는 책을 사신 분이 책 맨 끝에 있는 <b>열쇠 코드</b>를 넣으면 열립니다.</p><div class="row"><a class="bkbuyb" href="${esc(b.buy)}" target="_blank" rel="noopener">구글 플레이에서 사기</a><button class="ghost" data-bkcode="${b.id}">열쇠 코드 넣기</button></div></div>`}
    <div class="bktoc">${b.chapters.map((t,k)=>`<button class="bpk" data-bkch="${k}">${k>=b.free&&!open?'🔒 ':''}${esc(t)}</button>`).join('')}</div>`;return}
  const c=await bkChapter(b.id,p.n);if(tab!=='bible'||LS.get('bmode','bible')!=='book')return;
@@ -958,10 +961,10 @@ const hm=h=>`${String(h%24).padStart(2,'0')}:00`;
 function talkCard(tp){const T=talkOf(tp.talk);if(!T)return '';
  const n=talkN(T),N=T.eps.length,ic=tp.talk==='medit'?'sun':'moon';
  if(n<0){const [y,m,d]=T.start.split('-').map(Number);
-  return `<div class="tcard soon"><div class="tico">${svg(ic)}</div><div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>${y}년 ${m}월 ${d}일 첫 방송 · 모두 ${N}회</span></div></div>`}
- if(n>=N)return `<div class="tcard"><div class="tico">${svg(ic)}</div><div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>방송을 모두 마쳤습니다 · 다음 책을 준비 중입니다</span></div><div class="tbtn"><button class="ghost" data-talk="list|${tp.talk}">${svg('list')}다시 듣기</button></div></div>`;
+  return `<div class="tcard soon">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>${y}년 ${m}월 ${d}일 첫 방송 · 모두 ${N}회</span></div></div>`}
+ if(n>=N)return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>방송을 모두 마쳤습니다 · 다음 책을 준비 중입니다</span></div><div class="tbtn"><button class="ghost" data-talk="list|${tp.talk}">${svg('list')}다시 듣기</button></div></div>`;
  const e=T.eps[n],ok=talkReady(T,n),on=queue.src==='talk'&&queue.some(x=>x.id===`talk-${tp.talk}-${n}`)&&!au.paused;
- return `<div class="tcard"><div class="tico">${svg(ic)}</div><div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)} · ${n+1}/${N}회</small><b>${esc(e.t)}</b><span>${esc(T.book)}</span></div>
+ return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)} · ${n+1}/${N}회</small><b>${esc(e.t)}</b><span>${esc(T.book)}</span></div>
  <div class="tbtn">${ok?`<button class="pill" data-talk="play|${tp.talk}|${n}">${svg(on?'pause':'play')}${on?'멈춤':'오늘 회 듣기'}</button>`:''}${n>0?`<button class="ghost" data-talk="list|${tp.talk}">${svg('list')}지난 회</button>`:''}</div></div>`}
 function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오에 틀 곡이 아직 없습니다.</p>';
  const on=queue.src==='radio'&&!au.paused,cur=on?queue[qi]:R.pool[R.i],nx=on?queue[qi+1]:R.pool[(R.i+1)%R.pool.length];
