@@ -634,7 +634,7 @@ const PROGS=[
  {id:'morn',name:'아침 말씀',desc:'곡마다 말씀 한 구절과 함께 여는 아침',from:5,to:9,ver:'B',order:'album'},
  {id:'rest',name:'낮의 쉼',desc:'잔잔한 피아노 반주로 듣는 한낮',from:9,to:17,ver:'A',order:'mix'},
  {id:'eve',name:'위로와 소망',desc:'하루를 마치며 듣는 관현악 오라토리오',from:17,to:22,ver:'C',order:'album'},
- {id:'night',name:'밤의 평안',desc:'조용히 잠드는 시간 — 잠들기 타이머와 함께',from:22,to:29,ver:'A',order:'mix'}];
+ {id:'night',name:'밤의 평안',desc:'새 성탄 찬양 60곡 — 처음 한 번은 차례대로, 그다음은 섞어서',from:22,to:29,ver:'A',album:'advent-cantata',order:'seq-mix'}];
 // 낭독 방송(talks.json): 정해진 시각에 그날 회차를 먼저 틀고, 남은 시간은 찬양
 const TPROGS=[
  {id:'t-medit',talk:'medit',name:'아침 묵상',desc:'하루 한 편, 책을 읽어 드립니다',from:7,to:8,ver:'B',order:'album'},
@@ -658,7 +658,13 @@ function progAt(d){const h=d.getHours(),hh=h<5?h+24:h,day=(h<5?(d.getDay()+6)%7:
  return PROGS.find(P=>P.days&&P.days.includes(day)&&hh>=P.from&&hh<P.to)||PROGS.find(P=>!P.days&&hh>=P.from&&hh<P.to)||PROGS[2]}
 function progStart(P,d){const s=new Date(d);if(d.getHours()<5)s.setDate(s.getDate()-1);s.setHours(P.from%24,0,0,0);if(P.from>=24)s.setDate(s.getDate()+1);return s.getTime()}
 function seeded(seed){let x=seed|0||1;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return ((x>>>0)%100000)/100000}}
-function progPool(P,d){let l=[];for(const a of CAT.albums)if(!a.noradio)for(const t of a.tracks)if(t.src||a.media)l.push({...t,album:a,rv:P.ver,rp:P.name});
+function progPool(P,d){
+ // 한 앨범만: 처음 한 번은 차례대로, 그다음은 섞어서 (시간이 다 찰 때까지)
+ if(P.album){const A=album(P.album);if(A){const base=A.tracks.filter(t=>t.src||A.media).map(t=>({...t,album:A,rv:P.ver,rp:P.name}));if(base.length){
+  const s=new Date(progStart(P,d)),r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from),out=[...base];let tot=base.reduce((x,t)=>x+durOf(t),0);const need=(P.to-P.from)*3600+600;
+  if(P.order==='seq-mix')while(tot<need){const m=[...base];for(let i=m.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[m[i],m[j]]=[m[j],m[i]]}if(durOf(out[out.length-1])&&m[0].n===out[out.length-1].n)m.push(m.shift());out.push(...m);tot+=m.reduce((x,t)=>x+durOf(t),0)}
+  return out}}}
+ let l=[];for(const a of CAT.albums)if(!a.noradio)for(const t of a.tracks)if(t.src||a.media)l.push({...t,album:a,rv:P.ver,rp:P.name});
  if(P.order==='mix'){const s=new Date(progStart(P,d));const r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from);for(let i=l.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}}
  // 오늘의 주제 곡을 앞에 (첫 앨범 기준 곡 번호)
  const D=dayPlan(d),first=CAT.albums[0]&&CAT.albums[0].id,top=[];
