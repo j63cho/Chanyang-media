@@ -344,8 +344,6 @@ au.addEventListener('timeupdate',lyrTick);
 // 가사 보기 아래 시간 표시 (0.1초까지 — 발음 고칠 곳을 적어 두기 좋게)
 function lyrClock(){const el=$('#lytime');if(!el||!lyrOpen)return;const c=lySeeking?lySeekT:(au.currentTime||0),d=au.duration||0;if(d&&!lySeeking)$('#lyPos').value=c/d*1000;el.textContent=`${fmt(c)}.${Math.floor(c*10)%10} / ${fmt(d)}`;const p=$('#lyplay');if(p)p.innerHTML=svg(au.paused?'play':'pause')}
 let lySeeking=false,lySeekT=0;
-$('#lyPos').addEventListener('input',()=>{if(!au.duration)return;lySeeking=true;lySeekT=$('#lyPos').value/1000*au.duration;lyrClock()});
-$('#lyPos').addEventListener('change',()=>{if(au.duration)au.currentTime=$('#lyPos').value/1000*au.duration;lySeeking=false;lyrCur=-1;lyrTick();lyrClock()});
 // 아래 재생 줄의 진행선: 끌거나 눌러서 앞뒤로 옮기기 (앨범·가사·악보 어디서나)
 (()=>{const pb=$('.player .prog');let drag=false;const frac=e=>{const r=pb.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))};
  const show=f=>{$('#pfill').style.width=(f*100)+'%';const d=au.duration||0;pb.dataset.t=d?fmt(f*d)+' / '+fmt(d):''};

@@ -119,13 +119,12 @@ body.noplayer .dock .player{display:none}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:9;padding-top:10px;background:linear-gradient(to bottom,transparent,var(--bg) 14px)}
 .player{position:relative;margin:0 8px 6px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;max-width:860px}
 @media (min-width:880px){.player{margin:0 auto 6px}}
-.prog{position:absolute;left:0;right:0;top:0;height:16px;z-index:2;cursor:pointer;touch-action:none;background:linear-gradient(var(--line),var(--line)) top/100% 4px no-repeat}
-.prog i{display:block;height:4px;width:0;background:var(--gold);position:relative}
-.prog i::after{content:"";position:absolute;right:-7px;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:0 1px 4px rgba(0,0,0,.3);opacity:0;transition:opacity .2s}
-.player:hover .prog i::after,.prog.drag i::after{opacity:1}
-.prog.drag::after{content:attr(data-t);position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font:600 13px "Noto Sans KR",sans-serif;padding:3px 8px;border-radius:8px;white-space:nowrap}
-@media (hover:none){.prog i::after{opacity:1}}
-.mini{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:2px;padding:13px 8px 8px 9px}
+.prog{position:absolute;left:14px;right:14px;top:0;height:26px;z-index:2;cursor:pointer;touch-action:none;background:linear-gradient(var(--line),var(--line)) 0 9px/100% 5px no-repeat}
+.prog i{display:block;height:5px;width:0;background:var(--gold);position:relative;top:9px}
+.prog i::after{content:"";position:absolute;right:-10px;top:-7.5px;width:20px;height:20px;border-radius:50%;background:#e02424;border:2px solid #fff;box-sizing:border-box;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.prog.drag i::after{transform:scale(1.25)}
+.prog.drag::after{content:attr(data-t);position:absolute;left:50%;top:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font:600 13px "Noto Sans KR",sans-serif;padding:3px 8px;border-radius:8px;white-space:nowrap}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:2px;padding:24px 8px 8px 9px}
 .pt{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;cursor:pointer;border-radius:10px}
 .pt img{width:46px;height:46px;border-radius:9px;object-fit:cover;background:var(--gold2)}
 .pt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
@@ -407,11 +406,11 @@ button.rchk{flex:none;width:28px;height:28px;min-width:28px;max-width:28px;min-h
   <button id="npShuf" data-ic="shuffle">섞기</button><button id="npRep"></button><button id="npLyr" data-ic="lyrics">가사·악보</button><button id="npSleep"></button><button id="npInfo" data-ic="info">곡 설명</button><button id="npParts" hidden></button><button id="npShare" data-ic="share">링크 보내기</button>
  </div>
 </section>
-<section class="lyr" id="lyr" aria-label="가사"><div class="lyrtop"><button id="lyrClose" class="ghost" data-ic="left">닫기</button><span id="lmodes"></span></div><div class="lyrin serif" id="lyrIn"></div><div class="lyrctl" role="group" aria-label="앞뒤로 움직이기"><input type="range" id="lyPos" min="0" max="1000" value="0" aria-label="재생 위치"><button class="ghost" data-lseek="-10">−10초</button><button class="ghost" data-lseek="-5">−5초</button><button class="pill" id="lyplay" data-lplay aria-label="재생/멈춤"></button><button class="ghost" data-lseek="5">+5초</button><button class="ghost" data-lseek="10">+10초</button><span id="lytime">0:00.0</span></div></section>
+<section class="lyr" id="lyr" aria-label="가사"><div class="lyrtop"><button id="lyrClose" class="ghost" data-ic="left">닫기</button><span id="lmodes"></span></div><div class="lyrin serif" id="lyrIn"></div></section>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
 <audio id="au" preload="metadata"></audio>
 <script src="build.js?v=20261201d"></script>
-<script src="app.js?v=20261204s"></script>
+<script src="app.js?v=20261204t"></script>
 </body>
 </html>
