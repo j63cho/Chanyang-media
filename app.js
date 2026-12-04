@@ -344,8 +344,8 @@ au.addEventListener('timeupdate',lyrTick);
 function showLyr(){const t=queue[qi];const sc=hasScore(t);if(!sc&&lmode==='score')lmode='lyr';
  $('#lmodes').innerHTML=sc?`<div class="seg"><button data-lmode="lyr" aria-pressed="${lmode==='lyr'}">가사</button><button data-lmode="score" aria-pressed="${lmode==='score'}">악보</button></div>`:'';
  $('#lyrIn').classList.toggle('wide',lmode==='score');$('#lyrIn').classList.toggle('timed',lmode!=='score'&&!!(t&&t.lyt));lyrCur=-1;
- if(lmode==='score'){$('#lyrIn').innerHTML=`<p class="sctitle">${esc(label(t))} · <span id="scpg"></span></p><div id="scoreBox"><p class="empty">악보 불러오는 중…</p></div>`;scoreTick()}
- else{$('#lyrIn').innerHTML=lyrHtml(t);lyrTick()}
+ if(lmode==='score'){$('#lyrIn').innerHTML=`<p class="sctitle">${esc(label(t))} · <span id="scpg"></span>${t.mv?`<small class="mv">${esc(t.mv)}</small>`:''}</p><div id="scoreBox"><p class="empty">악보 불러오는 중…</p></div>`;scoreTick()}
+ else{$('#lyrIn').innerHTML=lyrHtml(t)+(t&&t.mv?`<p class="mv">${esc(t.mv)}</p>`:'');lyrTick()}
  $('#lyr').scrollTop=0}
 const PAGE={album:['앨범','disc'],mine:['내 곡','note'],lists:['재생 목록','list'],radio:['라디오','radio'],bible:['성경','book'],lyr:['가사·악보','lyrics']};
 function navSel(){document.querySelectorAll('.bnav button').forEach(b=>b.setAttribute('aria-selected',lyrOpen?b.id==='navLyr':b.dataset.tab===tab));
