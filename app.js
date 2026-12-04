@@ -983,7 +983,7 @@ function talkCard(tp){const T=talkOf(tp.talk);if(!T)return '';
  const n=talkN(T),N=T.eps.length,ic=tp.talk==='medit'?'sun':'moon';
  if(n<0){const [y,m,d]=T.start.split('-').map(Number);
   return `<div class="tcard soon">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>${y}년 ${m}월 ${d}일 첫 방송 · 모두 ${N}회</span></div>${tbuy(T)?`<div class="tbtn">${tbuyBtn(T)}</div>`:''}</div>`}
- if(n>=N)return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>방송을 모두 마쳤습니다 · 다음 책을 준비 중입니다</span></div><div class="tbtn"><button class="ghost" data-talk="list|${tp.talk}">${svg('list')}다시 듣기</button>${tbuyBtn(T)}</div></div>`;
+ if(n>=N)return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>방송을 모두 마쳤습니다 · 다음 책을 준비 중입니다</span></div><div class="tbtn"><button class="ghost" data-talk="list|${tp.talk}">${svg('list')}지난 회</button>${tbuyBtn(T)}</div></div>`;
  const e=T.eps[n],ok=talkReady(T,n),on=queue.src==='talk'&&queue.some(x=>x.id===`talk-${tp.talk}-${n}`)&&!au.paused;
  return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)} · ${n+1}/${N}회</small><b>${esc(e.t)}</b><span>${esc(T.book)}</span></div>
  <div class="tbtn">${ok?`<button class="pill" data-talk="play|${tp.talk}|${n}">${svg(on?'pause':'play')}${on?'멈춤':'오늘 회 듣기'}</button>`:''}${n>0?`<button class="ghost" data-talk="list|${tp.talk}">${svg('list')}지난 회</button>`:''}${tbuyBtn(T)}</div></div>`}
@@ -1016,7 +1016,7 @@ function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오
  <div class="today"><span class="chip">오늘의 주제 · ${esc(D.theme.name)}</span>${D.title?`<span class="chip soft">${esc(D.title)}</span>`:''}${D.greeting?`<p>${esc(D.greeting)}</p>`:''}${vt&&vt.verse?`<blockquote><small>오늘의 말씀</small>${esc(vt.verse)}</blockquote>`:''}</div>${pastDays().length?`<button class="ghost rpastbtn" data-rpast>${svg('left')}지난 방송 다시 보기</button>`:''}
  ${readHtml()}
  <h2 class="part"><span>오늘 방송표</span></h2><ul class="sched">${lst}</ul>
- <p class="rhelp">같은 시간에는 모두 같은 방송을 함께 듣습니다. 낭독은 정해진 시각에 먼저 나오고, 놓친 회는 「지난 회」에서 들을 수 있습니다.</p></section>`}
+ <p class="rhelp">같은 시간에는 모두 같은 방송을 함께 듣습니다. 낭독은 정해진 시각에 먼저 나오고, 놓친 회는 「지난 회」에서 볼 수 있습니다.</p></section>`}
 // 지난 방송 다시 보기: radio.json days 가운데 오늘 전 날짜(최근 7일)
 function pastDays(){const k=dayKey(new Date()),D=RD().days||{};return Object.keys(D).filter(x=>x<k).sort().reverse().slice(0,7)}
 function pastList(){const R=RD(),T=CAT.albums[0]?.tracks||[],tr=n=>{const s=String(n);if(s.includes(':')){const[ai,k]=s.split(':'),al=CAT.albums.find(x=>x.id===ai),t=al&&al.tracks.find(t=>String(t.n)===k);return t&&{...t,_al:al}}return T.find(t=>String(t.n)===s)},W='일월화수목금토';
@@ -1028,7 +1028,7 @@ function pastList(){const R=RD(),T=CAT.albums[0]?.tracks||[],tr=n=>{const s=Stri
  sheet(h+`<button class="pill" data-close>닫기</button></div>`)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-rpast]'))pastList()});
 function talkList(id){const T=talkOf(id);if(!T)return;const n=Math.min(talkN(T),T.eps.length-1);
- let h=`<div class="tlist"><h3>${esc(T.book)}</h3><p class="rclsrc">${esc(T.name)} · 다시 듣기</p><ol>`;
+ let h=`<div class="tlist"><h3>${esc(T.book)}</h3><p class="rclsrc">${esc(T.name)} · 지난 회</p><ol>`;
  for(let i=n;i>=0;i--)if(talkReady(T,i))h+=`<li><button class="bref" data-talk="play|${id}|${i}"><small>${i+1}회</small> ${esc(T.eps[i].t)}</button></li>`;
  sheet(h+`</ol><button class="pill" data-close>닫기</button></div>`)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-talk]');if(!b)return;const [k,id,n]=b.dataset.talk.split('|');
