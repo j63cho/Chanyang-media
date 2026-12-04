@@ -131,12 +131,12 @@ function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
  navSel();
  const v=$('#view'); const cur=queue[qi];
  albTint(tab==='album'&&!lyrOpen?(album(albumId)||CAT.albums[0]):null);
- if(tab==='radio'){v.innerHTML=radioHtml();rsubTick();return}
+ if(tab==='radio'){v.innerHTML=RMORE?radioMoreHtml():radioHtml();if(!RMORE)rsubTick();return}
  if(tab==='bible'){if(LS.get('bmode','bible')==='book'){v.innerHTML=bookShell();bookLoad();return}v.innerHTML=bibleShell();bibleLoad();return}
  if(tab==='album'){
-  const a=album(albumId)||CAT.albums[0]; if(!a){v.innerHTML='<p class="empty">앨범이 없습니다.</p>';return}
+  const AV=CAT.albums.filter(x=>!x.hidden),a=AV.find(x=>x.id===albumId)||AV[0]; if(!a){v.innerHTML='<p class="empty">앨범이 없습니다.</p>';return}
   albumId=a.id; let h=''; if(!cur&&a.cover){const pi=$('#pimg');if(pi&&pi.getAttribute('src')!==a.cover)pi.src=a.cover}
-  if(CAT.albums.length>1) h+=`<div class="albwrap"><button class="albarr l" data-albarr="-1" aria-label="앞 앨범" hidden>‹</button><div class="albums" role="tablist">${CAT.albums.map(x=>`<button data-alb="${x.id}" role="tab" aria-pressed="${x.id===a.id}" title="${esc(x.title)}" style="--c:${albColor(x)}">${esc(x.badge||x.title.replace(/^(오라토리오|칸타타)\s*/,'').slice(0,2))}</button>`).join('')}</div><button class="albarr r" data-albarr="1" aria-label="더 많은 앨범" hidden>›</button></div>`;
+  if(AV.length>1) h+=`<div class="albwrap"><button class="albarr l" data-albarr="-1" aria-label="앞 앨범" hidden>‹</button><div class="albums" role="tablist">${AV.map(x=>`<button data-alb="${x.id}" role="tab" aria-pressed="${x.id===a.id}" title="${esc(x.title)}" style="--c:${albColor(x)}">${esc(x.badge||x.title.replace(/^(오라토리오|칸타타)\s*/,'').slice(0,2))}</button>`).join('')}</div><button class="albarr r" data-albarr="1" aria-label="더 많은 앨범" hidden>›</button></div>`;
   const total=a.tracks.reduce((s,t)=>s+(t.dur||0),0);
   h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="atitle">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL(a)&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL(a)&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
   if(a.lock&&!albOpen(a.id))h+=`<div class="bkbuy"><p>앞 ${a.lock.free}곡은 누구나 들을 수 있습니다. 나머지 곡은 구입하신 분이 <b>열쇠 코드</b>를 넣으면 열립니다. 주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.</p><div class="row"><a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a><button class="ghost" data-albcode="${a.id}">열쇠 코드 넣기</button></div></div>`;
@@ -374,7 +374,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.clos
 document.addEventListener('click',async e=>{
  const g=k=>e.target.closest('['+k+']'); let b;
  if(e.target.closest('#navLyr')){closeNP();openLyr();return}
- if(b=e.target.closest('.tabs button[data-tab]')){tab=b.dataset.tab;openList=null;closeNP();closeLyr();render();scrollTo(0,0);return}
+ if(b=e.target.closest('.tabs button[data-tab]')){tab=b.dataset.tab;RMORE=false;openList=null;closeNP();closeLyr();render();scrollTo(0,0);return}
  if(b=g('data-alb')){albumId=b.dataset.alb;LS.set('album',albumId);openDesc=null;render();return}
  if(e.target.closest('[data-offsave]')){const al=album(albumId);if(al)offSave(al,verOf(al));return}
  if(e.target.closest('[data-offstop]')){if(OFF.job)OFF.job.stop=true;return}
@@ -958,6 +958,7 @@ async function showPlan(k,i){if(!await bIndex()){toast('성경을 열 수 없습
  sheet(h);$('#sheetIn').scrollTop=0}
 document.addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-rplan]')){const [k,i]=b.dataset.rplan.split('|').map(Number);showPlan(k,i);return}
+ if(b=e.target.closest('[data-rmore]')){RMORE=b.dataset.rmore==='1';if(RMORE&&!BKX)bkIndex().then(()=>{if(tab==='radio')render()});render();scrollTo(0,0);return}
  if(b=e.target.closest('[data-rdone]')){const key=b.dataset.rdone;if(rdone[key])delete rdone[key];else{rdone[key]=1;toast('오늘 말씀을 다 읽었습니다')}LS.set('rdone',rdone);if(tab==='radio')render();return}});
 const hm=h=>`${String(h%24).padStart(2,'0')}:00`;
 function talkCard(tp){const T=talkOf(tp.talk);if(!T)return '';
@@ -968,6 +969,12 @@ function talkCard(tp){const T=talkOf(tp.talk);if(!T)return '';
  const e=T.eps[n],ok=talkReady(T,n),on=queue.src==='talk'&&queue.some(x=>x.id===`talk-${tp.talk}-${n}`)&&!au.paused;
  return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)} · ${n+1}/${N}회</small><b>${esc(e.t)}</b><span>${esc(T.book)}</span></div>
  <div class="tbtn">${ok?`<button class="pill" data-talk="play|${tp.talk}|${n}">${svg(on?'pause':'play')}${on?'멈춤':'오늘 회 듣기'}</button>`:''}${n>0?`<button class="ghost" data-talk="list|${tp.talk}">${svg('list')}지난 회</button>`:''}${tbuyBtn(T)}</div></div>`}
+var RMORE=false;
+function radioMoreHtml(){const X=BKX||[],on=new Set(Object.values(TALKS||{}).map(T=>T.book));
+ const L=X.filter(x=>!on.has(x.title));
+ return `<section class="radio"><div class="bktop"><button class="ghost" data-rmore="0">‹ 라디오</button></div><h2 class="part"><span>다른 낭독</span></h2>
+ <p class="rnote"><small>안내</small>조재원 목사 저서를 차례로 라디오에서 읽어 드릴 예정입니다. 지금은 낭독을 준비하고 있습니다.</p>
+ ${X.length?'':'<p class="empty">책 목록을 불러오는 중…</p>'}<div class="tcards">${L.map(x=>`<div class="tcard soon">${x.cover?`<img class="tcov" src="${esc(bkCov(x))}" alt="" loading="lazy">`:''}<div class="tbody"><small>낭독 준비 중</small><b>${esc(x.title)}</b><span>${esc(x.sub)} · ${x.chapters.length}회</span></div><div class="tbtn">${x.buy?`<a class="ghost tbuy" href="${esc(x.buy)}" target="_blank" rel="noopener">${svg('book')}책 보기</a>`:''}</div></div>`).join('')}</div></section>`}
 function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오에 틀 곡이 아직 없습니다.</p>';
  const on=queue.src==='radio'&&!au.paused,cur=on?queue[qi]:R.pool[R.i],nx=on?queue[qi+1]:R.pool[(R.i+1)%R.pool.length];
  const v=cur.album?rawVer(cur):null,day=new Date().getDay();
@@ -986,7 +993,7 @@ function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오
  ${dn?`<p class="rnote"><small>진행자의 말</small>${esc(dn)}</p>`:R.P.id==='morn'&&cur.verse?`<blockquote class="rverse"><small>이 곡의 말씀</small>${esc(cur.verse)}</blockquote>`:note?`<p class="rnote"><small>이 곡에서 들을 것</small>${esc(note)}</p>`:''}
  ${on&&cur.lyt&&cur.lyr?'<div class="rsub" id="rsub" aria-live="polite"></div>':''}${nx?`<p class="nextup">다음 · ${esc(label(nx))}</p>`:''}
  <div class="bar"><button class="pill big" data-radio="live">${svg(on?'pause':'play')}${on?'라디오 멈춤':'라디오 듣기'}</button><button class="ghost" data-radio="mix">${svg('shuffle')}섞어 듣기</button><button class="ghost${sleepAt||sleepEnd?' on':''}" data-radio="sleep">${svg('moon')}${sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+'분 뒤 멈춤':sleepEnd?'곡 끝나면 멈춤':'타이머'}</button></div>
- ${TPROGS.some(P=>talkOf(P.talk))?`<h2 class="part"><span>오늘의 낭독</span></h2><div class="tcards">${TPROGS.map(talkCard).join('')}</div>`:''}
+ ${TPROGS.some(P=>talkOf(P.talk))?`<h2 class="part"><span>오늘의 낭독</span></h2><div class="tcards">${TPROGS.map(talkCard).join('')}</div><button class="ghost rmore" data-rmore="1">다른 낭독 보기 ›</button>`:''}
  <h2 class="part"><span>오늘의 말씀</span></h2>
  <div class="today"><span class="chip">오늘의 주제 · ${esc(D.theme.name)}</span>${D.title?`<span class="chip soft">${esc(D.title)}</span>`:''}${D.greeting?`<p>${esc(D.greeting)}</p>`:''}${vt&&vt.verse?`<blockquote><small>오늘의 말씀</small>${esc(vt.verse)}</blockquote>`:''}</div>${pastDays().length?`<button class="ghost rpastbtn" data-rpast>${svg('left')}지난 방송 다시 보기</button>`:''}
  ${readHtml()}
