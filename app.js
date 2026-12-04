@@ -643,7 +643,9 @@ let TALKS=LS.get('talks',null);
 const MEDIA='https://raw.githubusercontent.com/j63cho/Chanyang-media/main/';
 async function loadTalks(isWeb){try{const u=isWeb?'talks.json':MEDIA+'talks.json?t='+Date.now();
  const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.medit){TALKS=j;LS.set('talks',j)}}}catch(e){}}
-const TCOV={medit:'rev-med',story:'rev-story'};
+const TCOV={medit:'rev-med',story:'rev-story'},TBUY={medit:'nLoSEgAAQBAJ',story:'NQ0WEgAAQBAJ'};
+const tbuy=T=>{const b=BKX&&BKX.find(x=>x.title===T.book);return b&&b.buy||(TBUY[T.id]?'https://play.google.com/store/books/details?id='+TBUY[T.id]:'')};
+const tbuyBtn=T=>tbuy(T)?`<a class="ghost tbuy" href="${esc(tbuy(T))}" target="_blank" rel="noopener">${svg('book')}책 보기</a>`:'';
 const tcov=T=>T.cover||(BKX&&bkCov(BKX.find(x=>x.title===T.book)))||(TCOV[T.id]?BKBASE+'covers/'+TCOV[T.id]+'.jpg?v=1204':'');
 const talkOf=id=>TALKS&&TALKS[id]&&TALKS[id].eps?TALKS[id]:null;
 function talkN(T,d=new Date()){const x=radioDay(d),[y,m,dd]=T.start.split('-').map(Number);return Math.round((new Date(x.getFullYear(),x.getMonth(),x.getDate())-new Date(y,m-1,dd))/864e5)}
@@ -961,11 +963,11 @@ const hm=h=>`${String(h%24).padStart(2,'0')}:00`;
 function talkCard(tp){const T=talkOf(tp.talk);if(!T)return '';
  const n=talkN(T),N=T.eps.length,ic=tp.talk==='medit'?'sun':'moon';
  if(n<0){const [y,m,d]=T.start.split('-').map(Number);
-  return `<div class="tcard soon">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>${y}년 ${m}월 ${d}일 첫 방송 · 모두 ${N}회</span></div></div>`}
- if(n>=N)return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>방송을 모두 마쳤습니다 · 다음 책을 준비 중입니다</span></div><div class="tbtn"><button class="ghost" data-talk="list|${tp.talk}">${svg('list')}다시 듣기</button></div></div>`;
+  return `<div class="tcard soon">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>${y}년 ${m}월 ${d}일 첫 방송 · 모두 ${N}회</span></div>${tbuy(T)?`<div class="tbtn">${tbuyBtn(T)}</div>`:''}</div>`}
+ if(n>=N)return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)}</small><b>${esc(T.book)}</b><span>방송을 모두 마쳤습니다 · 다음 책을 준비 중입니다</span></div><div class="tbtn"><button class="ghost" data-talk="list|${tp.talk}">${svg('list')}다시 듣기</button>${tbuyBtn(T)}</div></div>`;
  const e=T.eps[n],ok=talkReady(T,n),on=queue.src==='talk'&&queue.some(x=>x.id===`talk-${tp.talk}-${n}`)&&!au.paused;
  return `<div class="tcard">${tcov(T)?`<img class="tcov" src="${esc(tcov(T))}" alt="">`:`<div class="tico">${svg(ic)}</div>`}<div class="tbody"><small>매일 ${hm(tp.from)} · ${esc(tp.name)} · ${n+1}/${N}회</small><b>${esc(e.t)}</b><span>${esc(T.book)}</span></div>
- <div class="tbtn">${ok?`<button class="pill" data-talk="play|${tp.talk}|${n}">${svg(on?'pause':'play')}${on?'멈춤':'오늘 회 듣기'}</button>`:''}${n>0?`<button class="ghost" data-talk="list|${tp.talk}">${svg('list')}지난 회</button>`:''}</div></div>`}
+ <div class="tbtn">${ok?`<button class="pill" data-talk="play|${tp.talk}|${n}">${svg(on?'pause':'play')}${on?'멈춤':'오늘 회 듣기'}</button>`:''}${n>0?`<button class="ghost" data-talk="list|${tp.talk}">${svg('list')}지난 회</button>`:''}${tbuyBtn(T)}</div></div>`}
 function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오에 틀 곡이 아직 없습니다.</p>';
  const on=queue.src==='radio'&&!au.paused,cur=on?queue[qi]:R.pool[R.i],nx=on?queue[qi+1]:R.pool[(R.i+1)%R.pool.length];
  const v=cur.album?rawVer(cur):null,day=new Date().getDay();
@@ -1055,6 +1057,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
 // ---------- 시작 ----------
 (async()=>{
  $('#bplay').innerHTML=svg('play');$('#npPlay').innerHTML=svg('play'); applySet(); showRep(); $('#bver').textContent='주찬양 플레이어'+(window.BUILD?' · 판 '+window.BUILD:''); await DB.open(); await OFF.load(); mine=(await DB.all()).sort((a,b)=>a.added-b.added);
+ bkIndex().then(()=>{if(tab==='radio')render()});
  // 곡 목록: 저장소(인터넷)에서 새로 받고, 안 되면 마지막에 받은 것, 그것도 없으면 앱 안의 것
  const REMOTE='https://raw.githubusercontent.com/j63cho/Chanyang-media/main/catalog.json';
  let local=null; try{local=await (await fetch((window.CATALOG||'catalog.json')+(window.BUILD==='웹'?'?t='+Date.now():''),{cache:'no-store'})).json()}catch(e){}
