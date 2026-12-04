@@ -668,8 +668,9 @@ function progPool(P,d){
  if(P.album){const A=album(P.album);if(A){const base=A.tracks.filter(t=>t.src||A.media).map(t=>({...t,album:A,rv:P.ver,rp:P.name}));if(base.length){
   const s=new Date(progStart(P,d)),r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from),out=[...base];let tot=base.reduce((x,t)=>x+durOf(t),0);const need=(P.to-P.from)*3600+600;
   if(P.order==='seq-mix')while(tot<need){const g={};for(const t of base)(g[t.part||'']=g[t.part||'']||[]).push({...t,rv:P.ver2||P.ver});const m=[];
-  // 주제별로 섞기: 주제 순서(1→12)는 그대로, 주제 안의 곡만 섞음
-  for(const k of Object.keys(g)){const x=g[k];for(let i=x.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[x[i],x[j]]=[x[j],x[i]]}m.push(...x)}if(durOf(out[out.length-1])&&m[0].n===out[out.length-1].n)m.push(m.shift());out.push(...m);tot+=m.reduce((x,t)=>x+durOf(t),0)}
+  // 주제별로 섞기: 주제 안의 곡 순서는 그대로, 주제 순서만 섞음
+  const ks=Object.keys(g);for(let i=ks.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}for(const k of ks)m.push(...g[k]);
+  if(durOf(out[out.length-1])&&m[0].n===out[out.length-1].n)m.push(m.shift());out.push(...m);tot+=m.reduce((x,t)=>x+durOf(t),0)}
   return out}}}
  let l=[];for(const a of CAT.albums)if(!a.noradio)for(const t of a.tracks)if(t.src||a.media)l.push({...t,album:a,rv:P.ver,rp:P.name});
  if(P.order==='mix'){const s=new Date(progStart(P,d));const r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from);for(let i=l.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}}
