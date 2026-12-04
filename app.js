@@ -131,7 +131,7 @@ function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
  navSel();
  const v=$('#view'); const cur=queue[qi];
  albTint(tab==='album'&&!lyrOpen?(album(albumId)||CAT.albums[0]):null);
- if(tab==='radio'){v.innerHTML=radioHtml();return}
+ if(tab==='radio'){v.innerHTML=radioHtml();rsubTick();return}
  if(tab==='bible'){if(LS.get('bmode','bible')==='book'){v.innerHTML=bookShell();bookLoad();return}v.innerHTML=bibleShell();bibleLoad();return}
  if(tab==='album'){
   const a=album(albumId)||CAT.albums[0]; if(!a){v.innerHTML='<p class="empty">앨범이 없습니다.</p>';return}
@@ -341,6 +341,14 @@ function lyrTick(){if(!lyrOpen||lmode==='score')return;const t=queue[qi];if(!t||
  if(i===lyrCur)return;lyrCur=i;document.querySelectorAll('#lyrIn p.cur').forEach(p=>p.classList.remove('cur'));
  const p=$(`#lyrIn p[data-li="${i}"]`);if(p){p.classList.add('cur');p.scrollIntoView({block:'center',behavior:'smooth'})}}
 au.addEventListener('timeupdate',lyrTick);
+// 라디오 화면 가사 자막: 지금 부르는 줄(크게) + 영어 + 다음 줄(흐리게)
+function rsubTick(){const el=$('#rsub');if(!el)return;const t=queue[qi];if(!t||!t.lyt||!t.lyr){el.innerHTML='';return}
+ const tm=au.currentTime+0.15;let i=-1;for(let j=0;j<t.lyt.length;j++){if(t.lyt[j]!=null&&t.lyt[j]<=tm)i=j}
+ const key=t.id+'|'+i;if(el.dataset.k===key)return;el.dataset.k=key;
+ const L=k=>t.lyr[k]||[],nk=(()=>{for(let k=i+1;k<t.lyr.length;k++)if(t.lyr[k]&&t.lyr[k][1])return k;return -1})();
+ if(i<0){el.innerHTML=nk>=0?`<p class="rsk wait">♪ ${esc(L(nk)[1])}</p>`:'';return}
+ const c=L(i);el.innerHTML=`${c[0]?`<small class="rlab">${esc(c[0])}</small>`:''}<p class="rsk">${esc(c[1]||'')}</p>${c[2]?`<p class="rse">${esc(c[2])}</p>`:''}${nk>=0?`<p class="rsn">${esc(L(nk)[1])}</p>`:''}`}
+au.addEventListener('timeupdate',rsubTick);
 function showLyr(){const t=queue[qi];const sc=hasScore(t);if(!sc&&lmode==='score')lmode='lyr';
  $('#lmodes').innerHTML=sc?`<div class="seg"><button data-lmode="lyr" aria-pressed="${lmode==='lyr'}">가사</button><button data-lmode="score" aria-pressed="${lmode==='score'}">악보</button></div>`:'';
  $('#lyrIn').classList.toggle('wide',lmode==='score');$('#lyrIn').classList.toggle('timed',lmode!=='score'&&!!(t&&t.lyt));lyrCur=-1;
@@ -971,7 +979,7 @@ function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오
  <div class="rprog"><small>${hm(R.P.from)}–${hm(R.P.to)}</small><b>${esc(R.P.name)}</b><small>${esc(R.P.desc)}</small></div>
  <div class="nowcard"><img src="${esc(cv)}" alt=""><div><small>${cur.talk?'지금 읽는 글':on?'지금 나오는 곡':'지금 방송 중인 곡'}</small><b>${esc(label(cur))}</b><small>${cur.talk?esc(talkOf(cur.talk)?.book||''):esc(cur.part||'')+(v?' · '+esc(v.name):'')}</small></div></div>
  ${dn?`<p class="rnote"><small>진행자의 말</small>${esc(dn)}</p>`:R.P.id==='morn'&&cur.verse?`<blockquote class="rverse"><small>이 곡의 말씀</small>${esc(cur.verse)}</blockquote>`:note?`<p class="rnote"><small>이 곡에서 들을 것</small>${esc(note)}</p>`:''}
- ${nx?`<p class="nextup">다음 · ${esc(label(nx))}</p>`:''}
+ ${on&&cur.lyt&&cur.lyr?'<div class="rsub" id="rsub" aria-live="polite"></div>':''}${nx?`<p class="nextup">다음 · ${esc(label(nx))}</p>`:''}
  <div class="bar"><button class="pill big" data-radio="live">${svg(on?'pause':'play')}${on?'라디오 멈춤':'라디오 듣기'}</button><button class="ghost" data-radio="mix">${svg('shuffle')}섞어 듣기</button><button class="ghost${sleepAt||sleepEnd?' on':''}" data-radio="sleep">${svg('moon')}${sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+'분 뒤 멈춤':sleepEnd?'곡 끝나면 멈춤':'타이머'}</button></div>
  ${TPROGS.some(P=>talkOf(P.talk))?`<h2 class="part"><span>오늘의 낭독</span></h2><div class="tcards">${TPROGS.map(talkCard).join('')}</div>`:''}
  <h2 class="part"><span>오늘의 말씀</span></h2>
