@@ -66,7 +66,7 @@ const OFF={map:new Map(),job:null,
  load(){return new Promise(r=>{if(!this.ok())return r();const q=DB.db.transaction('off').objectStore('off').getAll();q.onsuccess=()=>{for(const o of q.result||[])this.map.set(o.url,o.blob);r()};q.onerror=()=>r()})},
  put(url,blob,tag){return new Promise(r=>{if(!this.ok())return r(false);const k=this.key(url);const q=DB.db.transaction('off','readwrite').objectStore('off').put({url:k,blob,tag});q.onsuccess=()=>{this.map.set(k,blob);r(true)};q.onerror=()=>r(false)})},
  del(url){return new Promise(r=>{if(!this.ok())return r();const k=this.key(url);const q=DB.db.transaction('off','readwrite').objectStore('off').delete(k);q.onsuccess=q.onerror=()=>{this.map.delete(k);if(urls['off:'+k]){URL.revokeObjectURL(urls['off:'+k]);delete urls['off:'+k]}r()}})},
- async json(u){if(this.has(u))return JSON.parse(await this.map.get(this.key(u)).text());return (await fetch(u)).json()}};
+ async json(u){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok)return await r.json()}catch(e){}if(this.has(u))return JSON.parse(await this.map.get(this.key(u)).text());return (await fetch(u)).json()}};
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 // 앱 안에 이미 들어 있는 반주(local)는 앱에서는 저장할 필요 없음
 const offNeeds=(a,v)=>!!(v&&(!v.local||!NATIVE)&&(a.media||v.local));
