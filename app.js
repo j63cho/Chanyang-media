@@ -238,7 +238,7 @@ else try{const ms=navigator.mediaSession;if(ms)for(const a in ACT){try{ms.setAct
 function pstate(s){if(NMS)NMS.setPlaybackState({playbackState:s}).catch(()=>{});else try{navigator.mediaSession.playbackState=s}catch(e){}}
 au.addEventListener('play',()=>{$('#bplay').innerHTML=svg('pause');document.body.classList.remove('paused');$('#bplay').setAttribute('aria-label','멈춤');pstate('playing')});
 au.addEventListener('pause',()=>{$('#bplay').innerHTML=svg('play');document.body.classList.add('paused');$('#bplay').setAttribute('aria-label','재생');pstate('paused')});
-au.addEventListener('timeupdate',()=>{const d=au.duration||0;$('#pfill').style.width=d?(au.currentTime/d*100)+'%':'0'});
+au.addEventListener('timeupdate',()=>{if(window.__pbDrag&&window.__pbDrag())return;const d=au.duration||0;$('#pfill').style.width=d?(au.currentTime/d*100)+'%':'0'});
 // 곡 끝: 녹음 끝 0.6초는 소리 없는 부분(측정함)이라, 0.4초 남으면 다음 곡으로 넘어가 곡 사이를 잇는다 (성부 듣기·한 곡 반복 때는 그대로)
 function onEnd(){if(sleepEnd){sleepEnd=false;au.pause();syncNP();toast('잠들기 타이머: 곡이 끝나 멈췄습니다');return}
  if(queue.src==='radio'){const P=progAt(new Date());if(P.id!==queue.prog||qi>=queue.length-1)radioTune(true);else{qi++;load(true)}return}
@@ -342,7 +342,19 @@ function lyrTick(){if(!lyrOpen||lmode==='score')return;const t=queue[qi];if(!t||
  const p=$(`#lyrIn p[data-li="${i}"]`);if(p){p.classList.add('cur');p.scrollIntoView({block:'center',behavior:'smooth'})}}
 au.addEventListener('timeupdate',lyrTick);
 // 가사 보기 아래 시간 표시 (0.1초까지 — 발음 고칠 곳을 적어 두기 좋게)
-function lyrClock(){const el=$('#lytime');if(!el||!lyrOpen)return;const c=au.currentTime||0,d=au.duration||0;el.textContent=`${fmt(c)}.${Math.floor(c*10)%10} / ${fmt(d)}`;const p=$('#lyplay');if(p)p.innerHTML=svg(au.paused?'play':'pause')}
+function lyrClock(){const el=$('#lytime');if(!el||!lyrOpen)return;const c=lySeeking?lySeekT:(au.currentTime||0),d=au.duration||0;if(d&&!lySeeking)$('#lyPos').value=c/d*1000;el.textContent=`${fmt(c)}.${Math.floor(c*10)%10} / ${fmt(d)}`;const p=$('#lyplay');if(p)p.innerHTML=svg(au.paused?'play':'pause')}
+let lySeeking=false,lySeekT=0;
+$('#lyPos').addEventListener('input',()=>{if(!au.duration)return;lySeeking=true;lySeekT=$('#lyPos').value/1000*au.duration;lyrClock()});
+$('#lyPos').addEventListener('change',()=>{if(au.duration)au.currentTime=$('#lyPos').value/1000*au.duration;lySeeking=false;lyrCur=-1;lyrTick();lyrClock()});
+// 아래 재생 줄의 진행선: 끌거나 눌러서 앞뒤로 옮기기 (앨범·가사·악보 어디서나)
+(()=>{const pb=$('.player .prog');let drag=false;const frac=e=>{const r=pb.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))};
+ const show=f=>{$('#pfill').style.width=(f*100)+'%';const d=au.duration||0;pb.dataset.t=d?fmt(f*d)+' / '+fmt(d):''};
+ pb.addEventListener('pointerdown',e=>{if(!au.duration)return;e.preventDefault();e.stopPropagation();drag=true;pb.classList.add('drag');try{pb.setPointerCapture(e.pointerId)}catch(_){}show(frac(e))});
+ pb.addEventListener('pointermove',e=>{if(drag)show(frac(e))});
+ const end=e=>{if(!drag)return;drag=false;pb.classList.remove('drag');if(au.duration)au.currentTime=frac(e)*au.duration;lyrCur=-1;lyrTick();lyrClock()};
+ pb.addEventListener('pointerup',end);pb.addEventListener('pointercancel',()=>{drag=false;pb.classList.remove('drag')});
+ pb.addEventListener('click',e=>e.stopPropagation());
+ au.addEventListener('timeupdate',()=>{if(drag)return});window.__pbDrag=()=>drag})();
 au.addEventListener('timeupdate',lyrClock);au.addEventListener('play',lyrClock);au.addEventListener('pause',lyrClock);
 // 라디오 화면 가사 자막: 지금 부르는 줄(크게) + 영어 + 다음 줄(흐리게)
 function rsubTick(){const el=$('#rsub');if(!el)return;const t=queue[qi];if(!t||!t.lyt||!t.lyr){el.innerHTML='';return}
