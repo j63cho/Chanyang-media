@@ -632,11 +632,11 @@ async function loadRadio(isWeb){try{const u=isWeb?'radio.json':'https://raw.gith
 const PROGS=[
  {id:'sun',name:'주일 예배 준비',desc:'예배 전, 마음을 여는 찬양',days:[0],from:6,to:11,ver:'B',order:'album'},
  {id:'morn',name:'아침 말씀',desc:'곡마다 말씀 한 구절과 함께 여는 아침',from:5,to:9,ver:'B',order:'album'},
- {id:'amsong',name:'오전의 찬양',desc:'새 성탄 찬양 60곡 관현악 — 처음 한 번(약 2시간 44분 소요됨)은 차례대로, 그다음은 섞어서',from:9,to:12,ver:'C',album:'advent-cantata',order:'seq-mix',until:'2026-12-26'},
+ {id:'amsong',name:'오전의 찬양',desc:'새 성탄 찬양 60곡 관현악 — 처음 한 번(약 2시간 44분 소요됨)은 차례대로, 그다음은 주제별로 섞어서',from:9,to:12,ver:'C',album:'advent-cantata',order:'seq-mix',until:'2026-12-26'},
  {id:'rest0',name:'낮의 쉼',desc:'잔잔한 피아노 반주로 듣는 한낮',from:9,to:12,ver:'A',order:'mix',after:'2026-12-26'},
  {id:'rest',name:'낮의 쉼',desc:'잔잔한 피아노 반주로 듣는 한낮',from:12,to:17,ver:'A',order:'mix'},
  {id:'eve',name:'위로와 소망',desc:'하루를 마치며 듣는 관현악 오라토리오',from:17,to:22,ver:'C',order:'album'},
- {id:'night',name:'밤의 평안',desc:'새 성탄 찬양 60곡 — 처음 한 번(약 2시간 44분 소요됨)은 피아노로 차례대로, 그다음은 노래 없는 반주를 섞어서',from:22,to:29,ver:'A',ver2:'M',album:'advent-cantata',order:'seq-mix',until:'2026-12-26'},
+ {id:'night',name:'밤의 평안',desc:'새 성탄 찬양 60곡 — 처음 한 번(약 2시간 44분 소요됨)은 피아노로 차례대로, 그다음은 노래 없는 반주를 주제별로 섞어서',from:22,to:29,ver:'A',ver2:'M',album:'advent-cantata',order:'seq-mix',until:'2026-12-26'},
  {id:'night0',name:'밤의 평안',desc:'조용히 잠드는 시간 — 잠들기 타이머와 함께',from:22,to:29,ver:'A',order:'mix',after:'2026-12-26'}];
 // 기간이 정해진 편성(until 전날까지, after 날부터) — 방송일(새벽 5시 기준)로 셈
 const progLive=(P,d)=>{const k=dayKey(d);return (!P.until||k<P.until)&&(!P.after||k>=P.after)};
@@ -667,7 +667,9 @@ function progPool(P,d){
  // 한 앨범만: 처음 한 번은 차례대로, 그다음은 섞어서 (시간이 다 찰 때까지)
  if(P.album){const A=album(P.album);if(A){const base=A.tracks.filter(t=>t.src||A.media).map(t=>({...t,album:A,rv:P.ver,rp:P.name}));if(base.length){
   const s=new Date(progStart(P,d)),r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from),out=[...base];let tot=base.reduce((x,t)=>x+durOf(t),0);const need=(P.to-P.from)*3600+600;
-  if(P.order==='seq-mix')while(tot<need){const m=base.map(t=>({...t,rv:P.ver2||P.ver}));for(let i=m.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[m[i],m[j]]=[m[j],m[i]]}if(durOf(out[out.length-1])&&m[0].n===out[out.length-1].n)m.push(m.shift());out.push(...m);tot+=m.reduce((x,t)=>x+durOf(t),0)}
+  if(P.order==='seq-mix')while(tot<need){const g={};for(const t of base)(g[t.part||'']=g[t.part||'']||[]).push({...t,rv:P.ver2||P.ver});const m=[];
+  // 주제별로 섞기: 주제 순서(1→12)는 그대로, 주제 안의 곡만 섞음
+  for(const k of Object.keys(g)){const x=g[k];for(let i=x.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[x[i],x[j]]=[x[j],x[i]]}m.push(...x)}if(durOf(out[out.length-1])&&m[0].n===out[out.length-1].n)m.push(m.shift());out.push(...m);tot+=m.reduce((x,t)=>x+durOf(t),0)}
   return out}}}
  let l=[];for(const a of CAT.albums)if(!a.noradio)for(const t of a.tracks)if(t.src||a.media)l.push({...t,album:a,rv:P.ver,rp:P.name});
  if(P.order==='mix'){const s=new Date(progStart(P,d));const r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from);for(let i=l.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}}
