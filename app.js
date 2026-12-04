@@ -1022,7 +1022,7 @@ function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오
  <div class="today"><span class="chip">오늘의 주제 · ${esc(D.theme.name)}</span>${D.title?`<span class="chip soft">${esc(D.title)}</span>`:''}${D.greeting?`<p>${esc(D.greeting)}</p>`:''}${vt&&vt.verse?`<blockquote><small>오늘의 말씀</small>${esc(vt.verse)}</blockquote>`:''}</div>${pastDays().length?`<button class="ghost rpastbtn" data-rpast>${svg('left')}지난 방송 다시 보기</button>`:''}
  ${readHtml()}
  <h2 class="part"><span>오늘 방송표</span></h2><ul class="sched">${lst}</ul>
- <p class="rhelp">같은 시간에는 모두 같은 방송을 함께 듣습니다. 낭독은 정해진 시각에 먼저 나오고, 놓친 회는 「지난 회」에서 볼 수 있습니다.</p></section>`}
+ <p class="rhelp">같은 시간에는 모두 같은 방송을 함께 듣습니다. 낭독은 정해진 시각에 먼저 나오고, 놓친 회는 「지난 회」에서 제목을 확인할 수 있습니다.</p></section>`}
 // 지난 방송 다시 보기: radio.json days 가운데 오늘 전 날짜(최근 7일)
 function pastDays(){const k=dayKey(new Date()),D=RD().days||{};return Object.keys(D).filter(x=>x<k).sort().reverse().slice(0,7)}
 function pastList(){const R=RD(),T=CAT.albums[0]?.tracks||[],tr=n=>{const s=String(n);if(s.includes(':')){const[ai,k]=s.split(':'),al=CAT.albums.find(x=>x.id===ai),t=al&&al.tracks.find(t=>String(t.n)===k);return t&&{...t,_al:al}}return T.find(t=>String(t.n)===s)},W='일월화수목금토';
@@ -1035,7 +1035,7 @@ function pastList(){const R=RD(),T=CAT.albums[0]?.tracks||[],tr=n=>{const s=Stri
 document.addEventListener('click',e=>{if(e.target.closest('[data-rpast]'))pastList()});
 function talkList(id){const T=talkOf(id);if(!T)return;const n=Math.min(talkN(T),T.eps.length-1);
  let h=`<div class="tlist"><h3>${esc(T.book)}</h3><p class="rclsrc">${esc(T.name)} · 지난 회</p><ol>`;
- for(let i=n;i>=0;i--)if(talkReady(T,i))h+=`<li><button class="bref" data-talk="play|${id}|${i}"><small>${i+1}회</small> ${esc(T.eps[i].t)}</button></li>`;
+ for(let i=n;i>=0;i--)if(talkReady(T,i))h+=`<li><small>${i+1}회</small> ${esc(T.eps[i].t)}</li>`;
  sheet(h+`</ol><button class="pill" data-close>닫기</button></div>`)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-talk]');if(!b)return;const [k,id,n]=b.dataset.talk.split('|');
  if(k==='list'){talkList(id);return}
