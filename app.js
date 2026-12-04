@@ -341,6 +341,9 @@ function lyrTick(){if(!lyrOpen||lmode==='score')return;const t=queue[qi];if(!t||
  if(i===lyrCur)return;lyrCur=i;document.querySelectorAll('#lyrIn p.cur').forEach(p=>p.classList.remove('cur'));
  const p=$(`#lyrIn p[data-li="${i}"]`);if(p){p.classList.add('cur');p.scrollIntoView({block:'center',behavior:'smooth'})}}
 au.addEventListener('timeupdate',lyrTick);
+// 가사 보기 아래 시간 표시 (0.1초까지 — 발음 고칠 곳을 적어 두기 좋게)
+function lyrClock(){const el=$('#lytime');if(!el||!lyrOpen)return;const c=au.currentTime||0,d=au.duration||0;el.textContent=`${fmt(c)}.${Math.floor(c*10)%10} / ${fmt(d)}`;const p=$('#lyplay');if(p)p.innerHTML=svg(au.paused?'play':'pause')}
+au.addEventListener('timeupdate',lyrClock);au.addEventListener('play',lyrClock);au.addEventListener('pause',lyrClock);
 // 라디오 화면 가사 자막: 지금 부르는 줄(크게) + 영어 + 다음 줄(흐리게)
 function rsubTick(){const el=$('#rsub');if(!el)return;const t=queue[qi];if(!t||!t.lyt||!t.lyr){el.innerHTML='';return}
  const tm=au.currentTime+0.15;let i=-1;for(let j=0;j<t.lyt.length;j++){if(t.lyt[j]!=null&&t.lyt[j]<=tm)i=j}
@@ -349,7 +352,7 @@ function rsubTick(){const el=$('#rsub');if(!el)return;const t=queue[qi];if(!t||!
  if(i<0){el.innerHTML=nk>=0?`<p class="rsk wait">♪ ${esc(L(nk)[1])}</p>`:'';return}
  const c=L(i);el.innerHTML=`${c[0]?`<small class="rlab">${esc(c[0])}</small>`:''}<p class="rsk">${esc(c[1]||'')}</p>${c[2]?`<p class="rse">${esc(c[2])}</p>`:''}${nk>=0?`<p class="rsn">${esc(L(nk)[1])}</p>`:''}`}
 au.addEventListener('timeupdate',rsubTick);
-function showLyr(){const t=queue[qi];const sc=hasScore(t);if(!sc&&lmode==='score')lmode='lyr';
+function showLyr(){setTimeout(lyrClock,0);const t=queue[qi];const sc=hasScore(t);if(!sc&&lmode==='score')lmode='lyr';
  $('#lmodes').innerHTML=sc?`<div class="seg"><button data-lmode="lyr" aria-pressed="${lmode==='lyr'}">가사</button><button data-lmode="score" aria-pressed="${lmode==='score'}">악보</button></div>`:'';
  $('#lyrIn').classList.toggle('wide',lmode==='score');$('#lyrIn').classList.toggle('timed',lmode!=='score'&&!!(t&&t.lyt));lyrCur=-1;
  if(lmode==='score'){$('#lyrIn').innerHTML=`<p class="sctitle">${esc(label(t))} · <span id="scpg"></span>${t.mv?`<small class="mv">${esc(t.mv)}</small>`:''}</p><div id="scoreBox"><p class="empty">악보 불러오는 중…</p></div>`;scoreTick()}
@@ -384,6 +387,10 @@ document.addEventListener('click',async e=>{
  if(b=g('data-shufalb')){const a=album(b.dataset.shufalb);setQueue(a.tracks.map(t=>({...t,album:a})),0,'album:'+a.id,true);toast('섞어서 듣기');return}
  if(b=g('data-ver')){setVer(b.dataset.ver);return}
  if(b=g('data-lmode')){lmode=b.dataset.lmode;LS.set('lmode',lmode);showLyr();return}
+ // 가사 보기: 앞뒤로 움직이기·가사 줄 누르면 그 줄로 (발음 점검용)
+ if(b=g('data-lseek')){if(!queue.length)return;au.currentTime=Math.max(0,Math.min((au.duration||1e9)-0.5,au.currentTime+(+b.dataset.lseek)));lyrCur=-1;lyrTick();lyrClock();return}
+ if(b=g('data-lplay')){$('#bplay').click();return}
+ if(b=e.target.closest('#lyrIn p[data-li]')){const t=queue[qi],s=t&&t.lyt&&t.lyt[+b.dataset.li];if(s!=null){au.currentTime=Math.max(0,s-0.3);if(au.paused)au.play();lyrCur=-1;lyrTick();lyrClock()}return}
  if(b=g('data-pick')){const id=b.dataset.pick;pick.has(id)?pick.delete(id):pick.add(id);render();return}
  if(e.target.id==='bpick'){pick=pick?null:new Set();if(pick&&tab==='lists')tab='album';render();return}
  if(e.target.id==='pickcancel'){pick=null;render();return}

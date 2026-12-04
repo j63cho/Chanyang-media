@@ -180,6 +180,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:32px;margin:0}
 /* 가사·악보 */
 .lyr{position:fixed;inset:0;top:var(--hh,60px);z-index:7;background:var(--bg);overflow:auto;display:none;padding:4px max(3vw,10px) 24px}
 .lyr.open{display:block}
+.lyrctl{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;max-width:640px;margin:8px auto 0;padding:8px;background:var(--bg);border-top:1px solid var(--line)}.lyrctl button{min-height:40px;padding:0 12px;font-size:15px}.lyrctl #lyplay{width:48px;padding:0;justify-content:center}.lyrctl #lyplay svg{width:22px;height:22px}#lytime{font:600 15px "Noto Sans KR",sans-serif;color:var(--gold);min-width:9em;text-align:center;font-variant-numeric:tabular-nums}.lyrin.timed p[data-li]{cursor:pointer}
+
 .lyrtop{position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0;display:flex;gap:8px;align-items:center;max-width:1100px;margin:0 auto}
 .lyrtop .seg{margin:0 0 0 auto}
 .lyrtop #lyrClose{display:none}
@@ -401,11 +403,11 @@ button.rchk{flex:none;width:28px;height:28px;min-width:28px;max-width:28px;min-h
   <button id="npShuf" data-ic="shuffle">섞기</button><button id="npRep"></button><button id="npLyr" data-ic="lyrics">가사·악보</button><button id="npSleep"></button><button id="npInfo" data-ic="info">곡 설명</button><button id="npParts" hidden></button><button id="npShare" data-ic="share">링크 보내기</button>
  </div>
 </section>
-<section class="lyr" id="lyr" aria-label="가사"><div class="lyrtop"><button id="lyrClose" class="ghost" data-ic="left">닫기</button><span id="lmodes"></span></div><div class="lyrin serif" id="lyrIn"></div></section>
+<section class="lyr" id="lyr" aria-label="가사"><div class="lyrtop"><button id="lyrClose" class="ghost" data-ic="left">닫기</button><span id="lmodes"></span></div><div class="lyrin serif" id="lyrIn"></div><div class="lyrctl" role="group" aria-label="앞뒤로 움직이기"><button class="ghost" data-lseek="-10">−10초</button><button class="ghost" data-lseek="-5">−5초</button><button class="pill" id="lyplay" data-lplay aria-label="재생/멈춤"></button><button class="ghost" data-lseek="5">+5초</button><button class="ghost" data-lseek="10">+10초</button><span id="lytime">0:00.0</span></div></section>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
 <audio id="au" preload="metadata"></audio>
 <script src="build.js?v=20261201d"></script>
-<script src="app.js?v=20261204q"></script>
+<script src="app.js?v=20261204r"></script>
 </body>
 </html>
