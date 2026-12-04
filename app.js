@@ -632,9 +632,14 @@ async function loadRadio(isWeb){try{const u=isWeb?'radio.json':'https://raw.gith
 const PROGS=[
  {id:'sun',name:'주일 예배 준비',desc:'예배 전, 마음을 여는 찬양',days:[0],from:6,to:11,ver:'B',order:'album'},
  {id:'morn',name:'아침 말씀',desc:'곡마다 말씀 한 구절과 함께 여는 아침',from:5,to:9,ver:'B',order:'album'},
- {id:'rest',name:'낮의 쉼',desc:'잔잔한 피아노 반주로 듣는 한낮',from:9,to:17,ver:'A',order:'mix'},
+ {id:'amsong',name:'오전의 찬양',desc:'새 성탄 찬양 60곡 관현악 — 처음 한 번(약 2시간 44분 소요됨)은 차례대로, 그다음은 섞어서',from:9,to:12,ver:'C',album:'advent-cantata',order:'seq-mix',until:'2026-12-26'},
+ {id:'rest0',name:'낮의 쉼',desc:'잔잔한 피아노 반주로 듣는 한낮',from:9,to:12,ver:'A',order:'mix',after:'2026-12-26'},
+ {id:'rest',name:'낮의 쉼',desc:'잔잔한 피아노 반주로 듣는 한낮',from:12,to:17,ver:'A',order:'mix'},
  {id:'eve',name:'위로와 소망',desc:'하루를 마치며 듣는 관현악 오라토리오',from:17,to:22,ver:'C',order:'album'},
- {id:'night',name:'밤의 평안',desc:'새 성탄 찬양 60곡 — 처음 한 번(약 2시간 44분 소요됨)은 차례대로, 그다음은 섞어서',from:22,to:29,ver:'A',album:'advent-cantata',order:'seq-mix'}];
+ {id:'night',name:'밤의 평안',desc:'새 성탄 찬양 60곡 — 처음 한 번(약 2시간 44분 소요됨)은 피아노로 차례대로, 그다음은 노래 없는 반주를 섞어서',from:22,to:29,ver:'A',ver2:'M',album:'advent-cantata',order:'seq-mix',until:'2026-12-26'},
+ {id:'night0',name:'밤의 평안',desc:'조용히 잠드는 시간 — 잠들기 타이머와 함께',from:22,to:29,ver:'A',order:'mix',after:'2026-12-26'}];
+// 기간이 정해진 편성(until 전날까지, after 날부터) — 방송일(새벽 5시 기준)로 셈
+const progLive=(P,d)=>{const k=dayKey(d);return (!P.until||k<P.until)&&(!P.after||k>=P.after)};
 // 낭독 방송(talks.json): 정해진 시각에 그날 회차를 먼저 틀고, 남은 시간은 찬양
 const TPROGS=[
  {id:'t-medit',talk:'medit',name:'아침 묵상',desc:'하루 한 편, 책을 읽어 드립니다',from:7,to:8,ver:'B',order:'album'},
@@ -655,14 +660,14 @@ function talkList2(T,n){const e=talkTrack(T,n),i=talkIntro(T);return i&&!(T.noIn
 function talkTrack(T,n){const e=T.eps[n];return {id:`talk-${T.id}-${n}`,title:e.t,src:/^https?:/.test(e.src)?e.src:(window.BUILD==='웹'?'':MEDIA)+e.src,rp:T.name,talk:T.id,ep:n,cover:tcov(T),dur:e.dur}}
 function progAt(d){const h=d.getHours(),hh=h<5?h+24:h,day=(h<5?(d.getDay()+6)%7:d.getDay());
  const tp=TPROGS.find(P=>hh>=P.from&&hh<P.to);if(tp){const T=talkOf(tp.talk);if(T&&talkReady(T,talkN(T,d)))return tp}
- return PROGS.find(P=>P.days&&P.days.includes(day)&&hh>=P.from&&hh<P.to)||PROGS.find(P=>!P.days&&hh>=P.from&&hh<P.to)||PROGS[2]}
+ return PROGS.find(P=>P.days&&P.days.includes(day)&&hh>=P.from&&hh<P.to&&progLive(P,d))||PROGS.find(P=>!P.days&&hh>=P.from&&hh<P.to&&progLive(P,d))||PROGS.find(P=>P.id==='rest')}
 function progStart(P,d){const s=new Date(d);if(d.getHours()<5)s.setDate(s.getDate()-1);s.setHours(P.from%24,0,0,0);if(P.from>=24)s.setDate(s.getDate()+1);return s.getTime()}
 function seeded(seed){let x=seed|0||1;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return ((x>>>0)%100000)/100000}}
 function progPool(P,d){
  // 한 앨범만: 처음 한 번은 차례대로, 그다음은 섞어서 (시간이 다 찰 때까지)
  if(P.album){const A=album(P.album);if(A){const base=A.tracks.filter(t=>t.src||A.media).map(t=>({...t,album:A,rv:P.ver,rp:P.name}));if(base.length){
   const s=new Date(progStart(P,d)),r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from),out=[...base];let tot=base.reduce((x,t)=>x+durOf(t),0);const need=(P.to-P.from)*3600+600;
-  if(P.order==='seq-mix')while(tot<need){const m=[...base];for(let i=m.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[m[i],m[j]]=[m[j],m[i]]}if(durOf(out[out.length-1])&&m[0].n===out[out.length-1].n)m.push(m.shift());out.push(...m);tot+=m.reduce((x,t)=>x+durOf(t),0)}
+  if(P.order==='seq-mix')while(tot<need){const m=base.map(t=>({...t,rv:P.ver2||P.ver}));for(let i=m.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[m[i],m[j]]=[m[j],m[i]]}if(durOf(out[out.length-1])&&m[0].n===out[out.length-1].n)m.push(m.shift());out.push(...m);tot+=m.reduce((x,t)=>x+durOf(t),0)}
   return out}}}
  let l=[];for(const a of CAT.albums)if(!a.noradio)for(const t of a.tracks)if(t.src||a.media)l.push({...t,album:a,rv:P.ver,rp:P.name});
  if(P.order==='mix'){const s=new Date(progStart(P,d));const r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from);for(let i=l.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}}
@@ -1002,7 +1007,7 @@ function radioMoreHtml(){const X=BKX||[],on=new Set(Object.values(TALKS||{}).map
 function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오에 틀 곡이 아직 없습니다.</p>';
  const on=queue.src==='radio'&&!au.paused,cur=on?queue[qi]:R.pool[R.i],nx=on?queue[qi+1]:R.pool[(R.i+1)%R.pool.length];
  const v=cur.album?rawVer(cur):null,day=new Date().getDay();
- const rows=[...PROGS.filter(P=>!P.days||P.days.includes(day)),...TPROGS.filter(P=>talkOf(P.talk))].sort((a,b)=>a.from-b.from||(a.talk?1:-1));
+ const rows=[...PROGS.filter(P=>(!P.days||P.days.includes(day))&&progLive(P,new Date())),...TPROGS.filter(P=>talkOf(P.talk))].sort((a,b)=>a.from-b.from||(a.talk?1:-1));
  const lst=rows.map(P=>{const T=P.talk&&talkOf(P.talk),n=T?talkN(T):0,soon=T&&n<0,done=T&&n>=T.eps.length;
   return `<li class="${P.id===R.P.id?'cur':''}${P.talk?' talk':''}"><b>${hm(P.from)}–${hm(P.to)}</b><span>${P.talk?`<i class="tag">낭독</i>`:''}${esc(P.name)}<small>${T?esc(soon?`${T.book} · ${+T.start.split('-')[1]}월 ${+T.start.split('-')[2]}일 시작`:done?'방송을 마쳤습니다':`${T.book} · ${n+1}회 「${T.eps[n].t}」`):esc(P.desc)}</small></span></li>`}).join('');
  const D=dayPlan(),dn=cur.album?D.notes[cur.album.id===CAT.albums[0]?.id?String(cur.n):cur.album.id+':'+cur.n]||'':'';
