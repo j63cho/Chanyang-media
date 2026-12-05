@@ -166,10 +166,10 @@ function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
   const A=mineAlbums(); if(mineAlb&&!A.has(mineAlb))mineAlb=null;
   let h='';
   if(!mineAlb){
-   const nb=`<button class="pill" id="addf">${svg('plus')}곡 넣기</button><button class="ghost" id="newalb">${svg('disc')}새 앨범 만들기</button>`;
-   h= A.size?`<div class="bar">${nb}</div>`:'';
+   const nb=`<button class="pill" id="addf">${svg('plus')}곡 넣기</button>${/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'':`<button class="ghost" id="adddir">${svg('plus')}폴더 넣기</button>`}<button class="ghost" id="newalb">${svg('disc')}새 앨범 만들기</button>`;
+   const pc=!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);h= A.size?`<div class="bar">${nb}</div>${pc?'<p class="hint" style="margin:-4px 4px 10px;color:var(--muted,#777);font-size:14px">컴퓨터에서는 음악 파일이나 폴더를 이 창에 끌어다 놓아도 들어갑니다. 폴더 이름이 앨범 이름이 됩니다.</p>':''}`:'';
    h+= A.size? [...A].map(([n,l])=>`<div class="row"><span class="num">${svg('disc')}</span><button class="t" data-malb="${esc(n)}"><b>${esc(n)}</b><small>${l.length}곡 · ${Math.round(l.reduce((s,x)=>s+(x.dur||0),0)/60)}분</small></button><button class="icon" data-mplay="${esc(n)}" aria-label="${esc(n)} 듣기">${svg('play')}</button><span></span></div>`).join('')
-    : ecard('note','내 곡이 아직 없습니다','휴대폰에 있는 음악 파일(MP3 등)을 넣으면 여기서 들을 수 있습니다. 「곡 넣기」로 바로 넣거나, 「새 앨범 만들기」로 이름을 붙여 묶을 수 있습니다. 넣은 곡은 이 휴대폰 안에만 저장됩니다.',`<div class="bar">${nb}</div>`);
+    : ecard('note','내 곡이 아직 없습니다','휴대폰에 있는 음악 파일(MP3 등)을 넣으면 여기서 들을 수 있습니다. 「곡 넣기」로 바로 넣거나, 「새 앨범 만들기」로 이름을 붙여 묶을 수 있습니다. 넣은 곡은 이 휴대폰 안에만 저장됩니다.'+(pc?' 컴퓨터에서는 음악 파일이나 폴더를 이 창에 끌어다 놓아도 됩니다(폴더 이름이 앨범 이름).':''),`<div class="bar">${nb}</div>`);
   } else {
    const l=A.get(mineAlb), total=l.reduce((s,x)=>s+(x.dur||0),0);
    h=`<div class="bar"><button class="ghost" data-mback>${svg('left')}내 곡</button><b class="serif" style="font-size:20px">${esc(mineAlb)}</b></div>`;
@@ -439,6 +439,7 @@ document.addEventListener('click',async e=>{
  if(b=g('data-yesdel')){lists.splice(+b.dataset.yesdel,1);LS.set('lists',lists);openList=null;$('#sheet').classList.remove('open');render();return}
  if(b=g('data-yesdelmine')){const id=b.dataset.yesdelmine;await DB.del(id);mine=mine.filter(x=>x.id!==id);$('#sheet').classList.remove('open');render();toast('지웠습니다');return}
  if(e.target.closest('#addf')){addTo=null;$('#pick').click();return}
+ if(e.target.closest('#adddir')){$('#pickdir').click();return}
  // ----- 내 앨범 -----
  if(b=g('data-malb')){mineAlb=b.dataset.malb;LS.set('mineAlb',mineAlb);render();scrollTo(0,0);return}
  if(b=g('data-mback')){mineAlb=null;LS.set('mineAlb',null);render();return}
@@ -453,21 +454,34 @@ document.addEventListener('click',async e=>{
 });
 function delPending(s){sheet(`<h3>「${esc(s.title)}」을 지울까요?</h3><p>이 앱에서만 지워집니다. 휴대폰의 원래 파일은 그대로입니다.</p><div class="bar"><button class="pill" data-yesdelmine="${esc(s.id)}">지우기</button><button class="ghost" data-close>그만두기</button></div>`)}
 document.addEventListener('submit',e=>{if(e.target.id!=='newl')return;e.preventDefault();const n=$('#lname').value.trim();if(!n)return;lists.push({name:n,ids:[]});LS.set('lists',lists);render();toast(`「${n}」을 만들었습니다`)});
-$('#pick').addEventListener('change',async e=>{
- const fs=[...e.target.files];let ok=0;const to=addTo;addTo=null;
- if(!fs.length){e.target.value='';return}
- for(const [i,f] of fs.entries()){const id='my-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const isAud=f=>/\.(mp3|m4a|aac|wav|flac|ogg|opus|wma|aif|aiff)$/i.test(f.name)||/^audio\//.test(f.type||'');
+const byName=(x,y)=>(x.alb||'').localeCompare(y.alb||'','ko',{numeric:true})||x.f.name.localeCompare(y.f.name,'ko',{numeric:true});
+$('#pick').addEventListener('change',async e=>{const to=addTo;addTo=null;const fs=[...e.target.files];e.target.value='';if(fs.length)await addSongs(fs.map(f=>({f,alb:to})).sort(byName),to)});
+// 폴더 넣기 (컴퓨터): 폴더 이름이 앨범 이름이 됨
+$('#pickdir').addEventListener('change',async e=>{const fs=[...e.target.files].filter(isAud);e.target.value='';if(!fs.length){toast('이 폴더에 음악 파일이 없습니다');return}
+ await addSongs(fs.map(f=>{const p=(f.webkitRelativePath||'').split('/');return {f,alb:p.length>1?p[p.length-2]:null}}).sort(byName),null)});
+// 끌어다 놓기 (컴퓨터): 파일이나 폴더를 창에 끌어다 놓으면 내 곡에 들어감
+document.addEventListener('dragover',e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('dropping')}});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dropping')});
+document.addEventListener('drop',async e=>{const dt=e.dataTransfer;if(!dt||![...dt.types].includes('Files'))return;e.preventDefault();document.body.classList.remove('dropping');
+ const ens=[...dt.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean),plain=[...dt.files],out=[];
+ const walk=(en,alb)=>new Promise(res=>{if(en.isFile)en.file(f=>{if(isAud(f))out.push({f,alb});res()},()=>res());else if(en.isDirectory){const rd=en.createReader(),all=[];const step=()=>rd.readEntries(async es=>{if(es.length){all.push(...es);step()}else{for(const c of all)await walk(c,en.name);res()}},()=>res());step()}else res()});
+ if(ens.length){for(const en of ens)await walk(en,null)}else for(const f of plain)if(isAud(f))out.push({f,alb:null});
+ if(!out.length){toast('끌어다 놓은 것에 음악 파일이 없습니다');return}
+ await addSongs(out.sort(byName),null)});
+async function addSongs(items,to){const fs=items;let ok=0;
+ for(const [i,{f,alb}] of fs.entries()){const id='my-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   if(fs.length>3)toast(`넣는 중… ${i+1} / ${fs.length}`);
   const dur=await new Promise(r=>{const a=new Audio();a.preload='metadata';a.onloadedmetadata=()=>{r(a.duration||0);URL.revokeObjectURL(a.src)};a.onerror=()=>r(0);a.src=URL.createObjectURL(f)});
   // 구글 드라이브·Dropbox 곡도 지금 휴대폰 안으로 받아 저장 (나중에 인터넷 없이도 들리게)
   let blob=f;try{blob=new Blob([await f.arrayBuffer()],{type:f.type||'audio/mpeg'})}catch(err){}
   const s={id,title:f.name.replace(/\.[^.]+$/,''),blob,dur,added:Date.now()};
-  if(to)s.alb=to;
+  if(alb)s.alb=alb;
   if(await DB.put(s)){mine.push(s);ok++}}
- e.target.value='';
- if(ok){mineAlb=to||NOALB;LS.set('mineAlb',mineAlb);tab='mine'}
- render();if(ok){toast(to?`「${to}」에 ${ok}곡을 넣었습니다`:`${ok}곡을 넣었습니다`)}else{const er=DB.err;sheet(`<h3>곡을 넣지 못했습니다</h3><p>${er==='QuotaExceededError'?'이 휴대폰에 앱이 쓸 저장 공간이 모자랍니다. 곡 수를 줄이거나 다른 곡을 지운 뒤 다시 넣어 보세요.':er==='nodb'?'이 브라우저가 저장 공간을 막고 있습니다. 사파리 「개인정보 보호 브라우징」(검은 주소창) 탭이면 일반 탭으로 바꿔서 다시 해 보세요. 설정 → Safari → 「모든 쿠키 차단」이 켜져 있어도 저장이 막힙니다.':'이 기기에서 곡을 저장하지 못했습니다. 사파리 일반 탭인지, 파일이 휴대폰으로 다 받아졌는지 확인해 보세요.'}</p><p><small>오류: ${esc(er||'알 수 없음')}</small></p><div class="bar"><button class="ghost" data-close>닫기</button></div>`)}
-});
+ const als=[...new Set(items.map(x=>x.alb).filter(Boolean))];
+ if(ok){mineAlb=to||(als.length===1?als[0]:NOALB);LS.set('mineAlb',mineAlb);tab='mine'}
+ render();if(ok){toast(to?`「${to}」에 ${ok}곡을 넣었습니다`:als.length>1?`앨범 ${als.length}개에 ${ok}곡을 넣었습니다`:als.length?`「${als[0]}」에 ${ok}곡을 넣었습니다`:`${ok}곡을 넣었습니다`)}else{const er=DB.err;sheet(`<h3>곡을 넣지 못했습니다</h3><p>${er==='QuotaExceededError'?'이 휴대폰에 앱이 쓸 저장 공간이 모자랍니다. 곡 수를 줄이거나 다른 곡을 지운 뒤 다시 넣어 보세요.':er==='nodb'?'이 브라우저가 저장 공간을 막고 있습니다. 사파리 「개인정보 보호 브라우징」(검은 주소창) 탭이면 일반 탭으로 바꿔서 다시 해 보세요. 설정 → Safari → 「모든 쿠키 차단」이 켜져 있어도 저장이 막힙니다.':'이 기기에서 곡을 저장하지 못했습니다. 사파리 일반 탭인지, 파일이 휴대폰으로 다 받아졌는지 확인해 보세요.'}</p><p><small>오류: ${esc(er||'알 수 없음')}</small></p><div class="bar"><button class="ghost" data-close>닫기</button></div>`)}
+}
 
 
 // ---------- 성부 듣기 (연습) ----------
