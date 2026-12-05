@@ -110,7 +110,7 @@ function mineList(s){return mineAlbums().get(albOf(s))||[s]}
 const album=id=>CAT.albums.find(a=>a.id===id);
 function allTracks(){const m={};for(const a of CAT.albums)for(const t of a.tracks)m[t.id]={...t,album:a};for(const s of mine)m[s.id]=s;return m}
 function verOf(a){return (a&&a.versions||[]).find(v=>v.id===ver)||(a&&a.versions||[])[0]}
-function rawSrc(t,v){const a=t.album;v=v||(t.rv&&a&&(a.versions||[]).find(x=>x.id===t.rv&&(x.local||a.media)))||verOf(a);if(a&&v&&!v.local&&!v.own&&a.media) return `${a.media}/2ch/${String(t.n).padStart(2,'0')}_${v.id}.${a.ext||'m4a'}`; return t.src}
+function rawSrc(t,v){const a=t.album;v=v||(t.rv&&a&&(a.versions||[]).find(x=>x.id===t.rv&&(x.local||a.media)))||verOf(a);if(a&&v&&!v.local&&!v.own&&a.media) return `${a.media}/2ch/${String(t.n).padStart(2,'0')}_${v.id}.${a.ext||'m4a'}${t.av&&t.av[v.id]?'?v='+t.av[v.id]:''}`; return t.src}
 function trackSrc(t){if(t.blob){if(!urls[t.id])urls[t.id]=URL.createObjectURL(t.blob);return urls[t.id]}
  if(partOn(t))return partUrl(t,'acc');
  return OFF.url(rawSrc(t))} // 기기에 저장된 곡이면 저장본으로 (인터넷 없이)
