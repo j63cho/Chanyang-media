@@ -51,7 +51,7 @@ const EQ='<span class="eq" aria-label="재생 중"><i></i><i></i><i></i></span>'
 
 // ---------- 내 곡: IndexedDB (이 휴대폰 안에만) ----------
 const DB={db:null,
- open(){return new Promise(r=>{setTimeout(()=>r(false),2500);try{const q=indexedDB.open('chanyang',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('off'))d.createObjectStore('off',{keyPath:'url'})};q.onsuccess=()=>{this.db=q.result;r(true)};q.onerror=()=>r(false)}catch(e){r(false)}})},
+ open(){return new Promise(r=>{setTimeout(()=>r(false),2500);try{const q=indexedDB.open('chanyang',3);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('off'))d.createObjectStore('off',{keyPath:'url'})};q.onsuccess=()=>{this.db=q.result;this.db.onversionchange=()=>{try{this.db.close()}catch(e){}this.db=null};r(true)};q.onerror=()=>r(false)}catch(e){r(false)}})},
  tx(m){return this.db.transaction('songs',m).objectStore('songs')},
  all(){return new Promise(r=>{if(!this.db)return r([]);const q=this.tx('readonly').getAll();q.onsuccess=()=>r((q.result||[]).map(o=>o.buf&&!o.blob?{...o,blob:new Blob([o.buf],{type:o.type||'audio/mpeg'})}:o));q.onerror=()=>r([])})},
  err:'',
@@ -80,7 +80,7 @@ function offAudio(a,v){return a.tracks.map(t=>rawSrc({...t,album:a},v)).filter(B
 function offCount(a,v){const l=offAudio(a,v);return {n:l.filter(u=>OFF.has(u)).length,all:l.length}}
 async function offPages(u,files){try{const S=JSON.parse(await OFF.map.get(OFF.key(u)).text());const np=Math.max(0,...S.m.map(q=>q[1]))+1;const base=u.slice(0,-6);
  for(let p=1;p<=np;p++){const f=base+'p'+p+'.webp';if(!files.includes(f)){files.push(f);OFF.job.total++}}}catch(e){}}
-async function offSave(a,v){if(OFF.job)return;if(!OFF.ok()){toast('이 기기에서는 저장할 수 없습니다');return}
+async function offSave(a,v){if(OFF.job)return;if(!OFF.ok()){if(DB.db){try{DB.db.close()}catch(e){}DB.db=null}await DB.open();await OFF.load()}if(!OFF.ok()){toast('이 기기에서는 저장할 수 없습니다 — 사파리는 설정 → Safari → Block All Cookies를 끄고 새로고침하세요');return}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  const tag=a.id+':'+v.id, files=offAudio(a,v);
  if(a.scores&&a.media)for(const t of a.tracks)if(a.scores===true||t.sc)files.push(`${a.media}/score/${String(t.n).padStart(2,'0')}/s.json`);
