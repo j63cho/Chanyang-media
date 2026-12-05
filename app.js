@@ -51,7 +51,14 @@ const EQ='<span class="eq" aria-label="재생 중"><i></i><i></i><i></i></span>'
 
 // ---------- 내 곡: IndexedDB (이 휴대폰 안에만) ----------
 const DB={db:null,
- open(){return new Promise(r=>{setTimeout(()=>r(false),2500);try{const q=indexedDB.open('chanyang',3);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('off'))d.createObjectStore('off',{keyPath:'url'})};q.onsuccess=()=>{this.db=q.result;this.db.onversionchange=()=>{try{this.db.close()}catch(e){}this.db=null};r(true)};q.onerror=()=>r(false)}catch(e){r(false)}})},
+ // 판 번호를 정하지 않고 열어, 저장 칸이 빠졌을 때만 판을 하나 올림. 늦게 열려도 내 곡을 다시 읽음(late)
+ open(){return new Promise(r=>{let done=false;const fin=v=>{if(!done){done=true;r(v)}};setTimeout(()=>fin(false),6000);
+  const go=ver=>{let q;try{q=ver?indexedDB.open('chanyang',ver):indexedDB.open('chanyang')}catch(e){return fin(false)}
+   q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('off'))d.createObjectStore('off',{keyPath:'url'})};
+   q.onblocked=()=>{try{toast('주찬양이 열린 다른 탭을 모두 닫고 이 탭을 새로고침해 주세요')}catch(e){}};
+   q.onsuccess=()=>{const d=q.result;if(!d.objectStoreNames.contains('songs')||!d.objectStoreNames.contains('off')){const v=d.version+1;d.close();return go(v)}
+    this.db=d;d.onversionchange=()=>{try{d.close()}catch(e){}this.db=null};const late=done;fin(true);if(late&&this.late)this.late()};
+   q.onerror=()=>fin(false)};go(0)})},
  tx(m){return this.db.transaction('songs',m).objectStore('songs')},
  all(){return new Promise(r=>{if(!this.db)return r([]);const q=this.tx('readonly').getAll();q.onsuccess=()=>r((q.result||[]).map(o=>o.buf&&!o.blob?{...o,blob:new Blob([o.buf],{type:o.type||'audio/mpeg'})}:o));q.onerror=()=>r([])})},
  err:'',
@@ -1125,7 +1132,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
 
 // ---------- 시작 ----------
 (async()=>{
- $('#bplay').innerHTML=svg('play');$('#npPlay').innerHTML=svg('play'); applySet(); showRep(); $('#bver').textContent='주찬양 플레이어'+(window.BUILD?' · 판 '+window.BUILD:''); await DB.open(); await OFF.load(); mine=(await DB.all()).sort((a,b)=>a.added-b.added);
+ $('#bplay').innerHTML=svg('play');$('#npPlay').innerHTML=svg('play'); applySet(); showRep(); $('#bver').textContent='주찬양 플레이어'+(window.BUILD?' · 판 '+window.BUILD:''); DB.late=async()=>{await OFF.load();mine=(await DB.all()).sort((a,b)=>a.added-b.added);render()}; await DB.open(); await OFF.load(); mine=(await DB.all()).sort((a,b)=>a.added-b.added);
  bkIndex().then(()=>{if(tab==='radio')render()});
  // 곡 목록: 저장소(인터넷)에서 새로 받고, 안 되면 마지막에 받은 것, 그것도 없으면 앱 안의 것
  const REMOTE='https://raw.githubusercontent.com/j63cho/Chanyang-media/main/catalog.json';
