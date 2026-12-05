@@ -683,7 +683,10 @@ function progAt(d){const h=d.getHours(),hh=h<5?h+24:h,day=(h<5?(d.getDay()+6)%7:
  return PROGS.find(P=>P.days&&P.days.includes(day)&&hh>=P.from&&hh<P.to&&progLive(P,d))||PROGS.find(P=>!P.days&&hh>=P.from&&hh<P.to&&progLive(P,d))||PROGS.find(P=>P.id==='rest')}
 function progStart(P,d){const s=new Date(d);if(d.getHours()<5)s.setDate(s.getDate()-1);s.setHours(P.from%24,0,0,0);if(P.from>=24)s.setDate(s.getDate()+1);return s.getTime()}
 function seeded(seed){let x=seed|0||1;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return ((x>>>0)%100000)/100000}}
-function progPool(P,d){
+function progPool(P,d){const l=progPool0(P,d);return LS.get('rmine',false)&&mine.length?mixMine(l,P,d):l}
+// 내 곡도 섞기(이 휴대폰에서만): 앨범 곡 3곡마다 내 곡 1곡을 끼움. 낭독은 건드리지 않음
+function mixMine(l,P,d){const s=new Date(progStart(P,d)),r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from+7);const m=mine.filter(x=>x.blob).map(x=>({...x,rp:P.name}));for(let i=m.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[m[i],m[j]]=[m[j],m[i]]}if(!m.length)return l;const out=[];let c=0,k=0;for(const t of l){out.push(t);if(!t.talk&&++c%3===0)out.push(m[k++%m.length])}return out}
+function progPool0(P,d){
  // 한 앨범만: 처음 한 번은 차례대로, 그다음은 섞어서 (시간이 다 찰 때까지)
  if(P.album){const A=album(P.album);if(A){const base=A.tracks.filter(t=>t.src||A.media).map(t=>({...t,album:A,rv:P.ver,rp:P.name}));if(base.length){
   const s=new Date(progStart(P,d)),r=seeded(s.getFullYear()*10000+(s.getMonth()+1)*100+s.getDate()+P.from),out=P.order==='theme-mix'?[]:[...base];let tot=out.reduce((x,t)=>x+durOf(t),0);const need=(P.to-P.from)*3600+600;
@@ -1044,7 +1047,7 @@ function radioHtml(){const R=radioNow();if(!R)return '<p class="empty">라디오
  <div class="nowcard"><img src="${esc(cv)}" alt=""><div><small>${cur.talk?'지금 읽는 글':on?'지금 나오는 곡':'지금 방송 중인 곡'}</small><b>${esc(label(cur))}</b><small>${cur.talk?esc(talkOf(cur.talk)?.book||''):esc(cur.part||'')+(v?' · '+esc(v.name):'')}</small></div></div>
  ${dn?`<p class="rnote"><small>진행자의 말</small>${esc(dn)}</p>`:R.P.id==='morn'&&cur.verse?`<blockquote class="rverse"><small>이 곡의 말씀</small>${esc(cur.verse)}</blockquote>`:note?`<p class="rnote"><small>이 곡에서 들을 것</small>${esc(note)}</p>`:''}
  ${on&&cur.lyt&&cur.lyr?'<div class="rsub" id="rsub" aria-live="polite"></div>':''}${nx?`<p class="nextup">다음 · ${esc(label(nx))}</p>`:''}
- <div class="bar"><button class="pill big" data-radio="live">${svg(on?'pause':'play')}${on?'라디오 멈춤':'라디오 듣기'}</button><button class="ghost" data-radio="mix">${svg('shuffle')}섞어 듣기</button><button class="ghost${sleepAt||sleepEnd?' on':''}" data-radio="sleep">${svg('moon')}${sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+'분 뒤 멈춤':sleepEnd?'곡 끝나면 멈춤':'타이머'}</button></div>
+ <div class="bar"><button class="pill big" data-radio="live">${svg(on?'pause':'play')}${on?'라디오 멈춤':'라디오 듣기'}</button><button class="ghost" data-radio="mix">${svg('shuffle')}섞어 듣기</button>${mine.length?`<button class="ghost${LS.get('rmine',false)?' on':''}" data-radio="mine">${svg('disc')}내 곡도 섞기${LS.get('rmine',false)?' 켬':''}</button>`:''}<button class="ghost${sleepAt||sleepEnd?' on':''}" data-radio="sleep">${svg('moon')}${sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+'분 뒤 멈춤':sleepEnd?'곡 끝나면 멈춤':'타이머'}</button></div>
  ${TPROGS.some(P=>talkOf(P.talk))?`<h2 class="part"><span>오늘의 낭독</span></h2><div class="tcards">${TPROGS.map(talkCard).join('')}</div><button class="ghost rmore" data-rmore="1">다른 낭독 보기 ›</button>`:''}
  <h2 class="part"><span>오늘의 말씀</span></h2>
  <div class="today"><span class="chip">오늘의 주제 · ${esc(D.theme.name)}</span>${D.title?`<span class="chip soft">${esc(D.title)}</span>`:''}${D.greeting?`<p>${esc(D.greeting)}</p>`:''}${vt&&vt.verse?`<blockquote><small>오늘의 말씀</small>${esc(vt.verse)}</blockquote>`:''}</div>${pastDays().length?`<button class="ghost rpastbtn" data-rpast>${svg('left')}지난 방송 다시 보기</button>`:''}
@@ -1073,6 +1076,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-talk]');if
 $('#view').addEventListener('click',e=>{const r=e.target.closest('[data-rclplay]');if(r){const [aid,n]=r.dataset.rclplay.split('|');const a=album(aid);const l=a.tracks.map(t=>({...t,album:a}));const i=l.findIndex(t=>String(t.n)===n);if(i>=0)setQueue(l,i,'album:'+a.id);return}});
 $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-radio]');if(!b)return;
  if(b.dataset.radio==='sleep'){$('#npSleep').click();return}
+ if(b.dataset.radio==='mine'){const v=!LS.get('rmine',false);LS.set('rmine',v);toast(v?'내 곡도 섞어 틉니다 (이 휴대폰에서만)':'내 곡 섞기를 껐습니다');if(queue.src==='radio')radioTune(!au.paused);render();return}
  if(b.dataset.radio==='live'){if(queue.src==='radio'&&!au.paused){au.pause();render();return}radioTune(true)}else radioMix()});
 setInterval(()=>{if(tab==='radio'&&!npOpen&&!lyrOpen&&!$('#sheet').classList.contains('open'))render()},20000);
 au.addEventListener('play',()=>{if(tab==='radio')render()});au.addEventListener('pause',()=>{if(tab==='radio')render()});
