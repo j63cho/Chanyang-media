@@ -53,8 +53,14 @@ const EQ='<span class="eq" aria-label="재생 중"><i></i><i></i><i></i></span>'
 const DB={db:null,
  open(){return new Promise(r=>{setTimeout(()=>r(false),2500);try{const q=indexedDB.open('chanyang',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('off'))d.createObjectStore('off',{keyPath:'url'})};q.onsuccess=()=>{this.db=q.result;r(true)};q.onerror=()=>r(false)}catch(e){r(false)}})},
  tx(m){return this.db.transaction('songs',m).objectStore('songs')},
- all(){return new Promise(r=>{if(!this.db)return r([]);const q=this.tx('readonly').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})},
- put(o){return new Promise(r=>{if(!this.db)return r(false);const q=this.tx('readwrite').put(o);q.onsuccess=()=>r(true);q.onerror=()=>r(false)})},
+ all(){return new Promise(r=>{if(!this.db)return r([]);const q=this.tx('readonly').getAll();q.onsuccess=()=>r((q.result||[]).map(o=>o.buf&&!o.blob?{...o,blob:new Blob([o.buf],{type:o.type||'audio/mpeg'})}:o));q.onerror=()=>r([])})},
+ err:'',
+ put1(o){return new Promise(r=>{try{const q=this.tx('readwrite').put(o);q.onsuccess=()=>r(true);q.onerror=()=>{this.err=(q.error&&q.error.name)||'error';r(false)}}catch(e){this.err=e.name||'error';r(false)}})},
+ // 아이폰 사파리는 Blob을 그대로 못 넣는 때가 있어, 안 되면 바이트(ArrayBuffer)로 바꿔 다시 넣음
+ async put(o){if(!this.db)await this.open();if(!this.db){this.err='nodb';return false}
+  if(await this.put1(o))return true;
+  try{if(o.blob){const buf=await o.blob.arrayBuffer();const {blob,...rest}=o;if(await this.put1({...rest,buf,type:o.blob.type||'audio/mpeg'}))return true}}catch(e){this.err=e.name||this.err}
+  return false},
  del(id){return new Promise(r=>{if(!this.db)return r();const q=this.tx('readwrite').delete(id);q.onsuccess=q.onerror=()=>r()})}};
 
 // ---------- 인터넷 없이 듣기: 앨범 음원·악보를 이 기기에 저장 ----------
@@ -453,7 +459,7 @@ $('#pick').addEventListener('change',async e=>{
   if(await DB.put(s)){mine.push(s);ok++}}
  e.target.value='';
  if(ok){mineAlb=to||NOALB;LS.set('mineAlb',mineAlb);tab='mine'}
- render();toast(ok?(to?`「${to}」에 ${ok}곡을 넣었습니다`:`${ok}곡을 넣었습니다`):'이 기기에서는 곡을 저장할 수 없습니다');
+ render();if(ok){toast(to?`「${to}」에 ${ok}곡을 넣었습니다`:`${ok}곡을 넣었습니다`)}else{const er=DB.err;sheet(`<h3>곡을 넣지 못했습니다</h3><p>${er==='QuotaExceededError'?'이 휴대폰에 앱이 쓸 저장 공간이 모자랍니다. 곡 수를 줄이거나 다른 곡을 지운 뒤 다시 넣어 보세요.':er==='nodb'?'이 브라우저가 저장 공간을 막고 있습니다. 사파리 「개인정보 보호 브라우징」(검은 주소창) 탭이면 일반 탭으로 바꿔서 다시 해 보세요. 설정 → Safari → 「모든 쿠키 차단」이 켜져 있어도 저장이 막힙니다.':'이 기기에서 곡을 저장하지 못했습니다. 사파리 일반 탭인지, 파일이 휴대폰으로 다 받아졌는지 확인해 보세요.'}</p><p><small>오류: ${esc(er||'알 수 없음')}</small></p><div class="bar"><button class="ghost" data-close>닫기</button></div>`)}
 });
 
 
