@@ -842,6 +842,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
   <div class="bar"><button class="pill" data-wclaude>${svg('search')}Claude에게 설교 개요 맡기기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div>
 `:''}
+ ${isOwner()?'':'<p class="wown"><button class="linkish" data-wowner>목사님 코드 넣기</button></p>'}
  </section>`}
 function worPrompt(){const d=worDate(),k=rclKey(d)||{y:'',name:''},rd=worReadings(k),s=worState(),pick=LS.get('worText','복음');
  const txt=(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
@@ -1251,6 +1252,7 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wshare]')){const t=worShareText();if(navigator.share){try{await navigator.share({text:t});return}catch(err){if(err&&err.name==='AbortError')return}}worCopy(t);return}
  if(e.target.closest('[data-wclaude]')){const q=worPrompt();window.open('https://claude.ai/new?q='+encodeURIComponent(q),'_blank');return}
  if(e.target.closest('[data-wcopy]')){worCopy(worPrompt());return}
+ if(e.target.closest('[data-wowner]')){const t=(prompt('목사님 코드를 넣어 주세요')||'').trim();if(!t)return;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===OWNER_H){LS.set('owner',1);toast('이 기기를 목사님 기기로 기억했습니다');render()}else toast('코드가 맞지 않습니다');return}
 });
 $('#view').addEventListener('input',e=>{if(tab!=='bible'||LS.get('bmode','bible')!=='wor')return;const t=e.target;const s=worState();
  if(t.dataset.wf){s[t.dataset.wf]=t.value;worSave(s);return}
