@@ -152,7 +152,7 @@ function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
   if(AV.length>1) h+=`<div class="albwrap"><button class="albarr l" data-albarr="-1" aria-label="앞 앨범" hidden>‹</button><div class="albums" role="tablist">${AV.map(x=>`<button data-alb="${x.id}" role="tab" aria-pressed="${x.id===a.id}" title="${esc(x.title)}" style="--c:${albColor(x)}">${esc(x.badge||x.title.replace(/^(오라토리오|칸타타)\s*/,'').slice(0,2))}</button>`).join('')}</div><button class="albarr r" data-albarr="1" aria-label="더 많은 앨범" hidden>›</button></div>`;
   const total=a.tracks.reduce((s,t)=>s+(t.dur||0),0);
   h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="atitle">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL(a)&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL(a)&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
-  if(a.lock&&!albOpen(a.id))h+=`<div class="bkbuy"><p>앞 ${a.lock.free}곡은 누구나 들을 수 있습니다. 나머지 곡은 구입하신 분이 <b>열쇠 코드</b>를 넣으면 열립니다. 주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.</p><div class="row"><a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a><button class="ghost" data-albcode="${a.id}">열쇠 코드 넣기</button></div></div>`;
+  if(a.lock&&!albOpen(a.id))h+=`<div class="bkbuy"><p>앞 ${a.lock.free}곡은 누구나 들을 수 있습니다. 나머지 곡은 구입하신 분이 <b>열쇠 코드</b>를 넣으면 열립니다. 주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.</p><div class="row">${a.lock.buy?`<a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a>`:''}<button class="ghost" data-albcode="${a.id}">열쇠 코드 넣기</button></div></div>`;
   let part=null;
   for(const t of a.tracks){
    if(t.part&&t.part!==part){part=t.part;h+=`<h2 class="part"><span>${esc(part)}</span><button class="partplay" data-playpart="${esc(part)}" data-from="${a.id}" aria-label="${esc(part)} 듣기">${svg('play')}${esc(((part.match(/^\s*(\d+\s*부)/)||[])[1]||part.replace(/^\s*\d+\.\s*/,'').split('—')[0].trim()||'이 부').replace(/(\d)\s+부/,'$1부'))} 듣기</button></h2>`}
@@ -211,7 +211,7 @@ async function albHash(code){const d=await crypto.subtle.digest('SHA-256',new Te
 function albLockSheet(id){const a=album(id);if(!a||!a.lock)return;
  sheet(`<h3>🔒 ${a.lock.free+1}곡부터는 열쇠 코드가 필요합니다</h3><p class="bsrc">「${esc(a.title)}」은 앞 ${a.lock.free}곡을 누구나 들을 수 있습니다. 나머지는 구입하신 분이 받은 <b>열쇠 코드</b>를 넣으면 열립니다. (주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.)</p>
  <input id="albin" class="bkin" placeholder="열쇠 코드 (예: XMAS-…)" autocapitalize="characters" autocomplete="off">
- <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="bkbuyb" style="border:0;min-width:96px;justify-content:center" data-albok="${id}">열기</button><a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="bkbuyb" style="border:0;min-width:96px;justify-content:center" data-albok="${id}">열기</button>${a.lock.buy?`<a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a>`:''}</div>
  <p id="albmsg" class="bsrc" style="margin-top:8px"></p>`)}
 // 앨범마다 고유 색 — 앨범 화면 강조색을 그 앨범 색으로
 const ALBC={'revelation':'#5b3a9e','advent-cantata':'#b3263c','classic-world':'#24609e','weekly-52':'#2f7a5c'};
