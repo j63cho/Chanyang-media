@@ -745,6 +745,11 @@ function radioMix(){const l=[];for(const a of CAT.albums)if(!a.noradio)for(const
  const s=shuffled(l,-1);s.src='radio-mix';queue=s;qi=0;load(true)}
 // ---------- 렉셔너리(RCL) A·B·C — 이번 주일 본문 ----------
 let RCL=LS.get('rcl',null);
+// 52주 절기찬송가 배치표(A·B·C 3년 날짜 확정) — 주일마다 52주 곡·짝 시편·아하
+let WK=LS.get('wk52',null);
+async function loadWk(isWeb){const urls=isWeb?['wk52.json']:['https://raw.githubusercontent.com/j63cho/Chanyang-media/main/wk52.json?t='+Date.now(),'wk52.json'];
+ for(const u of urls){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});
+  if(r.ok){const j=await r.json();if(j&&j.A&&j.B&&j.C){WK=j;LS.set('wk52',j);return}}}catch(e){}}}
 async function loadRcl(isWeb){const urls=isWeb?['rcl.json']:['https://raw.githubusercontent.com/j63cho/Chanyang-media/main/rcl.json?t='+Date.now(),'rcl.json'];
  for(const u of urls){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});
   if(r.ok){const j=await r.json();if(j&&j.A&&j.B&&j.C){RCL=j;LS.set('rcl',j);return}}}catch(e){}}}
@@ -783,12 +788,19 @@ function rclNext(now=new Date()){const d=rclDate(now.getFullYear(),now.getMonth(
 function rclEntry(k){return k&&RCL&&RCL[k.y]&&RCL[k.y][k.key]}
 // 곡과 본문 잇기: 곡의 rcl 표시(예 "B:adv1") 또는 앨범 책(book)·곡 구절(장:절)이 본문 범위와 겹치면
 function rclRefs(e){const out=[];for(const s of [e.o,e.p,e.o2,e.p2,e.e,e.g].filter(Boolean))for(const part of s.split(/ 또는 |; /)){const m=part.match(/^([가-힣]+)(?:\([^)]*\))? (\d+)(?::([\d,\s\-a-c()]+))?/);if(m)out.push({b:m[1],c:+m[2],v:m[3]||''})}return out}
-function rclSongs(k){const e=rclEntry(k);if(!e)return [];const refs=rclRefs(e),tag=k.y+':'+k.key,out=[];
+// 날짜 → 52주 칸: 해(A·B·C)와 강림절 1주부터 센 주일 번호
+function wkSlot(d){if(!WK||!d)return null;const x=rclDate(d.getFullYear(),d.getMonth(),d.getDate());if(x.getDay()!==0)return null;
+ let Y=x.getFullYear();if(x<rclAdv1(Y))Y--;const y='ABC'[((Y-2025)%3+3)%3],tb=WK[y];if(!tb)return null;
+ const n=rclDays(x,rclAdv1(Y))/7+1;let r=tb.find(z=>+z.n===n);if(!r&&n>tb.length)r=tb[tb.length-1];return r?{...r,y,week:n,date:x}:null}
+function wkTrack(s){if(!s)return null;const a=album(s.a);if(!a||!(a.tracks||[]).length)return null;
+ const t=s.id?a.tracks.find(z=>z.id===s.id):a.tracks.find(z=>String(z.n)===String(s.n));return t&&(t.src||a.media)?{...t,album:a}:null}
+function wkSongs(d){const r=wkSlot(d);return r?r.songs.map(wkTrack).filter(Boolean):[]}
+function rclSongs(k){const w=k&&k.date?wkSongs(k.date):[];const e=rclEntry(k);if(!e)return w;const refs=rclRefs(e),tag=k.y+':'+k.key,out=[...w];
  for(const a of CAT.albums)for(const t of a.tracks){if(!(t.src||a.media))continue;
   if((t.rcl||[]).includes(tag)||(t.rcl||[]).includes('*:'+k.key)){out.push({...t,album:a});continue}
   if(!a.book||!t.verse)continue;const m=String(t.verse).match(/\((\d+):(\d+)/);if(!m)continue;const c=+m[1],v=+m[2];
   if(refs.some(r=>r.b===a.book&&r.c===c&&(()=>{const nums=(r.v.match(/\d+/g)||[]).map(Number);return !nums.length||(v>=Math.min(...nums)-1&&v<=Math.max(...nums)+1)})()))out.push({...t,album:a})}
- return out}
+ return out.filter((t,i)=>out.findIndex(u=>u.album.id===t.album.id&&String(u.n)===String(t.n))===i)}
 function rclHtml(){const k=rclNext();const e=rclEntry(k);if(!e)return '';
  const dt=k.date,ds=`${dt.getMonth()+1}월 ${dt.getDate()}일`,songs=rclSongs(k);
  const row=(l,r)=>r?`<li><small>${l}</small><button class="bref" data-bref="${esc(r)}" data-btitle="${esc(k.name+' · '+l.replace(/ [①②]/,''))}">${esc(r)}</button></li>`:'';
@@ -816,8 +828,21 @@ function worSave(s){LS.set('worOrder',s)}
 function worReadings(k){const e=rclEntry(k);if(!e)return [];const r=[];
  if(e.o2){r.push(['구약 ①',e.o],['시편 ①',e.p],['구약 ②',e.o2],['시편 ②',e.p2])}else{r.push(['구약',e.o],['시편',e.p])}
  r.push(['서신',e.e],['복음',e.g]);return r.filter(x=>x[1])}
+const wkPs=p=>{p=String(p||'').trim();return !p?'':/^[시(]/.test(p)?p:'시 '+p};
+function wkCardHtml(W){const ts=W.songs.map(x=>({x,t:wkTrack(x)})),first=ts.find(o=>o.x.id&&WK.aha&&WK.aha[o.x.id]),aha=first?WK.aha[first.x.id]:'';
+ return `<h2 class="wh">52주 찬송 · ${W.week}주</h2><div class="rcl wcard wk52"><div class="rclh"><span class="chip">${esc(W.name)}</span><span class="chip soft">${W.k==='fix'?'기본 절기 · 고정':'연중 · 유동'}</span><span class="chip soft">${W.y}해</span></div>
+ <div class="rclsongs"><small>이 주일의 52주 곡</small>${ts.map(o=>o.t?`<button class="rsong" data-rclplay="${esc(o.t.album.id)}|${esc(o.t.n)}">${svg('play')}${esc(label(o.t))}</button>`:`<span class="rsong soon">${esc(o.x.t)} · 준비 중</span>`).join('')}</div>
+ ${aha?`<p class="wsoft"><b>아하</b> ${esc(aha)}</p>`:''}
+ <ul>${W.ps?`<li><small>짝 시편 노래</small><span>${esc(wkPs(W.ps))}</span></li>`:''}${W.fit?`<li><small>본문과 맞춤</small><span>${esc(W.fit)}</span></li>`:''}</ul>
+ <div class="bar"><button class="ghost" data-wk52all>52주 전체 보기</button></div></div>`}
+function wkAllSheet(){const d=worDate(),W=wkSlot(d);if(!W)return;let Y=d.getFullYear();if(d<rclAdv1(Y))Y--;const A1=rclAdv1(Y),tb=WK[W.y];
+ const rows=tb.map(r=>{const x=new Date(A1);x.setDate(A1.getDate()+7*(+r.n-1));const ts=r.songs.map(s=>{const t=wkTrack(s);return t?label(t):s.t+'(준비 중)'}).join(' · ');
+  return `<button class="wk52row${+r.n===W.week?' on':''}" data-wk52go="${x.toISOString()}"><small>${r.n}주 · ${x.getMonth()+1}/${x.getDate()}</small><b>${esc(r.name)}</b><span>${esc(ts)}</span></button>`}).join('');
+ sheet(`<h3>52주 절기찬송가 · ${W.y}해</h3><p class="bsrc">날짜를 누르면 그 주일로 갑니다. 기본 절기는 고정, 연중(주현절 후·성령강림절 후)은 해마다 곡이 달라집니다.</p><div class="wk52list">${rows}</div><div style="margin-top:10px"><button class="ghost" data-sheetclose>닫기</button></div>`)}
+document.addEventListener('click',e=>{let b;if(b=e.target.closest('[data-wk52all]')){wkAllSheet();return}
+ if(b=e.target.closest('[data-wk52go]')){const d=new Date(b.dataset.wk52go);LS.set('worDate',d.toISOString());$('#sheet').classList.remove('open');render();return}});
 function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},rd=worReadings(k),[cn,cc]=litColor(k.key),s=worState();
- const ds=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`,songs=k.key?rclSongs(k):[];
+ const ds=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`,songs=(k.date=d,k.key?rclSongs(k):[]),W=wkSlot(d);
  const pick=LS.get('worText','복음');const txt=(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
  return `<section class="bible wor">${bmodeBar('wor')}
  <div class="wnav"><button class="ghost" data-wgo="-7">◀ 앞 주일</button><button class="ghost" data-wgo="0">이번 주일</button><button class="ghost" data-wgo="7">다음 주일 ▶</button></div>
@@ -825,6 +850,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <h3>${esc(k.name||'')}</h3>${rd.length?`<ul>${rd.map(([l,r])=>`<li><small>${l}</small><button class="bref" data-bref="${esc(r)}" data-btitle="${esc(k.name+' · '+l)}">${esc(r)}</button></li>`).join('')}</ul>`:'<p class="wsoft">이 날은 성구집 본문이 없습니다.</p>'}
   ${songs.length?`<div class="rclsongs"><small>이 본문과 이어지는 곡 (앱 앨범)</small>${songs.slice(0,6).map(t=>`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`).join('')}</div>`:''}
   <p class="rclsrc">본문을 누르면 성경(개역한글)이 열립니다 · 개정공동성구집(RCL)</p></div>
+ ${W?wkCardHtml(W):''}
  <h2 class="wh">찬송 고르기</h2>
  <div class="rcl wcard"><p class="wsoft">새찬송가 추천은 다음 단계에서 넣습니다. 지금은 위 「이 본문과 이어지는 곡」에서 목사님 곡을 바로 들을 수 있습니다.</p></div>
  <h2 class="wh">예배 순서지</h2>
@@ -1231,6 +1257,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
  relCut();
  await loadRadio(isWeb&&!!window.CATALOG);
  await loadRcl(isWeb&&!!window.CATALOG);
+ await loadWk(isWeb&&!!window.CATALOG);
  await loadPlan();
  await loadTalks(isWeb&&!!window.CATALOG);
  if(!album(albumId))albumId=CAT.albums[0]?.id;
