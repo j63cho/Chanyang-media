@@ -215,7 +215,8 @@ function albLockSheet(id){const a=album(id);if(!a||!a.lock)return;
  <p id="albmsg" class="bsrc" style="margin-top:8px"></p>`)}
 // 앨범마다 고유 색 — 앨범 화면 강조색을 그 앨범 색으로
 const ALBC={'revelation':'#5b3a9e','advent-cantata':'#b3263c','classic-world':'#24609e','weekly-52':'#2f7a5c'};
-function albColor(a){return (a&&(a.color||ALBC[a.id]))||'#6b3fa6'}
+// 52주 앨범 단추는 교회력(이번 주일) 색을 따름 — 강림절·사순절 보라, 성탄·부활 흰색(금색), 성령강림 빨강, 연중 녹색
+function albColor(a){if(a&&a.id==='weekly-52'){try{const k=rclNext();if(k&&k.key)return (k.key==='easter'&&!k.today)?'#c62828':litColor(k.key)[1]}catch(e){}return '#2e7d32'}return (a&&(a.color||ALBC[a.id]))||'#6b3fa6'}
 function albTint(a){const st=document.body.style;if(!a){st.removeProperty('--gold');st.removeProperty('--gold2');return}
  const dark=document.documentElement.dataset.theme==='dark',c=albColor(a);
  st.setProperty('--gold',dark?`color-mix(in srgb, ${c} 55%, white)`:c);st.setProperty('--gold2',`color-mix(in srgb, ${c} ${dark?22:12}%, var(--card))`)}
