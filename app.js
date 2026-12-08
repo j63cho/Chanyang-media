@@ -594,7 +594,7 @@ function applySet(){document.documentElement.style.setProperty('--z',zoomV);docu
 $('#bset').onclick=()=>{const seg=(k,cur,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button data-set="${k}:${v}" aria-pressed="${String(cur)===String(v)}">${n}</button>`).join('')}</div>`;
  sheet(`<h3>설정</h3><p class="setrow">글자 크기</p>${seg('zoom',zoomV,[[1,'보통'],[1.15,'크게'],[1.3,'아주 크게']])}<p class="setrow">글꼴</p>${seg('font',fontV,[['sans','고딕'],['serif','명조'],['sys','휴대폰 글꼴']])}<p class="setrow">화면</p>${seg('theme',themeV,[['light','밝게'],['dark','어둡게'],['auto','휴대폰 따라']])}
  <p class="setrow">다 들으면</p>${seg('end',endV,[['again','처음부터 다시'],['radio','라디오로'],['stop','멈추기']])}<p class="setrow">듣는 동안 화면</p>${seg('wake',wakeV,[['off','저절로 꺼짐'],['on','켜 두기']])}<button class="opt" data-bghelp>${svg('help')}화면을 꺼도 계속 들으려면</button>
- <p class="setrow">도움</p><button class="opt" data-help>${svg('help')}도움말</button><button class="opt" data-intro>${svg('play')}처음 안내 다시 보기</button>${reportBtn()}
+ <p class="setrow">도움</p><button class="opt" data-help>${svg('help')}도움말</button><button class="opt" data-intro>${svg('play')}처음 안내 다시 보기</button>${reportBtn()}${isOwner()?'':'<button class="linkish" data-wowner style="margin-top:10px">목사님 코드 넣기</button>'}
  <p class="setver">주찬양 플레이어 · 판 ${esc(window.BUILD||'')}</p><button class="pill" data-close style="margin-top:14px">닫기</button>`)};
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;const [k,v]=b.dataset.set.split(':');
  if(k==='zoom'){zoomV=+v;LS.set('zoom',zoomV)}else if(k==='font'){fontV=v;LS.set('font',fontV)}else if(k==='end'){endV=v;LS.set('endV',v)}else if(k==='wake'){wakeV=v;LS.set('wakeV',v);if(v==='on'&&!au.paused)wakeOn();else wakeOff()}else{themeV=v;LS.set('theme',themeV)}applySet();
@@ -874,7 +874,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
   <div class="bar"><button class="pill" data-wclaude>${svg('search')}Claude에게 설교 개요 맡기기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div>
 `:''}
- ${isOwner()?'':'<p class="wown"><button class="linkish" data-wowner>목사님 코드 넣기</button></p>'}
+ 
  </section>`}
 function worPrompt(){const d=worDate(),k=rclKey(d)||{y:'',name:''},rd=worReadings(k),s=worState(),pick=LS.get('worText','복음');
  const txt=(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
