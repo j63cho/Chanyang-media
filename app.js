@@ -812,7 +812,7 @@ function rclHtml(){const k=rclNext();const e=rclEntry(k);if(!e)return '';
  ${songs.length?`<div class="rclsongs"><small>이 본문과 이어지는 곡</small>${songs.slice(0,4).map(t=>`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`).join('')}</div>`:''}
  <p class="rclsrc">개정공동성구집(RCL) · 본문 목록 밴더빌트 신학대학 도서관</p></div>`}
 // 주인(목사님) 표시: 링크 ?owner=… 로 한 번 열면 이 기기에 기억. 코드 대신 해시만 둠
-const OWNER_H='bce59980adbffbdca4a187abf9c7850d175ff1b2577e77d70733888642b51e21';
+const OWNER_H='bcab81cf3616572e6dda3fde078504ae7b3c3f44f1dc54f58eb71c9e72b5dc5a';
 async function ownerCheck(){try{const u=new URL(location.href),t=u.searchParams.get('owner');if(!t)return;
  const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
  if(h===OWNER_H){LS.set('owner',1);toast('이 기기를 목사님 기기로 기억했습니다')}u.searchParams.delete('owner');history.replaceState(null,'',u.toString());try{render()}catch(e){}}catch(e){}}
