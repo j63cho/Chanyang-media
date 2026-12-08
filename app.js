@@ -843,7 +843,8 @@ function wkAllSheet(){const P=wkPick(worDate());if(!P)return;
   const inner=`<small>${dt.getMonth()+1}/${dt.getDate()}${sun?'':' · 주중'}</small><b>${esc(e[1])}</b><span>${esc(ts)}</span>`;
   return sun?`<button class="wk52row${e[0]===P.date?' on':''}" data-wk52go="${e[0]}">${inner}</button>`:`<div class="wk52row${e[0]===P.date?' on':''}">${inner}</div>`}).join('');
  sheet(`<h3>52주 교회력 찬송가 · ${P.y}해 ${esc(P.T.term)}</h3><p class="bsrc">날짜를 누르면 그 주일로 갑니다. 라디오는 오늘 이전의 가장 가까운 주일(또는 그 주간)의 곡을 틉니다.</p><div class="wk52list">${rows}</div><div style="margin-top:10px"><button class="ghost" data-sheetclose>닫기</button></div>`)}
-document.addEventListener('click',e=>{let b;if(e.target.closest('[data-sheetclose]')){$('#sheet').classList.remove('open');return}
+document.addEventListener('click',async e=>{let b;if(e.target.closest('[data-sheetclose]')){$('#sheet').classList.remove('open');return}
+ if(e.target.closest('[data-wowner]')){const t=(prompt('목사님 코드를 넣어 주세요')||'').trim();if(!t)return;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===OWNER_H){LS.set('owner',1);toast('이 기기를 목사님 기기로 기억했습니다');render()}else toast('코드가 맞지 않습니다');return}
  if(b=e.target.closest('[data-wk52all]')){wkAllSheet();return}
  if(b=e.target.closest('[data-wk52go]')){const d=new Date(b.dataset.wk52go+'T12:00:00');LS.set('worDate',d.toISOString());$('#sheet').classList.remove('open');render();return}});
 function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},rd=worReadings(k),[cn,cc]=litColor(k.key),s=worState();
@@ -1285,7 +1286,6 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wshare]')){const t=worShareText();if(navigator.share){try{await navigator.share({text:t});return}catch(err){if(err&&err.name==='AbortError')return}}worCopy(t);return}
  if(e.target.closest('[data-wclaude]')){const q=worPrompt();window.open('https://claude.ai/new?q='+encodeURIComponent(q),'_blank');return}
  if(e.target.closest('[data-wcopy]')){worCopy(worPrompt());return}
- if(e.target.closest('[data-wowner]')){const t=(prompt('목사님 코드를 넣어 주세요')||'').trim();if(!t)return;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===OWNER_H){LS.set('owner',1);toast('이 기기를 목사님 기기로 기억했습니다');render()}else toast('코드가 맞지 않습니다');return}
 });
 $('#view').addEventListener('input',e=>{if(tab!=='bible'||LS.get('bmode','bible')!=='wor')return;const t=e.target;const s=worState();
  if(t.dataset.wf){s[t.dataset.wf]=t.value;worSave(s);return}
