@@ -205,8 +205,9 @@ function descHtml(t){
 
 // ---------- 재생 ----------
 // ---------- 앨범 잠금: 앞 몇 곡만 듣기 (라디오는 잠그지 않음) ----------
-function albOpen(id){return !!LS.get('albkey_'+id,'')}
+function albOpen(id){return !!LS.get('albkey_'+id,'')||!!LS.get('owner',0)}
 function tLock(t){const a=t&&t.album;const L=a&&a.lock;if(!L||albOpen(a.id))return false;const k=(a.tracks||[]).findIndex(x=>x.id===t.id);return k>=L.free}
+async function ownKey(c){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(c).trim())))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===OWNER_H){LS.set('owner',1);return true}return false}
 async function albHash(code){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jcy-album:'+String(code).toUpperCase().replace(/[^A-Z0-9]/g,'')));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function albLockSheet(id){const a=album(id);if(!a||!a.lock)return;
  sheet(`<h3>🔒 ${a.lock.free+1}곡부터는 열쇠 코드가 필요합니다</h3><p class="bsrc">「${esc(a.title)}」은 앞 ${a.lock.free}곡을 누구나 들을 수 있습니다. 나머지는 구입하신 분이 받은 <b>열쇠 코드</b>를 넣으면 열립니다. (주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.)</p>
@@ -1042,7 +1043,7 @@ document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-albarr]')){const r=$('.albums');r.scrollBy({left:+b.dataset.albarr*r.clientWidth*.7,behavior:'smooth'});return}
  if(b=e.target.closest('[data-albcode]')){albLockSheet(b.dataset.albcode);return}
  if(b=e.target.closest('[data-albok]')){const id=b.dataset.albok,a=album(id),code=($('#albin').value||'').trim();if(!code){$('#albmsg').textContent='열쇠 코드를 넣어 주세요';return}
-  if(a&&a.lock&&await albHash(code)===a.lock.h){LS.set('albkey_'+id,code);$('#sheet').classList.remove('open');toast('앨범 전체가 열렸습니다');render()}else $('#albmsg').textContent='열쇠 코드가 맞지 않습니다. 대문자·숫자를 다시 확인해 주세요.';return}
+  if(a&&a.lock&&(await albHash(code)===a.lock.h||await ownKey(code))){LS.set('albkey_'+id,code);$('#sheet').classList.remove('open');toast('앨범 전체가 열렸습니다');render()}else $('#albmsg').textContent='열쇠 코드가 맞지 않습니다. 대문자·숫자를 다시 확인해 주세요.';return}
  if(e.target.closest('[data-bkhome]')){bkSetPos({id:null,n:null});bookLoad();scrollTo(0,0);return}
  if(e.target.closest('[data-bktoc]')){bStop();const p=bkPos();bkSetPos({id:p.id,n:null});bookLoad();scrollTo(0,0);return}
  if(b=e.target.closest('[data-bkopen]')){bkSetPos({id:b.dataset.bkopen,n:b.dataset.bkn!=null?+b.dataset.bkn:null});bookLoad();scrollTo(0,0);return}
