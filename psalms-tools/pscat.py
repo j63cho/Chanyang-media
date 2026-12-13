@@ -7,8 +7,12 @@ for f in ['/home/claude/chanyang-media/catalog.json','/home/claude/chanyang-medi
     have={t['id'] for t in a['tracks']}
     for n,(ti,d,_) in I.items():
         n=int(n)
-        if f'ps-{n:03d}' in have: continue
-        a['tracks'].append({'id':f'ps-{n:03d}','n':str(n),'title':f'시편 {n}편 · {ti}','part':'시편 150 노래','src':f'{M}/psalms/P{n:03d}.mp3','dur':d,'info':f'시편 {n}편 · ACE 4부 합창','lyr':[]})
+        if f'ps-{n:03d}' in have:
+            for t in a['tracks']:
+                if t['id']==f'ps-{n:03d}':
+                    t['dur']=d;t['src']=f'{M}/psalms/P{n:03d}.mp3?v=1213'
+            continue
+        a['tracks'].append({'id':f'ps-{n:03d}','n':str(n),'title':f'시편 {n}편 · {ti}','part':'시편 150 노래','src':f'{M}/psalms/P{n:03d}.mp3?v=1213','dur':d,'info':f'시편 {n}편 · ACE 4부 합창','lyr':[]})
     a['tracks'].sort(key=lambda t:int(t['n']))
     al=a
     al['media']='https://chanyang-media.jaewcho.workers.dev/psalms';al['scores']='some'

@@ -8,6 +8,10 @@ for n in nums:
     d=f'/home/claude/media/psalms/P{n:03d}.mp3'
     if os.path.exists(d): os.chmod(d,0o644)
     shutil.copy(f,d);os.chmod(d,0o644)
+    sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+    import psaudio
+    segs,cutsec=psaudio.process(f,d)
+    os.chmod(d,0o644)
     dur=round(float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',d])),1)
     info[n]=[title,dur,os.path.getsize(d)]
 os.chdir('/home/claude/media')
