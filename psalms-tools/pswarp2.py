@@ -52,17 +52,18 @@ def build(n,write=True):
     lyr=[];lyt=[];m=[];k=0
     for vi,ent in enumerate(vs):
         rep,lines=ent[0],ent[1]
-        v,m0=(ent[2] if len(ent)>2 else (vi,0))
+        v,m0,m1=(ent[2] if len(ent)>2 else (vi,0,999))
+        lab=ent[3] if len(ent)>3 else f'{v+1}절'
         B,starts,_=verse_beats(ms,v)
-        sung=[i for i,mm in enumerate(ms) if mm['syl'].get(v) and i>=m0]
+        sung=[i for i,mm in enumerate(ms) if mm['syl'].get(v) and m0<=i<m1]
         i0=sung[0];p0=ms[i0]['syl'][v][0][0]
         nsyl=sum(len(l[0].replace(' ','')) for l in lines)
-        sc=sum(len(x.strip()) for i,mm in enumerate(ms) if i>=m0 for p,x in mm['syl'].get(v,[]))
+        sc=sum(len(x.strip()) for i,mm in enumerate(ms) if m0<=i<m1 for p,x in mm['syl'].get(v,[]))
         passes=rep if sc*rep==nsyl*rep and sc==nsyl and rep>1 else 1
         k0=k
         for r in range(rep):
             for ko,en in lines:
-                lyt.append(round(float(f(ev[k]))-SH,2));lyr.append([f'{v+1}절',ko,en]);k+=len(ko.replace(' ',''))
+                lyt.append(round(float(f(ev[k]))-SH,2));lyr.append([lab,ko,en]);k+=len(ko.replace(' ',''))
         per=(k-k0)//passes
         for q in range(passes):
             base=ev[k0+q*per]-p0
