@@ -34,3 +34,48 @@ D2[52]=[(1,[("포악한 자 어찌해","Why do you boast, mighty one,"),("악을
 D2[53]=[(1,[("어리석은 자 마음에","The fool says in his heart,"),("하나님은 없다","\"There is no God.\""),("모두 썩어 가증한 일","All are corrupt, doing vile deeds;"),("선행할 이 없네","no one does good.")]),
 (1,[("하늘에서 살피셔도","God looks down from heaven,"),("찾는 이 없으니","but finds no one who seeks him;"),("두려움이 없던 곳에","where there was nothing to fear,"),("크게 떨었도다","they were in great terror.")]),
 (1,[("원수의 뼈 흩으시니","God scatters the bones of the enemy;"),("부끄럼 당하네","they are put to shame."),("시온에서 구원 나와","Oh, that salvation would come from Zion,"),("다 기뻐하리라","and all would rejoice.")])]
+
+D2[54]=[(1,[("주 이름 의지하여","By your name"),("날 구원하소서","save me, God."),("낯선 자 일어나서","Strangers rise up against me,"),("내 목숨 찾으나","seeking my life;"),("보소서 주님께서","Look, the Lord"),("날 도우시는 이","is my helper;"),("내 생명 붙드시니","he sustains my life,"),("내 맘 평안하네","and my heart is at peace.")]),
+(2,[("기쁘게 제물 드려","Gladly I will bring my offering"),("그 이름 기리네","and praise your name;"),("온갖 환난에서도","from every trouble"),("날 건지셨도다","you have delivered me.")])]
+D2[55]=[(1,[("내 기도 들으소서","Hear my prayer, God;"),("마음이 아프네","my heart is in anguish."),("비둘기 날개 있어","Oh, for the wings of a dove"),("날아가 쉬고파","to fly away and rest!"),("원수가 아니라네","It was not an enemy,"),("내 친구 너로다","it was you, my friend;"),("입술은 기름 같고","your lips were smooth as oil,"),("마음은 칼이네","your heart a sword.")]),
+(2,[("네 짐을 주께 맡겨","Cast your burden on the Lord,"),("붙드시리로다","and he will sustain you;"),("저녁 아침 낮에도","evening, morning, and noon"),("소리 들으시네","he hears my voice.")])]
+D2[56]=[(1,[("두려워하는 날에","When I am afraid,"),("주를 의지하리","I will trust in you."),("그 말씀 찬송하니","In God, whose word I praise,"),("사람 어찌하랴","what can man do to me?"),("떠도는 내 발걸음","You count my wanderings;"),("주 세어 두시고","you keep a record,"),("흘린 내 눈물마다","and every tear I have shed"),("주 병에 담으사","you put in your bottle.")]),
+(2,[("부르는 그날에는","The day I call,"),("원수 물러가네","my enemies turn back;"),("주님이 내 편이라","this I know: God is for me,"),("생명 빛 걷노라","and I walk in the light of life.")])]
+D2[57]=[(1,[("날개의 그늘 아래","In the shadow of your wings"),("환난 지나도록","until the disaster passes,"),("사자들 가운데서","among the lions"),("내 영혼 누우나","my soul lies down;"),("주님은 하늘 위에","Be exalted, Lord,"),("높이 들리시고","above the heavens,"),("온 땅에 주 영광이","and your glory over all the earth"),("높아지옵소서","be lifted high.")]),
+(2,[("내 마음 정했으니","My heart is steadfast;"),("노래하리로다","I will sing."),("비파야 깨어나라","Awake, harp and lyre,"),("새벽을 깨우리","I will wake the dawn.")])]
+D2[58]=[(1,[("재판하는 자들아","You who judge,"),("어찌 잠잠하냐","why are you silent?"),("바르게 판결할 때","When you give a verdict,"),("왜 굽게 하느냐","why do you bend it?")]),
+(1,[("뱀의 독 품은 입에","Like a snake with poison in its mouth,"),("귀 막은 독사라","a viper that stops its ears,"),("흐르는 물과 같이","like water that flows away"),("사라지리로다","they will vanish.")]),
+(1,[("그때에 사람들이","Then people will say,"),("다 말하리로다","every one of them,"),("의인에 갚음 있고","\"The righteous are rewarded;"),("심판 주 계시다","there is a God who judges.\"")])]
+D2[59]=[(1,[("원수서 건지소서","Rescue me from my enemies;"),("높이 지키소서","set me high and keep me safe."),("저물면 돌아와서","At evening they return,"),("개처럼 우짖네","howling like dogs;"),("입으로 악을 토해","evil spills from their mouths,"),("입술엔 칼이니","swords are on their lips,"),("그러나 주는 웃고","but you, Lord, laugh,"),("나의 요새시네","and you are my fortress.")]),
+(2,[("저녁엔 개울어도","In the evening they howl,"),("아침엔 기뻐라","but in the morning I rejoice;"),("주의 힘 노래하고","I sing of your strength"),("인자를 높이리","and exalt your steadfast love.")])]
+D2[60]=[(1,[("우리를 버리시고","You have rejected us"),("분노하셨으나","and been angry,"),("이제는 돌이키사","but now turn back"),("회복하옵소서","and restore us."),("땅 갈라 흔드시니","You have shaken the land and torn it open;"),("그 틈 기우소서","mend its fractures."),("경외하는 이에게","To those who fear you"),("깃발을 주시네","you give a banner.")]),
+(2,[("사람의 도움 헛돼","Human help is worthless;"),("주 의지하리니","we trust in you."),("용감히 나아가면","With God we will fight valiantly,"),("대적 밟으시리","and he will trample our foes.")])]
+D2[61]=[(1,[("내 마음 약해질 때","When my heart grows faint,"),("땅끝서 부르니","I call from the ends of the earth;"),("나보다 높은 바위","lead me to the rock"),("날 인도하소서","that is higher than I."),("주님은 피난처요","You are my refuge,"),("견고한 망대라","a strong tower;"),("주 장막 영원토록","in your tent forever"),("날개 밑 피하리","I will shelter under your wings.")]),
+(2,[("내 서원 들으시고","You have heard my vows"),("기업을 주셨네","and given me an inheritance;"),("주 이름 찬양하며","I will praise your name"),("날마다 갚으리","and keep my vows day by day.")])]
+D2[62]=[(1,[("내 영혼아 잠잠하여","My soul, be still"),("주님만 바라라","and wait for God alone;"),("나의 반석 나의 구원","my rock and my salvation,"),("흔들림 없으리","I will not be shaken.")]),
+(1,[("사람이란 입김이요","Mortals are but a breath;"),("저울에 달아도","on the scales"),("재물 늘어갈지라도","though riches increase,"),("마음 두지 마라","do not set your heart on them.")]),
+(1,[("한 번 하신 주의 말씀","God has spoken once;"),("두 번을 들었네","twice I have heard it:"),("권능 주께 속하였고","power belongs to God,"),("인자도 주의 것","and steadfast love is yours.")])]
+D2[63]=[(1,[("하나님 내 하나님을","God, you are my God;"),("간절히 찾으니","earnestly I seek you."),("물이 없어 마른 땅에","In a dry and weary land without water"),("내 영혼 갈하네","my soul thirsts.")]),
+(1,[("주의 인자 생명보다","Your love is better than life;"),("더욱 나으므로","therefore"),("내 입술이 주를 찬양","my lips will praise you,"),("손들고 송축해","and I lift my hands in blessing.")]),
+(1,[("침상에서 주 기억해","On my bed I remember you;"),("밤새워 읊조려","through the night I meditate."),("주 날개의 그늘에서","In the shadow of your wings"),("기쁘게 노래해","I sing for joy.")])]
+D2[64]=[(1,[("내 소리 들으시고","Hear my voice, God;"),("생명 지키소서","preserve my life."),("칼같이 혀를 갈고","They sharpen their tongues like swords"),("독한 말 쏘오니","and shoot bitter words."),("그 누가 우릴 보랴","\"Who will see us?\" they say,"),("숨어서 꾀하나","plotting in secret;"),("그러나 주의 화살","but God will shoot his arrow"),("갑자기 쏘시네","and suddenly strike them.")]),
+(2,[("제 혀가 저를 쳐서","Their own tongues bring them down;"),("다 엎드러지네","all fall in ruin."),("의인은 주 안에서","The righteous rejoice in the Lord"),("기뻐 피하리라","and take refuge in him.")])]
+D2[66]=[(1,[("온 땅이여 하나님께","All the earth, to God"),("기쁜 소리 높여라","shout for joy!"),("와서 보라 주 하신 일","Come and see what God has done:"),("바다 말려 건넜네","he dried the sea for us to cross.")]),
+(1,[("은을 달궈 단련하듯","As silver is refined,"),("우릴 시험하셨네","you tested us;"),("불과 물을 지났으나","we went through fire and water,"),("넉넉한 곳 이르네","but you brought us to a place of abundance.")]),
+(1,[("와서 들라 내 영혼에","Come and hear what he has done"),("행하신 일 전하리","for my soul, and I will tell;"),("내 기도를 들으시고","he has listened to my prayer"),("인자 거두지 않네","and has not withheld his love.")])]
+D2[67]=[(1,[("우리에게 은혜 주사","Be gracious to us"),("복을 내려 주시고","and bless us;"),("주의 얼굴 그 빛으로","make your face shine"),("우릴 비춰 주소서","upon us.")]),
+(1,[("주의 길을 온 땅 위에","Let your way be known on all the earth,"),("구원 만방 알도록","your salvation among every nation;"),("민족들이 주를 찬송","let the peoples praise you,"),("모든 민족 찬송해","let all the peoples praise you.")]),
+(1,[("땅이 소산 내었으니","The land has yielded its harvest;"),("우리 복을 받았네","we have been blessed."),("땅의 모든 끝이 주를","May all the ends of the earth"),("경외하게 하소서","fear him.")])]
+D2[68]=[(1,[("하나님이 일어나사","Let God arise;"),("원수들이 흩어져","his enemies are scattered."),("고아들의 아버지요","Father of the fatherless,"),("과부들의 재판장","defender of widows.")]),
+(1,[("광야길을 행하실 때","When you marched through the wilderness,"),("땅이 떨고 비 왔네","the earth shook and the rain poured down."),("날마다 짐 지시는 주","Lord, who bears our burdens daily,"),("우리 구원 하나님","God our salvation.")]),
+(1,[("높은 곳에 오르시며","You ascended on high;"),("사로잡힌 자 끌고","you led captives in your train."),("땅의 나라 노래하라","Sing, kingdoms of the earth,"),("하늘 타신 주님께","to the one who rides the heavens.")])]
+D2[69]=[(1,[("하나님 구하소서","Save me, God;"),("물이 목에 차네","the waters have risen to my neck."),("깊은 수렁 빠져서","I sink in deep mire,"),("설 곳이 없으니","with no place to stand.")]),
+(1,[("주의 집 위한 열심","Zeal for your house"),("나를 삼키었고","consumes me;"),("목마를 때 저들이","when I was thirsty"),("초를 마시웠네","they gave me vinegar to drink.")]),
+(1,[("그러나 나는 주께","But I pray"),("기도하오리니","to you, Lord;"),("가난한 자 들으사","you hear the needy"),("갇힌 자 돌보네","and care for the imprisoned.")])]
+D2[70]=[(1,[("하나님 나를 속히","God, come quickly"),("건져 주옵소서","and save me."),("내 영혼 찾는 자들","Those who seek my life,"),("물러가게 하사","make them turn back;"),("아하 아하 하는 자","those who say, \"Aha! Aha!\""),("부끄럽게 하고","put them to shame;"),("주 찾는 모든 이는","all who seek you"),("주 크시다 하네","will say, \"Great is the Lord.\"")]),
+(2,[("나는 가난하오니","I am poor and needy;"),("속히 오옵소서","come quickly to me."),("나의 도움 건지심","You are my help and deliverer;"),("지체 마옵소서","Lord, do not delay.")])]
+D2[71]=[(1,[("주께로 피하오니","In you I take refuge;"),("반석 되옵소서","be my rock."),("모태서 나올 때에","Since I came from the womb"),("날 붙드셨으니","you have held me up."),("늙어서 힘빠질 때","When I am old and my strength fails,"),("버리지 마소서","do not forsake me;"),("백발이 될 때에도","even when my hair is gray,"),("떠나지 마소서","do not leave me.")]),
+(2,[("주의 힘 다음 세대","Let me proclaim your power"),("전하게 하소서","to the next generation;"),("깊은 데서 날 다시","from the depths of the earth"),("이끌어 올리리","you will bring me up again.")])]
+D2[72]=[(1,[("주의 판단 왕께 주사","Give the king your justice;"),("공의로 다스리리","he will rule with righteousness,"),("벤 풀 위에 내리는 비","like rain on mown grass,"),("땅 적시는 소낙비","like showers watering the earth.")]),
+(1,[("바다에서 바다까지","From sea to sea,"),("강에서 땅끝까지","from the River to the ends of the earth;"),("모든 왕이 엎드리고","all kings will bow down"),("예물 가져오리라","and bring their gifts.")]),
+(1,[("가난한 자 부를 때에","He delivers the needy who cry out;"),("건져 주는 왕이라","he is a king who rescues."),("홀로 놀라운 일 하신","Blessed be the one who alone"),("주를 송축하리라","does wondrous things.")])]
