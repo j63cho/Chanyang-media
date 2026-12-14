@@ -7,18 +7,22 @@ from ps_data2 import D2
 import psbuild,glob,pdfplumber
 def systems(n):
     f=glob.glob(f'/mnt/user-data/uploads/시편 150 노래/악보 (4부)/시편 {n:03d}편*.pdf')[0]
-    p=pdfplumber.open(f).pages[0]
+    sysl=[]
+    for pi,p in enumerate(pdfplumber.open(f).pages):
+        sysl+=_sys(p,pi)
+    return f,p.width,p.height,sysl
+def _sys(p,pi):
     V=[l for l in p.lines if abs(l['x0']-l['x1'])<0.8]
     conn=sorted([l for l in V if (l['bottom']-l['top'])>60 and l['x0']<25],key=lambda l:l['top'])
     sysl=[]
     for c in conn:
-        xs=[c['x0']]+[l['x0'] for l in V if 20<(l['bottom']-l['top'])<27 and abs(l['top']-c['top'])<1.5 and l['x0']>c['x0']+5 and any(abs(q['x0']-l['x0'])<0.6 and abs(q['top']-c['bottom'])<2.5 and 20<(q['bottom']-q['top'])<27 for q in V)]
+        xs=[c['x0']]+[l['x0'] for l in V if 15<(l["bottom"]-l["top"])<27 and abs(l['top']-c['top'])<1.5 and l['x0']>c['x0']+5 and any(abs(q['x0']-l['x0'])<0.6 and abs(q['top']-c['bottom'])<2.5 and 15<(q["bottom"]-q["top"])<27 for q in V)]
         xs=sorted(xs);cl=[]
         for x in xs:
             if cl and x-cl[-1]<8: cl[-1]=x
             else: cl.append(x)
-        sysl.append((c['top'],c['bottom'],[round(x,1) for x in cl]))
-    return f,p.width,p.height,sysl
+        sysl.append((pi,c['top'],c['bottom'],[round(x,1) for x in cl]))
+    return sysl
 from PIL import Image
 SH=0.13
 OUT='/home/claude/media/psalms/score'
@@ -35,18 +39,25 @@ def build(n,write=True):
     nv=len(vs)
     f_,pw,ph,sysl=systems(n)
     boxes=[]
-    for top,bot,xs in sysl:
-        for a,b in zip(xs[:-1],xs[1:]): boxes.append((a,top,b,bot))
+    npg=max(x[0] for x in sysl)+1;crop={};off=0
+    for pi in range(npg):
+        ss=[x for x in sysl if x[0]==pi]
+        a0=max(0,min(x[1] for x in ss)-20);a1=min(ph,max(x[2] for x in ss)+75)
+        crop[pi]=(a0,a1,off);off+=a1-a0
+    H=off
+    for pi,top,bot,xs in sysl:
+        for a,b in zip(xs[:-1],xs[1:]): boxes.append((a,top+crop[pi][2]-crop[pi][0],b,bot+crop[pi][2]-crop[pi][0]))
     assert len(boxes)==len(ms),(n,len(boxes),len(ms))
-    cy0=max(0,min(t for t,_,_ in sysl)-20);cy1=min(ph,max(b for _,b,_ in sysl)+75);H=cy1-cy0
-    rects=[[round(a/pw,4),round((t-cy0)/H,4),round((b-a)/pw,4),round((bt-t)/H,4)] for a,t,b,bt in boxes]
+    rects=[[round(a/pw,4),round(t/H,4),round((b-a)/pw,4),round((bt-t)/H,4)] for a,t,b,bt in boxes]
     lyr=[];lyt=[];m=[];k=0
-    for v,(rep,lines) in enumerate(vs):
+    for vi,ent in enumerate(vs):
+        rep,lines=ent[0],ent[1]
+        v,m0=(ent[2] if len(ent)>2 else (vi,0))
         B,starts,_=verse_beats(ms,v)
-        sung=[i for i,mm in enumerate(ms) if mm['syl'].get(v)]
+        sung=[i for i,mm in enumerate(ms) if mm['syl'].get(v) and i>=m0]
         i0=sung[0];p0=ms[i0]['syl'][v][0][0]
         nsyl=sum(len(l[0].replace(' ','')) for l in lines)
-        sc=sum(len(x.strip()) for mm in ms for p,x in mm['syl'].get(v,[]))
+        sc=sum(len(x.strip()) for i,mm in enumerate(ms) if i>=m0 for p,x in mm['syl'].get(v,[]))
         passes=rep if sc*rep==nsyl*rep and sc==nsyl and rep>1 else 1
         k0=k
         for r in range(rep):
@@ -61,9 +72,16 @@ def build(n,write=True):
     sj={'pages':1,'ratio':round(H/pw,4),'m':m};meta={'lyr':lyr,'lyt':lyt}
     if write:
         d=f'{OUT}/{n:02d}';os.makedirs(d,exist_ok=True)
-        subprocess.run(['pdftoppm','-r','150','-png','-singlefile',f_,'/tmp/_pg'],check=True)
-        im=Image.open('/tmp/_pg.png');s=im.width/pw
-        im.crop((0,int(cy0*s),im.width,int(cy1*s))).save(f'{d}/p1.webp','WEBP',quality=88)
+        subprocess.run(['pdftoppm','-r','150','-png',f_,'/tmp/_pg'],check=True)
+        pgs=sorted(glob.glob('/tmp/_pg*.png'))
+        parts=[]
+        for pi in range(npg):
+            im=Image.open(pgs[pi]);s=im.width/pw;a0,a1,_=crop[pi]
+            parts.append(im.crop((0,int(a0*s),im.width,int(a1*s))))
+        out=Image.new('RGB',(parts[0].width,sum(q.height for q in parts)),'white');y=0
+        for q in parts: out.paste(q,(0,y));y+=q.height
+        out.save(f'{d}/p1.webp','WEBP',quality=88)
+        for g in pgs: os.remove(g)
         json.dump(sj,open(f'{d}/s.json','w'),separators=(',',':'))
         json.dump(meta,open(f'/home/claude/chanyang-media/psalms-meta/{n:03d}.json','w'),ensure_ascii=False,separators=(',',':'))
     return sj,meta,c
