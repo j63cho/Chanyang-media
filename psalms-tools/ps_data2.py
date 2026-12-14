@@ -102,3 +102,7 @@ D2[77]=[(1, [('내 음성 부르짖네', 'I cry aloud with my voice;'), ('밤에
 D2[32]=[(1, [('허물을 사함 받고', 'Blessed is the one forgiven,'), ('죄 가려진 사람', 'whose sin is covered;'), ('주께서 정죄 않는', 'the one the Lord does not condemn,'), ('그 사람 복되네', 'that person is blessed.'), ('내 죄를 숨겼을 때', 'When I hid my sin,'), ('내 뼈가 마르고', 'my bones wasted away;'), ('주님께 다 아뢰니', 'when I told you everything,'), ('죄 사해 주셨네', 'you forgave my sin.')]), (2, [('숨기던 나를 이제', 'I who once hid now hide'), ('주 품에 숨기네', 'in your embrace;'), ('네 갈 길 가르치고', '"I will teach you the way you should go'), ('눈여겨 보리라', 'and keep my eye on you."')])]
 
 D2[1]=[(1, [('악인의 길 걷다 보면', 'Walk the way of the wicked long enough,'), ('서고 끝내 앉게 되나', 'and you will stand, then sit down at last;'), ('주 말씀 곱씹다 보면', 'but chew on your word,'), ('깊이 뿌리내리리라', 'and roots will sink deep.')]), (1, [('심긴 나무 열매 맺고', 'A planted tree bears fruit;'), ('날린 겨는 흔적 없네', 'blown chaff leaves no trace.'), ('하나는 뿌리가 있고', 'One has roots that hold,'), ('하나는 바람뿐이네', 'one is nothing but wind.')]), (1, [('서던 자 서지 못하고', 'Those who stood can no longer stand,'), ('앉던 자 설 곳 없으나', 'those who sat have no place to stand;'), ('주 아시는 의인의 길', 'but the way of the righteous, known to the Lord,'), ('끝내 서서 남으리라', 'will stand to the very end.')]), (1, [('스스로 선 것 아니라', 'Not by our own strength we stand;'), ('주께서 심으셨으니', 'you planted us,'), ('철따라 맺는 열매로', 'and with fruit in every season'), ('주님을 찬양하리라', 'we will praise you, Lord.')])]
+
+for _n in (22,29,42,46):
+    _v=D2[_n]
+    D2[_n]=[_v[0],(1,list(_v[1][1])+list(_v[0][1][4:]))]
