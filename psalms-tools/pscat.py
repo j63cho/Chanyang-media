@@ -12,7 +12,7 @@ for f in ['/home/claude/chanyang-media/catalog.json','/home/claude/chanyang-medi
                 if t['id']==f'ps-{n:03d}':
                     t['dur']=d;t['src']=f'{M}/psalms/P{n:03d}.mp3?v=1213'
             continue
-        a['tracks'].append({'id':f'ps-{n:03d}','n':str(n),'title':f'시편 {n}편 · {ti}','part':'시편 150 노래','src':f'{M}/psalms/P{n:03d}.mp3?v=1213','dur':d,'info':f'시편 {n}편 · ACE 4부 합창','lyr':[]})
+        a['tracks'].append({'id':f'ps-{n:03d}','n':str(n),'title':f'시편 {n}편 · {ti}','part':'시편 150 찬양','src':f'{M}/psalms/P{n:03d}.mp3?v=1213','dur':d,'info':f'시편 {n}편 · ACE 4부 합창','lyr':[]})
     a['tracks'].sort(key=lambda t:int(t['n']))
     al=a
     al['media']='https://chanyang-media.jaewcho.workers.dev/psalms';al['scores']='some'
