@@ -170,6 +170,7 @@ function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
  } else if(tab==='mine'){
   const A=mineAlbums(); if(mineAlb&&!A.has(mineAlb))mineAlb=null;
   let h='';
+  if(/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!navigator.standalone)h+='<p class="hint" style="margin:0 4px 10px;padding:10px 12px;border-radius:12px;background:var(--gold2);color:var(--gold);font-size:14px;line-height:1.5"><b>곡이 사라지지 않게:</b> 사파리 아래 공유 버튼 → 「홈 화면에 추가」 후, 홈 화면의 주찬양 아이콘으로 여세요. 주소창으로 열면 일주일쯤 안 쓸 때 넣은 곡이 지워집니다.</p>';
   if(!mineAlb){
    const nb=`<button class="pill" id="addf">${svg('plus')}곡 넣기</button>${/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'':`<button class="ghost" id="adddir">${svg('plus')}폴더 넣기</button>`}<button class="ghost" id="newalb">${svg('disc')}새 앨범 만들기</button>`;
    const pc=!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);h= A.size?`<div class="bar">${nb}</div>${pc?'<p class="hint" style="margin:-4px 4px 10px;color:var(--muted,#777);font-size:14px">컴퓨터에서는 음악 파일이나 폴더를 이 창에 끌어다 놓아도 들어갑니다. 폴더 이름이 앨범 이름이 됩니다.</p>':''}`:'';
