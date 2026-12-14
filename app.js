@@ -153,7 +153,12 @@ function render(){ pickBar(); if(tab!=='bible'&&BREAD.on)bStop();
   const total=a.tracks.reduce((s,t)=>s+(t.dur||0),0);
   h+=`<section class="hero"><img src="${esc(a.cover)}" alt="${esc(a.title)} 표지"><div><h1 class="atitle">${esc(a.title)}</h1><p>${esc(a.sub||'')}</p><p>${esc(a.artist||'')} · ${a.tracks.length}곡 · ${Math.round(total/60)}분</p><div class="bar" style="margin:0"><button class="pill" data-playalb="${a.id}">${svg('play')}차례로</button><button class="ghost" data-shufalb="${a.id}">${svg('shuffle')}섞어서</button>${canDL(a)&&a.zip?`<a class="ghost dlall" href="${esc(a.zip)}" download>${svg('download')}앨범 전체 내려받기</a>`:''}</div>${canDL(a)&&a.zip?`<p class="dlnote">${esc(a.zipNote||'')}</p>`:''}</div></section>${verBar(a)}${offBar(a)}`;
   if(a.lock&&!albOpen(a.id))h+=`<div class="bkbuy"><p>앞 ${a.lock.free}곡은 누구나 들을 수 있습니다. 나머지 곡은 구입하신 분이 <b>열쇠 코드</b>를 넣으면 열립니다. 주찬양 라디오에서는 모든 곡이 자유롭게 나옵니다.</p><div class="row">${a.lock.buy?`<a class="bkbuyb" href="${esc(a.lock.buy)}" target="_blank" rel="noopener">구입하기</a>`:''}<button class="ghost" data-albcode="${a.id}">열쇠 코드 넣기</button></div></div>`;
-  let part=null;
+  let part=null; let GL=null;
+  if(a.groups){const gm=LS.get('gmode','');h+=`<div class="verrow"><span class="lbl">분류</span><div class="seg" role="group" aria-label="분류 보기">${a.groups.map(m=>`<button data-gmode="${m.key}" aria-pressed="${gm===m.key}">${esc(m.name)}</button>`).join('')}</div></div>`;
+   const M=a.groups.find(m=>m.key===gm); if(M){const num=t=>+String(t.n||t.no).replace(/\D/g,''),used=new Set();M.groups.forEach(g=>g.nums&&g.nums.forEach(n=>used.add(n)));
+    GL=M.groups.map(g=>({name:g.name,tr:a.tracks.filter(t=>g.rest?!used.has(num(t)):g.nums.includes(num(t)))})).filter(g=>g.tr.length)}}
+  if(GL){GL.forEach((g,gi)=>{h+=`<h2 class="part"><span>${esc(g.name)} · ${g.tr.length}곡</span><button class="partplay" data-playgrp="${gi}" data-from="${a.id}" aria-label="${esc(g.name)} 듣기">${svg('play')}듣기</button></h2>`;
+    for(const t of g.tr){const now=cur&&cur.id===t.id;h+=`<div class="row${now?' now':''}">${numCell(t.id,t.no||t.n)}<button class="t" data-play="${t.id}" data-from="${a.id}"><b>${t.kind?esc(t.kind)+' ':''}「${esc(t.title)}」</b><small>${fmt(t.dur)}</small></button><button class="icon" data-desc="${t.id}" aria-label="곡 설명">${svg('info')}</button><button class="icon" data-add="${t.id}" aria-label="재생 목록에 넣기">${svg('plus')}</button>`;if(openDesc===t.id)h+=descHtml(t);h+='</div>'}});v.innerHTML=h;albArrows();return}
   for(const t of a.tracks){
    if(t.part&&t.part!==part){part=t.part;h+=`<h2 class="part"><span>${esc(part)}</span><button class="partplay" data-playpart="${esc(part)}" data-from="${a.id}" aria-label="${esc(part)} 듣기">${svg('play')}${esc(((part.match(/^\s*(\d+\s*부)/)||[])[1]||part.replace(/^\s*\d+\.\s*/,'').split('—')[0].trim()||'이 부').replace(/(\d)\s+부/,'$1부'))} 듣기</button></h2>`}
    const now=cur&&cur.id===t.id;
@@ -408,6 +413,8 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-offstop]')){if(OFF.job)OFF.job.stop=true;return}
  if(e.target.closest('[data-offdel]')){const al=album(albumId);if(al)offDel(al,verOf(al));return}
  if(b=g('data-playalb')){const a=album(b.dataset.playalb);shuf=false;LS.set('shuf',false);$('#bshuf').classList.remove('on');setQueue(a.tracks.map(t=>({...t,album:a})),0,'album:'+a.id);return}
+ if(b=g('data-gmode')){const k=b.dataset.gmode;LS.set('gmode',LS.get('gmode','')===k?'':k);render();return}
+ if(b=g('data-playgrp')){const a=album(b.dataset.from),gm=LS.get('gmode',''),M=a.groups.find(m=>m.key===gm);if(M){const num=t=>+String(t.n||t.no).replace(/\D/g,''),used=new Set();M.groups.forEach(g=>g.nums&&g.nums.forEach(n=>used.add(n)));const GL=M.groups.map(g=>({name:g.name,tr:a.tracks.filter(t=>g.rest?!used.has(num(t)):g.nums.includes(num(t)))})).filter(g=>g.tr.length),gr=GL[+b.dataset.playgrp];if(gr){setQueue(gr.tr.map(t=>({...t,album:a})),0,'grp:'+a.id);toast(gr.name+' 듣기')}}return}
  if(b=g('data-playpart')){const a=album(b.dataset.from);const l=a.tracks.filter(t=>t.part===b.dataset.playpart).map(t=>({...t,album:a}));setQueue(l,0,'part:'+a.id);toast(b.dataset.playpart.split(' —')[0]+' 듣기');return}
  if(b=g('data-shufalb')){const a=album(b.dataset.shufalb);setQueue(a.tracks.map(t=>({...t,album:a})),0,'album:'+a.id,true);toast('섞어서 듣기');return}
  if(b=g('data-ver')){setVer(b.dataset.ver);return}
