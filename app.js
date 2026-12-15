@@ -903,8 +903,6 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   ${songs.length?`<div class="rclsongs"><small>이 본문과 이어지는 곡 (앱 앨범)</small>${songs.slice(0,6).map(t=>`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`).join('')}</div>`:''}
   <p class="rclsrc">본문을 누르면 성경(개역한글)이 열립니다 · 교회력 본문(RCL)</p></div>
  ${W?wkCardHtml(W):''}
- <h2 class="wh">찬송 고르기</h2>
- <div class="rcl wcard"><p class="wsoft">새찬송가 추천은 다음 단계에서 넣습니다. 지금은 위 「이 본문과 이어지는 곡」에서 목사님 곡을 바로 들을 수 있습니다.</p></div>
  ${isOwner()?` <h2 class="wh">설교 준비</h2>
  ${worDaysHtml(d)}
  ${E?`<div class="rcl wcard wserm"><div class="rclh"><span class="chip">설교 노트</span><span class="chip soft">${esc(E.name||k.name||'')}</span></div>
