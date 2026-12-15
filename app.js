@@ -1096,7 +1096,7 @@ function worWriteForm(d,E){const hasS=!!(SERM&&SERM.days&&SERM.days[worKey(d)]),
  const v=x=>esc(n[x]||'');
  const top=((hasS||mine)?`<div class="bar">${mine?`<button class="pill" data-wvsave>이 개요 저장</button>`:''}${hasS?`<button class="ghost" data-wnorig>원래 노트 보기</button>`:''}${mine?`<button class="ghost" data-wndel>화면 비우기</button>`:''}</div>`:'')+worVerHtml(d);
  return `<div class="rcl wcard">${top}<p class="wsoft">내 AI가 준 개요와 자료는 설교의 재료입니다. 붙여 넣으면 아래 노트에 정리됩니다. 설교는 직접 완성하시고, 「설교 평가」에서 점검합니다.</p>
- <details class="wdet" open><summary>AI 답 붙여 넣기 → 노트에 넣기</summary><textarea data-wnpaste rows="5" placeholder="AI가 준 답을 여기에 붙여 넣으면 설교 개요·아하·반전 같은 제목을 보고 노트 칸에 넣습니다."></textarea>
+ <details class="wdet"${mine?'':' open'}><summary>AI 답 붙여 넣기 → 노트에 넣기</summary><textarea data-wnpaste rows="5" placeholder="AI가 준 답을 여기에 붙여 넣으면 설교 개요·아하·반전 같은 제목을 보고 노트 칸에 넣습니다."></textarea>
  <div class="bar"><button class="pill" data-wnsplit>노트에 넣기</button></div></details>
  <details class="wdet"><summary>제목·본문·칸별로 직접 고치기</summary>
  <label>설교 제목<input data-wn="title" value="${v('title')}" placeholder="예: 구름 타고 오실 인자"></label>
@@ -1141,7 +1141,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   ${worConnected(worAI())&&!LS.get('worAIOpen',0)?'':`<p class="wsoft" style="margin:.6rem 0 .3rem">사용할 AI 연결 <small>(한 번만 연결하면 됩니다)</small></p>
   <div class="wpick">${WAI.filter(a=>WAPI[a.id]).map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}${worConnected(a.id)?' ✓':''}</button>`).join('')}</div>`}
   ${worAIStatus()}
-  <div class="bar"><button class="pill" data-wclaude>${svg('search')}개요·자료 만들기</button>${worConnected(worAI())?'':'<button class="ghost" data-wcopy>질문만 복사</button>'}</div></div>
+  <div class="bar"><button class="pill" data-wclaude>${svg('search')}개요·자료 만들기</button>${worConnected(worAI())?'':'<button class="ghost" data-wcopy>질문만 복사</button>'}</div>${(()=>{const r=LS.get('worRun_'+worKey(d),null);return r?`<p id="wrunmsg" class="wrun ${r.ok?'ok':'bad'}">${r.ok?'✓':'✗'} ${esc(r.m)}${r.ok?' <button class="lnk" data-wjump="wsnote">보러 가기 ↓</button>':''}</p>`:''})()}</div>
  <h3 class="wh2" id="wsnote">개요와 자료</h3>${worWriteForm(d,E)}${note}</div>
  <div data-ws="2"><h2 class="wh w3h" id="ws2"><b>2</b>개요·자료로 설교 작성하기</h2>${worMsHtml(d,E)}</div>
  <div data-ws="3">${worEvalHtml(d)}</div>
@@ -1577,7 +1577,7 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(b=e.target.closest('[data-wsgo]')){if(LS.get('worFocusOn',0)){LS.set('worStep',b.dataset.wsgo.slice(2));try{render()}catch(x){}window.scrollTo({top:0});return}const el=document.getElementById(b.dataset.wsgo);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('[data-wai]')){const id=e.target.closest('[data-wai]').dataset.wai;LS.set('worAI',id);LS.set('worAIOpen',0);try{render()}catch(x){}if(WAPI[id]&&!worConnected(id))worConnSheet(id);return}
  if(e.target.closest('[data-waiopen]')){LS.set('worAIOpen',LS.get('worAIOpen',0)?0:1);try{render()}catch(x){}return}
- if(b=e.target.closest('[data-wjump]')){const el=document.getElementById(b.dataset.wjump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(b=e.target.closest('[data-wjump]')){const el=(b.dataset.wjump==='wsnote'&&document.querySelector('[data-ws="1"] .wserm'))||document.getElementById(b.dataset.wjump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('[data-wvsave]')){const r=wvSave(worKey(worDate()));toast(r==='same'?'이미 저장된 개요입니다':r?'개요를 저장했습니다':'저장할 개요가 없습니다');try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wvload]')){const k=worKey(worDate()),v=wvList(k).find(x=>x.id===b.dataset.wvload);if(!v)return;const c=LS.get('worNote_'+k,null);if(c&&!wvList(k).some(x=>JSON.stringify(x.n)===JSON.stringify(c))&&!confirm('지금 개요는 저장되지 않았습니다. 그래도 바꿀까요?'))return;LS.set('worNote_'+k,v.n);if(v.form!==undefined)LS.set('worForm_'+k,v.form);if(v.str!==undefined)LS.set('worStr_'+k,v.str);LS.set('worNew_'+k,1);toast('불러왔습니다');try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wvdel]')){if(!confirm('이 저장한 개요를 삭제할까요? 되돌릴 수 없습니다.'))return;const k=worKey(worDate());LS.set('worVers_'+k,wvList(k).filter(x=>x.id!==b.dataset.wvdel));toast('삭제했습니다');try{render()}catch(x){}return}
@@ -1590,9 +1590,10 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
   if(!worConnected(id)){worConnSheet(id);return}
   const E0=sermOf(worDate());if(E0&&!E0._mine){if(!confirm('원래 노트는 그대로 두고 새 노트를 만들까요?'))return;LS.set('worNew_'+worKey(worDate()),1)}
   const old=b.innerHTML;b.disabled=true;b.textContent='만드는 중… (30초~1분)';let txt='';
-  try{txt=await worRunAI(id,worPrompt());if(worApplyAI(txt)){toast('설교 노트에 개요와 자료를 넣었습니다');txt=''}else toast('답은 왔지만 제목을 찾지 못해 붙여 넣는 칸에 두었습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
+  const rk='worRun_'+worKey(worDate()),tm=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
+  try{txt=await worRunAI(id,worPrompt());if(worApplyAI(txt)){LS.set(rk,{ok:1,m:tm()+' 개요와 자료를 만들었습니다. 바로 아래 「개요와 자료」에 있습니다.'});txt=''}else LS.set(rk,{ok:0,m:tm()+' 답은 왔지만 제목을 찾지 못했습니다. 아래 「AI 답 붙여 넣기」 칸에 넣어 두었으니 「노트에 넣기」를 누르세요.'})}catch(x){LS.set(rk,{ok:0,m:tm()+' 만들지 못했습니다: '+x.message});try{render()}catch(y){}const r=document.getElementById('wrunmsg');if(r)r.scrollIntoView({behavior:'smooth',block:'center'});return}
   try{render()}catch(x){}
-  const ta=document.querySelector('[data-wnpaste]');if(ta&&txt)ta.value=txt;const h=document.getElementById('wsnote');if(h)h.scrollIntoView({behavior:'smooth',block:'start'});return}
+  const ta=document.querySelector('[data-wnpaste]');if(ta&&txt)ta.value=txt;const h=document.querySelector('[data-ws="1"] .wserm')||document.getElementById('wsnote');if(h)window.scrollTo({top:h.getBoundingClientRect().top+scrollY-80,behavior:'smooth'});return}
  if(e.target.closest('[data-wcopy]')){worCopy(worPrompt());return}
  if(e.target.closest('[data-wnprint]')){const E=sermOf(worDate());if(!E)return;const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worNotePrintHtml(E));w.document.close();return}
  if(b=e.target.closest('[data-wstr]')){const kk='worStr_'+worKey(worDate());LS.set(kk,LS.get(kk,'')===b.dataset.wstr?'':b.dataset.wstr);try{render()}catch(x){}return}
