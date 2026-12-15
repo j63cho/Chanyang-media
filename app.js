@@ -830,7 +830,7 @@ function rclHtml(){const k=rclNext();const e=rclEntry(k);if(!e)return '';
  return `<div class="rcl"><div class="rclh"><span class="chip">${k.today?'오늘':'이번 주일'} · ${ds}</span><span class="chip soft">${k.y}해</span></div>
  <h3>${esc(k.name)}</h3><ul>${two}${row('서신',e.e)}${row('복음',e.g)}</ul>
  ${songs.length?`<div class="rclsongs"><small>이 본문과 이어지는 곡</small>${songs.slice(0,4).map(t=>`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`).join('')}</div>`:''}
- <p class="rclsrc">개정공동성구집(RCL) · 본문 목록 밴더빌트 신학대학 도서관</p></div>`}
+ <p class="rclsrc">교회력 본문(RCL) · 본문 목록 밴더빌트 신학대학 도서관</p></div>`}
 // 주인(목사님) 표시: 링크 ?owner=… 로 한 번 열면 이 기기에 기억. 코드 대신 해시만 둠
 const OWNER_H='bcab81cf3616572e6dda3fde078504ae7b3c3f44f1dc54f58eb71c9e72b5dc5a';
 async function ownerCheck(){try{const u=new URL(location.href),t=u.searchParams.get('owner');if(!t)return;
@@ -839,7 +839,7 @@ async function ownerCheck(){try{const u=new URL(location.href),t=u.searchParams.
 ownerCheck();
 const isOwner=()=>!!LS.get('owner',0);
 // ---------- 예배·설교 도우미 ----------
-// 주일 고르기 → 절기·성구집 본문·이어지는 곡 → 예배 순서지 → 「Claude에게 설교 개요 맡기기」(앱 안에 AI 없음: 질문을 채워 Claude 창을 엶)
+// 주일 고르기 → 절기·교회력 본문·이어지는 곡 → 예배 순서지 → 「Claude에게 설교 개요 맡기기」(앱 안에 AI 없음: 질문을 채워 Claude 창을 엶)
 function worSunday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+((7-x.getDay())%7));return x}
 function worDate(){const s=LS.get('worDate',null);let d=s?new Date(s):worSunday(new Date());if(isNaN(d)||d<new Date(Date.now()-864e5*400))d=worSunday(new Date());return d}
 function litColor(key){if(!key)return ['초록','#2e7d32'];if(/^adv|^lent|^ash|^maundy/.test(key))return ['보라','#6a3fa0'];if(/^palm|^goodfri|^pent$/.test(key))return ['빨강','#c62828'];
@@ -873,9 +873,9 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
  return `<section class="bible wor">${bmodeBar('wor')}
  <div class="wnav"><button class="ghost" data-wgo="-7">◀ 앞 주일</button><button class="ghost" data-wgo="0">이번 주일</button><button class="ghost" data-wgo="7">다음 주일 ▶</button></div>
  <div class="rcl wcard"><div class="rclh"><span class="chip">${ds}</span><span class="chip soft">${esc(k.y)}해</span><span class="chip wcol" style="--lc:${cc}">절기색 ${cn}</span></div>
-  <h3>${esc(k.name||'')}</h3>${rd.length?`<ul>${rd.map(([l,r])=>`<li><small>${l}</small><button class="bref" data-bref="${esc(r)}" data-btitle="${esc(k.name+' · '+l)}">${esc(r)}</button></li>`).join('')}</ul>`:'<p class="wsoft">이 날은 성구집 본문이 없습니다.</p>'}
+  <h3>${esc(k.name||'')}</h3>${rd.length?`<ul>${rd.map(([l,r])=>`<li><small>${l}</small><button class="bref" data-bref="${esc(r)}" data-btitle="${esc(k.name+' · '+l)}">${esc(r)}</button></li>`).join('')}</ul>`:'<p class="wsoft">이 날은 교회력 본문이 없습니다.</p>'}
   ${songs.length?`<div class="rclsongs"><small>이 본문과 이어지는 곡 (앱 앨범)</small>${songs.slice(0,6).map(t=>`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`).join('')}</div>`:''}
-  <p class="rclsrc">본문을 누르면 성경(개역한글)이 열립니다 · 개정공동성구집(RCL)</p></div>
+  <p class="rclsrc">본문을 누르면 성경(개역한글)이 열립니다 · 교회력 본문(RCL)</p></div>
  ${W?wkCardHtml(W):''}
  <h2 class="wh">찬송 고르기</h2>
  <div class="rcl wcard"><p class="wsoft">새찬송가 추천은 다음 단계에서 넣습니다. 지금은 위 「이 본문과 이어지는 곡」에서 목사님 곡을 바로 들을 수 있습니다.</p></div>
@@ -899,7 +899,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
  </section>`}
 function worPrompt(){const d=worDate(),k=rclKey(d)||{y:'',name:''},rd=worReadings(k),s=worState(),pick=LS.get('worText','복음');
  const txt=(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
- return `[설교 준비] ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${k.name} (성구집 ${k.y}해)
+ return `[설교 준비] ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${k.name} (교회력 ${k.y}해)
 설교 본문: ${txt}
 함께 읽는 본문: ${rd.map(x=>(x[1].startsWith(x[0].replace(/ [①②]/,''))?x[1]:x[0]+' '+x[1])).join(' / ')}
 ${s.title?'설교 제목: '+s.title+'\n':''}${s.focus?'강조하고 싶은 점: '+s.focus+'\n':''}
