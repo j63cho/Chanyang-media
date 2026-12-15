@@ -932,9 +932,9 @@ function worNoteCard(d,k,E,cn,cc,ds,W){const hy=[];
  if(W)for(const e of W.entries)for(const r of e[2]){const t=wkRefTrack(r),sx=WK.s[String(r)];
   hy.push(t?`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`:`<span class="rsong soon">${esc(sx?sx[0]:r)} · 준비 중</span>`)}
  const head=`<div class="rclh"><span class="chip">${ds}</span><span class="chip soft">${esc((E&&E.name)||k.name||'')}</span><span class="chip wcol" style="--lc:${cc}">절기색 ${cn}</span></div>`;
- if(!E)return `<h2 class="wh">설교 노트</h2><div class="rcl wcard wserm">${head}<p class="wsoft">${d.getMonth()+1}월 ${d.getDate()}일은 아직 설교 노트가 없습니다.</p></div>`;
+ if(!E)return `<h2 class="wh" id="ws3">설교 노트</h2><div class="rcl wcard wserm">${head}<p class="wsoft">${d.getMonth()+1}월 ${d.getDate()}일은 아직 설교 노트가 없습니다.</p></div>`;
  const sec=([f,l])=>wnArr(E[f]).length?`<div class="wnote"><b>${l}</b>${wnHtml(E[f])}</div>`:'';
- return `<h2 class="wh">설교 노트</h2><div class="rcl wcard wserm">${head}
+ return `<h2 class="wh" id="ws3">설교 노트</h2><div class="rcl wcard wserm">${head}
   <h3>「${esc(E.title)}」</h3>
   <ul><li><small>설교 본문</small><button class="bref" data-bref="${esc(E.text)}" data-btitle="${esc(E.title)}">${esc(E.text)}</button></li>${E.with?`<li><small>함께 읽는 본문</small><button class="bref" data-bref="${esc(E.with)}" data-btitle="${esc(E.title)}">${esc(E.with)}</button></li>`:''}</ul>
   ${WN_SECS.map(sec).join('')}
@@ -946,15 +946,32 @@ function worNoteCard(d,k,E,cn,cc,ds,W){const hy=[];
   <div class="bar"><button class="pill" data-wnprint>${svg('book')}설교 노트 인쇄·PDF</button><button class="ghost" data-wncopy>설교 노트 복사</button></div></div>`}
 const WAI=[{id:'claude',n:'Claude',u:'https://claude.ai/new?q=',q:1},{id:'chatgpt',n:'ChatGPT',u:'https://chatgpt.com/?q=',q:1},{id:'gemini',n:'Gemini',u:'https://gemini.google.com/app',q:0},{id:'copilot',n:'Copilot',u:'https://copilot.microsoft.com/?q=',q:1},{id:'perplexity',n:'Perplexity',u:'https://www.perplexity.ai/search?q=',q:1},{id:'grok',n:'Grok',u:'https://grok.com/?q=',q:1}];
 const worAI=()=>LS.get('worAI','claude');
+// 이번 주 카드 + 4단계 띠 (2026-12-15 목사님 선택 1·2)
+function worTop(d,k,E,rd,cn,cc,ds,W){const st=worState(),own=isOwner();
+ const title=(E&&E.title)||st.title||'',txt=(E&&E.text)||((rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1]);
+ const hy=[];if(W)for(const e of W.entries)for(const r of e[2]){const t=wkRefTrack(r),sx=WK.s[String(r)];
+  hy.push(t?`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`:`<span class="rsong soon">${esc(sx?sx[0]:r)} · 준비 중</span>`)}
+ const hasOrd=!!(E&&E.order&&E.order.length)||(st.items||[]).some(x=>x.v);
+ const steps=[['ws1','① 본문',rd.length>0,'scroll']];
+ if(own)steps.push(['ws2','② 설교 준비',!!(st.title||st.focus||E),'scroll']);
+ steps.push(['ws3',own?'③ 설교 노트':'② 설교 노트',!!E,'scroll'],['wp',own?'④ 순서지':'③ 순서지',hasOrd,'print']);
+ const done=steps.filter(x=>x[2]).length,all=steps.length;
+ const badge=done===all?'준비 완료':done?`준비 중 ${done}/${all}`:'시작 전';
+ return `<div class="rcl wcard wsum" id="ws1"><div class="rclh"><span class="chip">${ds}</span><span class="chip soft">${esc(k.name||'')}</span><span class="chip wcol" style="--lc:${cc}">절기색 ${cn}</span><span class="chip wbadge ${done===all?'ok':''}">${badge}</span></div>
+  <h3>${title?'「'+esc(title)+'」':'설교 제목 미정'}</h3>
+  <ul>${txt?`<li><small>설교 본문</small><button class="bref" data-bref="${esc(txt)}" data-btitle="${esc(title||k.name||'')}">${esc(txt)}</button></li>`:''}
+  ${hy.length?`<li><small>찬송</small><div class="rclsongs">${hy.slice(0,3).join('')}</div></li>`:''}</ul></div>
+ <div class="wsteps">${steps.map(([id,l,ok,m])=>`<button class="${ok?'ok':''}" ${m==='print'?'data-wprint':'data-wsgo="'+id+'"'}>${ok?'✓ ':''}${l.replace(/^[①②③④] /,'')}</button>`).join('')}</div>`}
 function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},rd=worReadings(k),[cn,cc]=litColor(k.key),s=worState(),E=sermOf(d);
  const ds=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`,songs=(k.date=d,k.key?rclSongs(k):[]),W=wkPick(d);
  const pick=LS.get('worText','복음');const txt=(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
  return `<section class="bible wor">${bmodeBar('wor')}
  <div class="wnav"><button class="ghost" data-wgo="-7">◀ 앞 주일</button><button class="ghost" data-wgo="0">이번 주일</button><button class="ghost" data-wgo="7">다음 주일 ▶</button></div>
  ${worWeekHtml(d)}
- ${isOwner()?` <h2 class="wh">설교 준비</h2>
+ ${worTop(d,k,E,rd,cn,cc,ds,W)}
+ ${isOwner()?` <h2 class="wh" id="ws2">설교 준비</h2>
  <div class="rcl wcard">
-  <p class="wsoft">본문을 고르고 단추를 누르면, 본문·절기·목사님 설교 원칙을 담은 질문이 채워진 채로 Claude가 열립니다. 앱 안에는 AI가 없습니다.</p>
+  <p class="wsoft">본문을 고르고 단추를 누르면, 본문·절기·목사님 설교 원칙을 담은 질문이 채워진 채로 내가 고른 AI가 열립니다. 앱 안에는 AI가 없습니다.</p>
   <div class="wpick">${rd.map(([l])=>`<button class="${(l===pick||(!rd.find(x=>x[0]===pick)&&l==='복음'))?'on':''}" data-wtext="${esc(l)}">${esc(l)}</button>`).join('')}</div>
   <p class="wsel">${esc(txt||'')}</p>
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
@@ -1372,6 +1389,7 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wreset]')){if(!confirm('예배 순서를 처음 모양으로 되돌릴까요? (교회 이름·설교 제목은 그대로)'))return;const s=worState(),E=sermOf(worDate());s.items=E&&E.order?sermItems(E):WOR_ORDER.map(t=>({t,v:''}));worSave(s);render();return}
  if(e.target.closest('[data-wprint]')){const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worPrintHtml());w.document.close();return}
  if(e.target.closest('[data-wshare]')){const t=worShareText();if(navigator.share){try{await navigator.share({text:t});return}catch(err){if(err&&err.name==='AbortError')return}}worCopy(t);return}
+ if(b=e.target.closest('[data-wsgo]')){const el=document.getElementById(b.dataset.wsgo);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('[data-wai]')){LS.set('worAI',e.target.closest('[data-wai]').dataset.wai);try{render()}catch(x){}return}
  if(e.target.closest('[data-wclaude]')){const q=worPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(a.q){window.open(a.u+encodeURIComponent(q),'_blank')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
  if(e.target.closest('[data-wcopy]')){worCopy(worPrompt());return}
