@@ -1015,7 +1015,8 @@ function worEvalHtml(d){const k=worKey(d),ms=LS.get('worMs_'+k,''),saved=LS.get(
   <div id="wevres">${R.html}</div>
   <label class="wevl">내가 완성한 설교 원고<textarea data-wms rows="8" placeholder="완성한 설교 원고를 복사해 여기에 붙여 넣으세요">${esc(ms)}</textarea></label>
   <div id="wmsinfo">${worMsCheck(d,ms)}</div>
-  <div class="bar"><button class="pill" data-wevai>${svg('search')}내 AI에게 평가 맡기기</button><button class="ghost" data-wevcopy>평가 질문만 복사</button></div>
+  <div class="bar"><button class="pill" data-wevai>${svg('search')}AI에게 평가 받기</button><button class="ghost" data-wevcopy>평가 질문만 복사</button></div>
+  ${worAIStatus()}
   <details class="wdet"${saved?' open':''}><summary>AI 평가 답 붙여 넣기 (평점·장점·단점이 위에 나옵니다)</summary>
    <textarea data-wevsave rows="8" placeholder="AI가 준 평가표를 여기 붙이면 이 날 기록으로 남습니다">${esc(saved)}</textarea></details></div>`}
 function worEvalPrompt(){const d=worDate(),k=worKey(d),ms=String(LS.get('worMs_'+k,'')||'').trim();if(!ms)return '';
@@ -1031,6 +1032,39 @@ ${E.text?'설교 본문: '+E.text+'\n':''}${E.title?'설교 제목: '+E.title+'\
 [설교 원고]
 ${ms}`}
 const WAI=[{id:'claude',n:'Claude',u:'https://claude.ai/new?q=',q:1},{id:'chatgpt',n:'ChatGPT',u:'https://chatgpt.com/?q=',q:1},{id:'gemini',n:'Gemini',u:'https://gemini.google.com/app',q:0},{id:'copilot',n:'Copilot',u:'https://copilot.microsoft.com/?q=',q:1},{id:'perplexity',n:'Perplexity',u:'https://www.perplexity.ai/search?q=',q:1},{id:'grok',n:'Grok',u:'https://grok.com/?q=',q:1}];
+// 내 AI 연결 (2026-12-15): 키를 한 번 넣어 두면 앱에서 바로 실행
+const WAPI={
+ claude:{n:'Claude',url:'https://console.anthropic.com/settings/keys',model:'claude-sonnet-5-5',paid:1,steps:['아래 「키 만드는 곳 열기」를 눌러 Anthropic 콘솔에 로그인합니다. (Claude 구독과 별개의 계정 설정입니다)','「Create Key」를 누르고 이름을 아무거나 적습니다.','결제(크레딧) 설정을 하라고 나오면 설정합니다. 쓴 만큼만 요금이 나옵니다.','나온 긴 글자(키)를 복사해서 아래 칸에 붙여 넣고 「저장」을 누릅니다.']},
+ chatgpt:{n:'ChatGPT',url:'https://platform.openai.com/api-keys',model:'gpt-4o',paid:1,steps:['아래 「키 만드는 곳 열기」를 눌러 OpenAI 플랫폼에 로그인합니다. (ChatGPT 구독과 별개입니다)','「Create new secret key」를 누릅니다.','결제 설정을 하라고 나오면 설정합니다. 쓴 만큼만 요금이 나옵니다.','나온 긴 글자(키)를 복사해서 아래 칸에 붙여 넣고 「저장」을 누릅니다. (키는 이때만 보입니다)']},
+ gemini:{n:'Gemini',url:'https://aistudio.google.com/apikey',model:'gemini-2.5-flash',paid:0,steps:['아래 「키 만드는 곳 열기」를 눌러 구글 계정으로 로그인합니다.','「API 키 만들기(Create API key)」를 누릅니다.','나온 긴 글자(키)를 복사합니다.','아래 칸에 붙여 넣고 「저장」을 누릅니다.']}};
+const wapiKey=id=>String(LS.get('wapiK_'+id,'')||'');
+const wapiModel=id=>String(LS.get('wapiM_'+id,'')||(WAPI[id]||{}).model||'');
+const worConnected=id=>!!(WAPI[id]&&wapiKey(id));
+async function worRunAI(id,q){const key=wapiKey(id),model=wapiModel(id),ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),150000);let r;
+ try{
+  if(id==='claude')r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:6000,messages:[{role:'user',content:q}]})});
+  else if(id==='chatgpt')r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model,messages:[{role:'user',content:q}]})});
+  else r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:q}]}]})});
+ }catch(e){throw new Error(e.name==='AbortError'?'시간이 너무 오래 걸렸습니다. 다시 눌러 주세요':'AI에 닿지 못했습니다. 인터넷을 확인하고, 오른쪽 미리보기 화면이면 폰이나 배포 사이트에서 해 보세요')}finally{clearTimeout(tm)}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){const m=j&&j.error?(j.error.message||j.error):r.status;throw new Error((r.status===401||r.status===403?'키가 맞지 않거나 권한이 없습니다. ':r.status===404?'모델 이름을 확인해 주세요. ':r.status===429?'사용 한도나 잔액을 확인해 주세요. ':'')+String(m).slice(0,160))}
+ const txt=id==='claude'?(j.content||[]).map(x=>x.text||'').join(''):id==='chatgpt'?(((j.choices||[])[0]||{}).message||{}).content:((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||'').join('');
+ if(!txt)throw new Error('AI가 빈 답을 보냈습니다');return txt}
+function worConnSheet(id){const a=WAPI[id];if(!a)return;const has=!!wapiKey(id);
+ sheet(`<h3>${a.n} 연결하기</h3>
+ <p class="wsoft">처음 한 번만 하면 됩니다. 연결하면 버튼 한 번으로 설교 노트에 개요와 자료가 채워집니다. ${id==='gemini'?'AI가 아직 없다면 Gemini가 시작하기 쉽습니다(무료 한도가 있습니다).':''}</p>
+ <p><a class="pill" href="${a.url}" target="_blank" rel="noopener">키 만드는 곳 열기</a></p>
+ <ol class="wconn">${a.steps.map(x=>`<li>${x}</li>`).join('')}</ol>
+ <label class="wevl">키 붙여 넣기<input id="wkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has?'이미 저장되어 있습니다 (바꾸려면 새로 붙여 넣기)':'여기에 붙여 넣기'}"></label>
+ <label class="wevl">모델 이름 (보통 그대로 두세요)<input id="wmodel" value="${esc(wapiModel(id))}"></label>
+ <p class="wsoft">${a.paid?'API는 구독과 별도로, 쓴 만큼 요금이 나옵니다. ':'무료 한도가 있고 넘으면 안내가 나옵니다. '}키는 이 기기에만 저장되고 앱 서버로 보내지 않습니다. 질문 내용은 ${a.n} 쪽으로 바로 갑니다. 키를 남에게 보이지 마세요.</p>
+ <div class="bar"><button class="pill" data-wconnsave="${id}">저장</button>${has?`<button class="ghost" data-wconnoff="${id}">연결 끊기</button>`:''}<button class="ghost" data-close>닫기</button></div>`)}
+function worApplyAI(t){const o=wnSplit(t);if(!Object.keys(o).length)return false;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};const tc=o.titlec;delete o.titlec;Object.assign(n,o);
+ if(tc&&!n.title){const x=(tc.split('\n').map(y=>y.trim()).find(Boolean)||'').replace(/^[\d.)\s·-]+/,'').replace(/^[「『"“]|[」』"”]$/g,'').trim();if(x)n.title=x}
+ LS.set(k,n);return true}
+const worAIStatus=()=>{const id=worAI(),a=WAPI[id],nm=(WAI.find(x=>x.id===id)||{}).n||id;
+ if(!a)return `<p class="wsoft">${nm}는 앱에서 바로 실행되지 않아, 열어서 붙여 넣는 방식으로 씁니다. Claude·ChatGPT·Gemini를 연결하면 버튼 한 번으로 실행됩니다. <button class="lnk" data-wconn="gemini">AI가 없으신가요? 연결 안내</button></p>`;
+ return worConnected(id)?`<p class="wsoft">${a.n} 연결됨 ✓ · 모델 ${esc(wapiModel(id))} <button class="lnk" data-wconn="${id}">설정</button></p>`:`<p class="wsoft">${a.n}는 아직 연결되지 않았습니다. <button class="lnk" data-wconn="${id}">${a.n} 연결하기</button> <button class="lnk" data-wconn="gemini">AI가 없으신가요?</button></p>`};
 const worAI=()=>LS.get('worAI','claude');
 // 이번 주 카드 + 4단계 띠 (2026-12-15 목사님 선택 1·2)
 function worTop(d,k,E,rd,cn,cc,ds,W){const st=worState(),own=isOwner();
@@ -1092,9 +1126,10 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
   <p class="wsoft" style="margin:.6rem 0 .3rem">설교 설계 <small>(고르면 AI 질문과 평가에 반영됩니다)</small></p>
   <div class="wdesign">${worPickRow('방법론',WFORM,worForm(),'data-wform',[[0,'형식'],[10,'이름 있는 방법']])}${worPickRow('구조',WSTR,worStr(),'data-wstr')}</div>
-  <p class="wsoft" style="margin:.6rem 0 .3rem">내 AI 고르기</p>
-  <div class="wpick">${WAI.map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}</button>`).join('')}</div>
-  <div class="bar"><button class="pill" data-wclaude>${svg('search')}내 AI에게 설교 개요 맡기기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div></div>
+  <p class="wsoft" style="margin:.6rem 0 .3rem">내 AI 고르기 <small>(✓ = 앱에 연결됨)</small></p>
+  <div class="wpick">${WAI.map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}${worConnected(a.id)?' ✓':''}</button>`).join('')}</div>
+  ${worAIStatus()}
+  <div class="bar"><button class="pill" data-wclaude>${svg('search')}개요·자료 만들기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div></div>
 `:''}
  <div data-ws="3">${isOwner()?`<h2 class="wh" id="ws3">설교 노트</h2>${worWriteForm(d,E)}${worNoteCard(d,k,E,cn,cc,ds,W).replace('<h2 class="wh" id="ws3">설교 노트</h2>','')}`:worNoteCard(d,k,E,cn,cc,ds,W)}</div>
  ${isOwner()?`<div data-ws="4">${worEvalHtml(d)}</div>`:''}
@@ -1111,7 +1146,7 @@ ${s.title?'설교 제목: '+s.title+'\n':''}${s.focus?'강조하고 싶은 점: 
 위 본문으로 주일 설교의 개요와 자료를 준비해 주세요. 설교는 제가 직접 완성합니다. 완성된 설교문이나 원고를 대신 써 주지 말고, 제가 고를 수 있는 뼈대와 재료(후보)만 주세요. 아하·반전·인사이트·감동·적용·고백은 완성된 문장이 아니라 후보와 재료로 한두 줄씩 주세요.
 - 먼저 본문의 문맥(앞뒤 장)과 흐름을 짧게
 - 아하·반전·인사이트·감동·적용·고백 여섯 단계로 전개: 아하(본문에서 새롭게 보이는 점), 반전(뜻밖에 뒤집히는 장면), 인사이트(함께 읽는 본문과 만나는 깊은 뜻, 성경 근거 구절과 함께), 감동(듣는 이의 삶에 닿는 자리), 적용(이번 주 실천 세 가지), 고백(짧은 기도)
-- 예화 2~3개: 실화만 쓰고 출처를 밝히기 (지어낸 예화는 쓰지 않음)
+- 예화 2~3개: 실화만 쓰고 출처를 밝히기 (지어낸 예화는 쓰지 않음, 사실인지 확실하지 않으면 「확인 필요」라고 표시)
 - 여러 견해를 다 늘어놓지 말고, 구분이 필요하면 성경 근거로 분명하게
 - 절기(${k.name})와 이어지는 점
 ${worFormOf()?'- 설교 방법론: '+worFormOf()[3]+'으로 구성\n':''}${worStrOf()?'- 설교 구조: '+worStrOf()[3]+'\n':''}- 설교 제목 후보 세 가지
@@ -1505,6 +1540,10 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
 })();
 document.addEventListener('paste',e=>{if(e.target.closest&&e.target.closest('[data-wnpaste]'))setTimeout(()=>{const b=document.querySelector('[data-wnsplit]');if(b&&wnSplit(e.target.value)&&Object.keys(wnSplit(e.target.value)).length)b.click()},120)});
 document.addEventListener('input',e=>{const ms=e.target.closest&&e.target.closest('[data-wms]');if(ms){LS.set('worMs_'+worKey(worDate()),ms.value);const el=document.getElementById('wmsinfo');if(el)el.innerHTML=worMsCheck(worDate(),ms.value);return}const ev=e.target.closest&&e.target.closest('[data-wevsave]');if(ev){LS.set('worEval_'+worKey(worDate()),ev.value);const R=worEvalRes(ev.value),a=document.getElementById('wevavg'),h=document.getElementById('wevres');if(a)a.textContent=R.avg;if(h)h.innerHTML=R.html;return}const q=e.target.closest&&e.target.closest('[data-wsearch]');if(q){const l=document.getElementById('wslist');if(l)l.innerHTML=worArcList(q.value);return}const t=e.target.closest&&e.target.closest('[data-wn]');if(!t)return;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};n[t.dataset.wn]=t.value;LS.set(k,n)});
+document.addEventListener('click',e=>{let b;
+ if(b=e.target.closest('[data-wconnsave]')){const id=b.dataset.wconnsave,kv=($('#wkey')||{}).value||'',mv=(($('#wmodel')||{}).value||'').trim();if(kv.trim())LS.set('wapiK_'+id,kv.trim());LS.set('wapiM_'+id,mv&&mv!==WAPI[id].model?mv:'');if(!wapiKey(id)){toast('키를 붙여 넣어 주세요');return}LS.set('worAI',id);$('#sheet').classList.remove('open');toast(WAPI[id].n+' 연결됨 ✓');try{render()}catch(x){}return}
+ if(b=e.target.closest('[data-wconnoff]')){const id=b.dataset.wconnoff;LS.set('wapiK_'+id,'');$('#sheet').classList.remove('open');toast(WAPI[id].n+' 연결을 끊었습니다');try{render()}catch(x){}return}
+});
 $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','bible')!=='wor')return;let b;
  if(b=e.target.closest('[data-wgo]')){const n=+b.dataset.wgo;let d=n?worDate():worSunday(new Date());if(n){if(d.getDay())d=n>0?worSunday(d):new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay(),12);else d.setDate(d.getDate()+n)}LS.set('worDate',d.toISOString());render();return}
  if(b=e.target.closest('[data-wtext]')){LS.set('worText',b.dataset.wtext);render();return}
@@ -1513,18 +1552,30 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wreset]')){if(!confirm('예배 순서를 처음 모양으로 되돌릴까요? (교회 이름·설교 제목은 그대로)'))return;const s=worState(),E=sermOf(worDate());s.items=E&&E.order?sermItems(E):WOR_ORDER.map(t=>({t,v:''}));worSave(s);render();return}
  if(e.target.closest('[data-wprint]')){const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worPrintHtml());w.document.close();return}
  if(e.target.closest('[data-wshare]')){const t=worShareText();if(navigator.share){try{await navigator.share({text:t});return}catch(err){if(err&&err.name==='AbortError')return}}worCopy(t);return}
- if(e.target.closest('[data-wnsplit]')){const ta=document.querySelector('[data-wnpaste]'),o=wnSplit(ta?ta.value:'');if(!Object.keys(o).length){toast('설교 개요·아하·반전 같은 제목을 찾지 못했습니다');return}const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};const tc=o.titlec;delete o.titlec;Object.assign(n,o);if(tc&&!n.title){const t=(tc.split('\n').map(x=>x.trim()).find(Boolean)||'').replace(/^[\d.)\s·-]+/,'').replace(/^[「『"“]|[」』"”]$/g,'').trim();if(t)n.title=t}LS.set(k,n);toast('설교 노트에 넣었습니다');try{render()}catch(x){}return}
+ if(e.target.closest('[data-wnsplit]')){const ta=document.querySelector('[data-wnpaste]');if(!worApplyAI(ta?ta.value:'')){toast('설교 개요·아하·반전 같은 제목을 찾지 못했습니다');return}toast('설교 노트에 넣었습니다');try{render()}catch(x){}return}
  if(e.target.closest('[data-wlistprint]')){const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worArcPrintHtml());w.document.close();return}
  if(b=e.target.closest('[data-wfont]')){const v=Math.max(0,Math.min(3,(+LS.get('worFont',0))+(+b.dataset.wfont)));LS.set('worFont',v);try{render()}catch(x){}return}
  if(e.target.closest('[data-wfocus]')){LS.set('worFocusOn',LS.get('worFocusOn',0)?0:1);LS.set('worStep','1');try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wsgo]')){if(LS.get('worFocusOn',0)){LS.set('worStep',b.dataset.wsgo.slice(2));try{render()}catch(x){}window.scrollTo({top:0});return}const el=document.getElementById(b.dataset.wsgo);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('[data-wai]')){LS.set('worAI',e.target.closest('[data-wai]').dataset.wai);try{render()}catch(x){}return}
- if(e.target.closest('[data-wclaude]')){const q=worPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
+ if(e.target.closest('[data-wconn]')){worConnSheet(e.target.closest('[data-wconn]').dataset.wconn);return}
+ if(b=e.target.closest('[data-wclaude]')){const id=worAI(),a=WAI.find(x=>x.id===id)||WAI[0];
+  if(!WAPI[id]){const q=worPrompt();if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
+  if(!worConnected(id)){worConnSheet(id);return}
+  const E0=sermOf(worDate());if(E0&&!E0._mine){toast('이 날은 완성된 설교 노트가 있어 새로 만들지 않습니다');return}
+  const old=b.innerHTML;b.disabled=true;b.textContent='만드는 중… (30초~1분)';let txt='';
+  try{txt=await worRunAI(id,worPrompt());if(worApplyAI(txt)){toast('설교 노트에 개요와 자료를 넣었습니다');txt=''}else toast('답은 왔지만 제목을 찾지 못해 붙여 넣는 칸에 두었습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
+  try{render()}catch(x){}
+  const ta=document.querySelector('[data-wnpaste]');if(ta&&txt)ta.value=txt;const h=document.getElementById('ws3');if(h)h.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('[data-wcopy]')){worCopy(worPrompt());return}
  if(e.target.closest('[data-wnprint]')){const E=sermOf(worDate());if(!E)return;const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worNotePrintHtml(E));w.document.close();return}
  if(b=e.target.closest('[data-wstr]')){const kk='worStr_'+worKey(worDate());LS.set(kk,LS.get(kk,'')===b.dataset.wstr?'':b.dataset.wstr);try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wform]')){const kk='worForm_'+worKey(worDate());LS.set(kk,LS.get(kk,'')===b.dataset.wform?'':b.dataset.wform);try{render()}catch(x){}return}
- if(e.target.closest('[data-wevai]')){const q=worEvalPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(!q){toast('먼저 완성한 설교 원고를 붙여 넣으세요');return}
+ if(b=e.target.closest('[data-wevai]')){const q=worEvalPrompt(),id=worAI(),a=WAI.find(x=>x.id===id)||WAI[0];if(!q){toast('먼저 완성한 설교 원고를 붙여 넣으세요');return}
+  if(WAPI[id]){if(!worConnected(id)){worConnSheet(id);return}
+   const old=b.innerHTML;b.disabled=true;b.textContent='평가하는 중… (30초~1분)';
+   try{const t=await worRunAI(id,q);LS.set('worEval_'+worKey(worDate()),t);toast('평가를 받았습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
+   try{render()}catch(x){}const h=document.getElementById('ws4');if(h)h.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(a.q&&encodeURIComponent(q).length<=6000){window.open(a.u+encodeURIComponent(q),'_blank');toast('평가표를 받으면 「AI 평가 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 평가 질문을 복사했습니다');window.open(a.u.split('?')[0],'_blank')}return}
  if(e.target.closest('[data-wevcopy]')){const q=worEvalPrompt();if(!q){toast('먼저 완성한 설교 원고를 붙여 넣으세요');return}worCopy(q);toast('평가 질문을 복사했습니다');return}
  if(e.target.closest('[data-wncopy]')){const E=sermOf(worDate());if(E)worCopy(worNoteText(E));return}
