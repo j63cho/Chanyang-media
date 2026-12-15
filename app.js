@@ -893,16 +893,37 @@ document.addEventListener('click',async e=>{let b;if(e.target.closest('[data-she
 function worDaysHtml(d){if(!isOwner()||!SERM||!SERM.days)return '';const k=worKey(d),t=d.getTime(),W='일월화수목금토';
  const l=Object.keys(SERM.days).sort().filter(x=>Math.abs(new Date(x+'T12:00:00')-t)<=864e5*15);if(!l.length)return '';
  return `<div class="wdays">${l.map(x=>{const y=new Date(x+'T12:00:00');return `<button class="${x===k?'pill':'ghost'}" data-wk52go="${x}">${y.getMonth()+1}/${y.getDate()}(${W[y.getDay()]}) ${esc(SERM.days[x].name)}</button>`}).join('')}</div>`}
+// 교회력 본문 + 52주 교회력 찬송가를 한 카드로 (2026-12-15 목사님 요청)
+const BABR={'창':'창세기','출':'출애굽기','레':'레위기','민':'민수기','신':'신명기','수':'여호수아','삿':'사사기','룻':'룻기','삼상':'사무엘상','삼하':'사무엘하','왕상':'열왕기상','왕하':'열왕기하','대상':'역대상','대하':'역대하','스':'에스라','느':'느헤미야','에':'에스더','욥':'욥기','시':'시편','잠':'잠언','전':'전도서','아':'아가','사':'이사야','렘':'예레미야','애':'예레미야애가','겔':'에스겔','단':'다니엘','호':'호세아','욜':'요엘','암':'아모스','옵':'오바댜','욘':'요나','미':'미가','나':'나훔','합':'하박국','습':'스바냐','학':'학개','슥':'스가랴','말':'말라기','마':'마태복음','막':'마가복음','눅':'누가복음','요':'요한복음','행':'사도행전','롬':'로마서','고전':'고린도전서','고후':'고린도후서','갈':'갈라디아서','엡':'에베소서','빌':'빌립보서','골':'골로새서','살전':'데살로니가전서','살후':'데살로니가후서','딤전':'디모데전서','딤후':'디모데후서','딛':'디도서','몬':'빌레몬서','히':'히브리서','약':'야고보서','벧전':'베드로전서','벧후':'베드로후서','요일':'요한일서','요이':'요한이서','요삼':'요한삼서','유':'유다서','계':'요한계시록'};
+function worDayCard(d,k,rd,cn,cc,ds,songs,W){const seen=new Set(),hy=[];let aha='',m=null,mtxt='';
+ if(W){for(const e of W.entries)for(const r of e[2]){const t=wkRefTrack(r),sx=WK.s[String(r)];
+   if(t){seen.add(t.album.id+'|'+t.n);if(!aha&&WK.aha&&WK.aha[t.id])aha=WK.aha[t.id]}
+   hy.push(t?`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`:`<span class="rsong soon">${esc(sx?sx[0]:r)} · 준비 중</span>`)}
+  const e0=W.entries.find(e=>e[4])||W.entries[0],x=String(e0&&e0[4]||'').match(/✅\s*([가-힣]+)\s*(\d+)(?::(\d+))?/);
+  if(x){const b=BABR[x[1]]||x[1];m={b,c:+x[2],v:x[3]?+x[3]:0};mtxt=`${b} ${x[2]}${x[3]?':'+x[3]:''}`}}
+ const same=r=>{if(!m)return false;const y=String(r).match(/^([가-힣]+)\s+(\d+)(?::(\d+)(?:-(\d+))?)?/);if(!y||y[1]!==m.b||+y[2]!==m.c)return false;
+  if(!m.v||!y[3])return true;return m.v>=+y[3]&&m.v<=+(y[4]||y[3])};
+ const PA=album('psalms-150');
+ const rows=rd.map(([l,r])=>{const ps=/시편/.test(l);let h=`<li><small>${l}</small><button class="bref" data-bref="${esc(r)}" data-btitle="${esc(k.name+' · '+l)}">${esc(r)}</button>${!ps&&same(r)?'<span class="wmatch">찬송과 같은 본문</span>':''}</li>`;
+  if(ps&&PA){const ns=[...new Set([...String(r).matchAll(/시편 (\d+)/g)].map(z=>+z[1]))];
+   if(ns.length)h+=`<li><small></small><div class="rclsongs">${ns.map(n=>{const t=PA.tracks.find(t=>+t.n===n&&(t.src||PA.media));if(t)seen.add('psalms-150|'+t.n);
+    return t?`<button class="rsong" data-rclplay="psalms-150|${esc(t.n)}">${svg('play')}시편 ${n}편 찬양</button>`:`<span class="rsong soon">시편 ${n}편 찬양 · 준비 중</span>`}).join('')}</div></li>`}
+  return h}).join('');
+ const more=songs.filter(t=>!seen.has(t.album.id+'|'+t.n));
+ return `<div class="rcl wcard"><div class="rclh"><span class="chip">${ds}</span><span class="chip soft">${esc(k.y)}해</span><span class="chip wcol" style="--lc:${cc}">절기색 ${cn}</span></div>
+  <h3>${esc(k.name||'')}</h3>
+  ${hy.length?`<small class="wlab">이 주일의 찬송 · 52주 교회력 찬송가${W.date!==worKey(d)?' ('+esc(W.entries[0][1])+')':''}</small><div class="rclsongs">${hy.join('')}</div>
+  ${mtxt?`<p class="wsoft">${esc(mtxt)}과 같은 장면을 노래합니다.</p>`:''}${aha?`<p class="wsoft"><b>아하</b> ${esc(aha)}</p>`:''}`:''}
+  <small class="wlab">교회력 본문</small>${rd.length?`<ul>${rows}</ul>`:'<p class="wsoft">이 날은 교회력 본문이 없습니다.</p>'}
+  ${more.length?`<div class="rclsongs"><small>이 본문과 이어지는 곡 (앱 앨범)</small>${more.slice(0,6).map(t=>`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`).join('')}</div>`:''}
+  ${W?`<div class="bar"><button class="ghost" data-wk52all>52주 전체 보기</button></div>`:''}
+  <p class="rclsrc">본문을 누르면 성경(개역한글)이 열립니다 · 교회력 본문(RCL)</p></div>`}
 function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},rd=worReadings(k),[cn,cc]=litColor(k.key),s=worState(),E=sermOf(d);
  const ds=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`,songs=(k.date=d,k.key?rclSongs(k):[]),W=wkPick(d);
  const pick=LS.get('worText','복음');const txt=(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
  return `<section class="bible wor">${bmodeBar('wor')}
  <div class="wnav"><button class="ghost" data-wgo="-7">◀ 앞 주일</button><button class="ghost" data-wgo="0">이번 주일</button><button class="ghost" data-wgo="7">다음 주일 ▶</button></div>
- <div class="rcl wcard"><div class="rclh"><span class="chip">${ds}</span><span class="chip soft">${esc(k.y)}해</span><span class="chip wcol" style="--lc:${cc}">절기색 ${cn}</span></div>
-  <h3>${esc(k.name||'')}</h3>${rd.length?`<ul>${rd.map(([l,r])=>`<li><small>${l}</small><button class="bref" data-bref="${esc(r)}" data-btitle="${esc(k.name+' · '+l)}">${esc(r)}</button></li>`).join('')}</ul>`:'<p class="wsoft">이 날은 교회력 본문이 없습니다.</p>'}
-  ${songs.length?`<div class="rclsongs"><small>이 본문과 이어지는 곡 (앱 앨범)</small>${songs.slice(0,6).map(t=>`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`).join('')}</div>`:''}
-  <p class="rclsrc">본문을 누르면 성경(개역한글)이 열립니다 · 교회력 본문(RCL)</p></div>
- ${W?wkCardHtml(W):''}
+ ${worDayCard(d,k,rd,cn,cc,ds,songs,W)}
  ${isOwner()?` <h2 class="wh">설교 준비</h2>
  ${worDaysHtml(d)}
  ${E?`<div class="rcl wcard wserm"><div class="rclh"><span class="chip">설교 노트</span><span class="chip soft">${esc(E.name||k.name||'')}</span></div>
