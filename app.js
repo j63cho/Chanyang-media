@@ -1047,8 +1047,10 @@ async function worRunAI(id,q){if(/claudeusercontent\.com$|claude\.ai$/.test(loca
  }catch(e){throw new Error(e.name==='AbortError'?'시간이 너무 오래 걸렸습니다. 다시 눌러 주세요':'AI에 닿지 못했습니다. 인터넷을 확인하고, 오른쪽 미리보기 화면이면 폰이나 배포 사이트에서 해 보세요')}finally{clearTimeout(tm)}
  let j=null;try{j=await r.json()}catch(e){}
  if(!r.ok){const m=j&&j.error?(j.error.message||j.error):r.status;throw new Error((r.status===401||r.status===403?'키가 맞지 않거나 권한이 없습니다. ':r.status===404?'모델 이름을 확인해 주세요. ':r.status===429?'사용 한도나 잔액을 확인해 주세요. ':'')+String(m).slice(0,160))}
- const txt=id==='claude'?(j.content||[]).map(x=>x.text||'').join(''):id==='chatgpt'?(((j.choices||[])[0]||{}).message||{}).content:((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||'').join('');
- if(!txt)throw new Error('AI가 빈 답을 보냈습니다');return txt}
+ const txt=id==='claude'?(j.content||[]).filter(x=>x.type==='text').map(x=>x.text||'').join(''):id==='chatgpt'?(((j.choices||[])[0]||{}).message||{}).content:((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
+ if(!txt){const why=id==='claude'?j.stop_reason:id==='chatgpt'?(((j.choices||[])[0]||{}).finish_reason||(((j.choices||[])[0]||{}).message||{}).refusal):((((j.candidates||[])[0]||{}).finishReason)||((j.promptFeedback||{}).blockReason));
+  throw new Error('AI가 빈 답을 보냈습니다 ('+(WAPI[id]||{}).n+' · '+model+' · 이유: '+(why||'모름')+') '+JSON.stringify(j).slice(0,160))}
+ return txt}
 function worConnSheet(id){const a=WAPI[id];if(!a)return;const has=!!wapiKey(id);
  sheet(`<h3>${a.n} 연결하기</h3>
  <p class="wsoft">처음 한 번만 하면 됩니다. 연결하면 버튼 한 번으로 설교 노트에 개요와 자료가 채워집니다. ${id==='gemini'?'AI가 아직 없다면 Gemini가 시작하기 쉽습니다(무료 한도가 있습니다).':''}</p>
