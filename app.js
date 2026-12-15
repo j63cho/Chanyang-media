@@ -952,7 +952,6 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
  return `<section class="bible wor">${bmodeBar('wor')}
  <div class="wnav"><button class="ghost" data-wgo="-7">◀ 앞 주일</button><button class="ghost" data-wgo="0">이번 주일</button><button class="ghost" data-wgo="7">다음 주일 ▶</button></div>
  ${worWeekHtml(d)}
- ${worNoteCard(d,k,E,cn,cc,ds,W)}
  ${isOwner()?` <h2 class="wh">설교 준비</h2>
  <div class="rcl wcard">
   <p class="wsoft">본문을 고르고 단추를 누르면, 본문·절기·목사님 설교 원칙을 담은 질문이 채워진 채로 Claude가 열립니다. 앱 안에는 AI가 없습니다.</p>
@@ -963,6 +962,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <div class="wpick">${WAI.map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}</button>`).join('')}</div>
   <div class="bar"><button class="pill" data-wclaude>${svg('search')}내 AI에게 설교 개요 맡기기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div>
 `:''}
+ ${worNoteCard(d,k,E,cn,cc,ds,W)}
  
  </section>`}
 function worPrompt(){const d=worDate(),k=rclKey(d)||{y:'',name:''},rd=worReadings(k),s=worState(),pick=LS.get('worText','복음');
