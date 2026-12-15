@@ -947,7 +947,7 @@ function worDayCard(d,k,rd,cn,cc,ds,songs,W){const seen=new Set(),hy=[];let aha=
 function worNoteCard(d,k,E,cn,cc,ds,W){const hy=[];
  if(W)for(const e of W.entries)for(const r of e[2]){const t=wkRefTrack(r),sx=WK.s[String(r)];
   hy.push(t?`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`:`<span class="rsong soon">${esc(sx?sx[0]:r)} · 준비 중</span>`)}
- const head=`<div class="rclh"><span class="chip">${ds}</span><span class="chip soft">${esc((E&&E.name)||k.name||'')}</span><span class="chip wcol" style="--lc:${cc}">절기색 ${cn}</span></div>`;
+ const head=`<div class="rclh"><span class="chip">${ds}</span>${worFormOf(worKey(d))?`<span class="chip soft">${worFormOf(worKey(d))[1]}</span>`:''}<span class="chip soft">${esc((E&&E.name)||k.name||'')}</span><span class="chip wcol" style="--lc:${cc}">절기색 ${cn}</span></div>`;
  if(!E)return `<h2 class="wh" id="ws3">설교 노트</h2><div class="rcl wcard wserm">${head}<p class="wsoft">${d.getMonth()+1}월 ${d.getDate()}일은 아직 설교 노트가 없습니다.</p></div>`;
  const sec=([f,l])=>wnArr(E[f]).length?`<div class="wnote"><b>${l}</b>${wnHtml(E[f])}</div>`:'';
  return `<h2 class="wh" id="ws3">설교 노트</h2><div class="rcl wcard wserm">${head}
@@ -961,6 +961,19 @@ function worNoteCard(d,k,E,cn,cc,ds,W){const hy=[];
   ${E.hymns||hy.length?`<div class="wnote"><b>찬송 잇기</b>${E.hymns?`<p>${esc(E.hymns)}</p>`:''}${hy.length?`<div class="rclsongs">${hy.join('')}</div>`:''}</div>`:''}
   <div class="bar"><button class="pill" data-wnprint>${svg('book')}설교 노트 인쇄·PDF</button><button class="ghost" data-wncopy>설교 노트 복사</button></div></div>`}
 
+// 설교 형식 (2026-12-15): 글을 어떻게 짜는가
+const WFORM=[['exp','강해설교','본문을 절·단락 차례대로 풀어 갑니다. 문맥 → 관찰 → 뜻 → 적용.','본문의 순서를 따라 절·단락별로 풀이하고, 단락마다 뜻과 적용을 짧게 잇는 강해설교 형식'],
+['txt','본문설교','본문이 말하는 중심 한 가지를 잡고 그것을 두세 대지로 펼칩니다.','본문의 중심 사상을 한 문장으로 먼저 세우고, 두세 개의 대지로 전개하는 본문설교 형식'],
+['top','주제설교','한 주제를 잡고 본문에서 시작해 다른 본문으로 넓혀 갑니다.','주제를 한 문장으로 세우고 설교 본문을 중심에 두되, 다른 성경 본문으로 보강하는 주제설교 형식'],
+['nar','이야기설교','본문 이야기의 줄거리를 따라가며 반전을 살립니다. 발단 → 갈등 → 반전 → 해소.','본문 이야기의 흐름(발단·갈등·반전·해소)을 따라 듣는 이가 이야기 속에 들어가게 하는 내러티브 설교 형식'],
+['ind','귀납적 설교','사례·질문에서 시작해 마지막에 결론에 닿습니다. 아하를 끝에 둡니다.','삶의 사례나 질문에서 시작해 본문으로 들어가고, 결론(아하)을 마지막에 드러내는 귀납적 설교 형식'],
+['ded','연역적 설교','결론(명제)을 먼저 말하고 뒤에 이유와 본문 근거로 풉니다.','첫머리에 명제(결론)를 분명히 말하고, 이어서 본문 근거와 이유, 적용으로 푸는 연역적 설교 형식'],
+['per','인물설교','본문 인물의 삶을 따라가며 오늘의 나를 비춥니다.','본문 인물의 처지·선택·변화를 따라가며 듣는 이가 자기 삶을 비춰 보게 하는 인물설교 형식'],
+['doc','교리설교','교리 한 가지(구원·성령 등)를 본문 근거로 쉽게 풉니다.','본문에서 드러나는 교리 한 가지를 성경 근거로 쉽게 풀고 삶으로 잇는 교리설교 형식'],
+['sea','절기설교','교회력 절기의 뜻을 본문으로 풉니다.','이 주일의 교회력 절기 뜻과 본문을 하나로 묶어 푸는 절기설교 형식'],
+['dlg','문답설교','질문을 던지고 본문으로 답하는 식으로 나아갑니다.','듣는 이의 질문을 하나씩 던지고 본문으로 답하는 문답·대화식 설교 형식']];
+const worForm=(k)=>LS.get('worForm_'+(k||worKey(worDate())),'');
+const worFormOf=k=>WFORM.find(f=>f[0]===worForm(k));
 // 설교 구성 평가 (2026-12-15): 칸 점검 + 내 AI에게 점수표 맡기기
 const WEV=[['context','문맥과 흐름','본문의 앞뒤·배경이 한두 문장으로 잡혀 있는가'],['aha','아하','듣는 순간 「아!」 하는 한 문장이 있는가 (짧을수록 좋음)'],['twist','반전','예상을 뒤집는 대목이 있는가'],['insight','인사이트','본문이 오늘 우리에게 주는 새 통찰이 있는가'],['moved','감동','마음을 움직이는 장면·고백이 있는가'],['apply','적용','이번 주에 할 수 있는 구체적인 한두 가지(1~3개)인가'],['confess','고백','한 줄로 기도·결단으로 맺는가']];
 function worEvalRows(E){return WEV.map(([f,l,tip])=>{const v=f==='apply'?(E.apply||[]).filter(Boolean):wnArr(E[f]);const txt=v.join(' ');const n=txt.length;let st='ok',msg='있음';
@@ -993,7 +1006,7 @@ function worEvalPrompt(){const d=worDate(),E=sermOf(d);if(!E)return '';const k=r
  return `[설교 구성 평가] ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${k.name}
 아래는 은퇴한 장로교 목사의 설교 노트입니다. 구성을 7가지 기준(문맥과 흐름·아하·반전·인사이트·감동·적용·고백)으로 평가해 주세요.
 표로: 기준 | 평점(10점) | 장점 | 단점 | 개선 방안. 표 아래에 다음 제목을 한 줄에 하나씩 단독으로 쓰고 그 아래에 내용을 쓰세요(앱이 읽어 평점과 장단점을 채웁니다): 전체 평점 (이 제목 줄 바로 다음 줄에 8.5/10 같은 숫자 하나) / 장점 (이 설교 구성 전체의 장점 두세 가지) / 단점 (단점 두세 가지) / 먼저 고칠 한 가지.
-조건: 9점 이상을 목표로 솔직하게 점수를 매기고, 칭찬만 하지 말고 약한 곳을 구체적으로 짚어 주세요. 고칠 때는 목사의 문장 느낌과 뜻을 바꾸지 말고, 「원래 → 제안」으로 보여 주세요. 성경 근거가 약한 곳이 있으면 짚어 주세요. 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」로 씁니다. 한국어로.
+${worFormOf()?'이 설교는 「'+worFormOf()[1]+'」 형식('+worFormOf()[3]+')으로 썼으니, 7가지 기준과 함께 그 형식에 맞게 짜였는지도 평가해 주세요.\n':''}조건: 9점 이상을 목표로 솔직하게 점수를 매기고, 칭찬만 하지 말고 약한 곳을 구체적으로 짚어 주세요. 고칠 때는 목사의 문장 느낌과 뜻을 바꾸지 말고, 「원래 → 제안」으로 보여 주세요. 성경 근거가 약한 곳이 있으면 짚어 주세요. 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」로 씁니다. 한국어로.
 
 ${worNoteText(E)}`}
 const WAI=[{id:'claude',n:'Claude',u:'https://claude.ai/new?q=',q:1},{id:'chatgpt',n:'ChatGPT',u:'https://chatgpt.com/?q=',q:1},{id:'gemini',n:'Gemini',u:'https://gemini.google.com/app',q:0},{id:'copilot',n:'Copilot',u:'https://copilot.microsoft.com/?q=',q:1},{id:'perplexity',n:'Perplexity',u:'https://www.perplexity.ai/search?q=',q:1},{id:'grok',n:'Grok',u:'https://grok.com/?q=',q:1}];
@@ -1056,6 +1069,9 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <p class="wsel">${esc(txt||'')}</p>
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
   ${worWriteForm(d,E)}
+  <p class="wsoft" style="margin:.6rem 0 .3rem">설교 형식 (글을 어떻게 짤까)</p>
+  <div class="wpick">${WFORM.map(f=>`<button class="${f[0]===worForm()?'on':''}" data-wform="${f[0]}">${f[1]}</button>`).join('')}</div>
+  <p class="wsoft">${worFormOf()?esc(worFormOf()[2]):'형식을 고르면 AI 질문과 평가에 반영됩니다. 고르지 않으면 형식을 정하지 않고 요청합니다.'}</p>
   <p class="wsoft" style="margin:.6rem 0 .3rem">내 AI 고르기</p>
   <div class="wpick">${WAI.map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}</button>`).join('')}</div>
   <div class="bar"><button class="pill" data-wclaude>${svg('search')}내 AI에게 설교 개요 맡기기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div></div>
@@ -1075,7 +1091,7 @@ ${s.title?'설교 제목: '+s.title+'\n':''}${s.focus?'강조하고 싶은 점: 
 - 예화 2~3개: 실화만 쓰고 출처를 밝히기 (지어낸 예화는 쓰지 않음)
 - 여러 견해를 다 늘어놓지 말고, 구분이 필요하면 성경 근거로 분명하게
 - 절기(${k.name})와 이어지는 점
-- 설교 제목 후보 세 가지
+${worFormOf()?'- 설교 형식: '+worFormOf()[3]+'으로 구성\n':''}- 설교 제목 후보 세 가지
 ${(()=>{const pk=worPas(txt),cur=worKey(d),o=pk?worArchive().find(x=>x.k!==cur&&worPas(x.text)===pk):null;return o?'- 같은 본문으로 한 지난 설교 「'+(o.title||'제목 없음')+'」('+o.k+')와 겹치지 않는 새 각도로\n':''})()}- 표현: 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」
 은퇴한 장로교 목사의 설교 준비를 돕는 형식으로, 한국어로.
 형식: 아래 제목을 한 줄에 하나씩 단독으로 쓰고 그 아래에 내용을 써 주세요(앱이 제목을 보고 칸에 나눕니다): 제목 후보 / 문맥과 흐름 / 아하 / 반전 / 인사이트 / 감동 / 적용 / 고백 / 예화 / 절기와 이어지는 점. 적용은 1. 2. 3. 번호로.`}
@@ -1482,6 +1498,7 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wclaude]')){const q=worPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
  if(e.target.closest('[data-wcopy]')){worCopy(worPrompt());return}
  if(e.target.closest('[data-wnprint]')){const E=sermOf(worDate());if(!E)return;const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worNotePrintHtml(E));w.document.close();return}
+ if(b=e.target.closest('[data-wform]')){const kk='worForm_'+worKey(worDate());LS.set(kk,LS.get(kk,'')===b.dataset.wform?'':b.dataset.wform);try{render()}catch(x){}return}
  if(e.target.closest('[data-wevai]')){const q=worEvalPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(!q)return;if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('평가표를 받으면 「AI 평가 답 (장점·단점 포함) 붙여 두기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
  if(e.target.closest('[data-wevcopy]')){const q=worEvalPrompt();if(q){worCopy(q);toast('평가 질문을 복사했습니다')}return}
  if(e.target.closest('[data-wncopy]')){const E=sermOf(worDate());if(E)worCopy(worNoteText(E));return}
