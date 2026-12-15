@@ -889,10 +889,11 @@ document.addEventListener('click',async e=>{let b;if(e.target.closest('[data-she
  if(e.target.closest('[data-wowner]')){const t=(prompt('목사님 코드를 넣어 주세요')||'').trim();if(!t)return;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===OWNER_H){LS.set('owner',1);toast('이 기기를 목사님 기기로 기억했습니다');render()}else toast('코드가 맞지 않습니다');return}
  if(b=e.target.closest('[data-wk52all]')){wkAllSheet();return}
  if(b=e.target.closest('[data-wk52go]')){const d=new Date(b.dataset.wk52go+'T12:00:00');LS.set('worDate',d.toISOString());$('#sheet').classList.remove('open');render();return}});
-// 설교 노트가 있는 날 가운데 이 날 앞뒤 2주(주중 절기도 고를 수 있게)
-function worDaysHtml(d){if(!isOwner()||!SERM||!SERM.days)return '';const k=worKey(d),t=d.getTime(),W='일월화수목금토';
- const l=Object.keys(SERM.days).sort().filter(x=>Math.abs(new Date(x+'T12:00:00')-t)<=864e5*15);if(!l.length)return '';
- return `<div class="wdays">${l.map(x=>{const y=new Date(x+'T12:00:00');return `<button class="${x===k?'pill':'ghost'}" data-wk52go="${x}">${y.getMonth()+1}/${y.getDate()}(${W[y.getDay()]}) ${esc(SERM.days[x].name)}</button>`}).join('')}</div>`}
+// 고른 주일과 그 주간의 주중 절기(성탄 전야·재의 수요일 등) — 위 「이번 주일」 줄에서 바로 고름
+function worWeekHtml(d){const W='일월화수목금토',k0=worKey(d),sun=new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay(),12),l=[];
+ for(let i=0;i<7;i++){const x=new Date(sun);x.setDate(sun.getDate()+i);const kk=rclKey(x);if(kk&&(i===0||x.getDay()!==0))l.push([worKey(x),x,kk.name])}
+ if(l.length<2)return '';
+ return `<div class="wdays">${l.map(([kx,x,nm])=>`<button class="${kx===k0?'pill':'ghost'}" data-wk52go="${kx}">${x.getMonth()+1}/${x.getDate()}(${W[x.getDay()]}) ${esc(nm)}</button>`).join('')}</div>`}
 // 교회력 본문 + 52주 교회력 찬송가를 한 카드로 (2026-12-15 목사님 요청)
 const BABR={'창':'창세기','출':'출애굽기','레':'레위기','민':'민수기','신':'신명기','수':'여호수아','삿':'사사기','룻':'룻기','삼상':'사무엘상','삼하':'사무엘하','왕상':'열왕기상','왕하':'열왕기하','대상':'역대상','대하':'역대하','스':'에스라','느':'느헤미야','에':'에스더','욥':'욥기','시':'시편','잠':'잠언','전':'전도서','아':'아가','사':'이사야','렘':'예레미야','애':'예레미야애가','겔':'에스겔','단':'다니엘','호':'호세아','욜':'요엘','암':'아모스','옵':'오바댜','욘':'요나','미':'미가','나':'나훔','합':'하박국','습':'스바냐','학':'학개','슥':'스가랴','말':'말라기','마':'마태복음','막':'마가복음','눅':'누가복음','요':'요한복음','행':'사도행전','롬':'로마서','고전':'고린도전서','고후':'고린도후서','갈':'갈라디아서','엡':'에베소서','빌':'빌립보서','골':'골로새서','살전':'데살로니가전서','살후':'데살로니가후서','딤전':'디모데전서','딤후':'디모데후서','딛':'디도서','몬':'빌레몬서','히':'히브리서','약':'야고보서','벧전':'베드로전서','벧후':'베드로후서','요일':'요한일서','요이':'요한이서','요삼':'요한삼서','유':'유다서','계':'요한계시록'};
 function worDayCard(d,k,rd,cn,cc,ds,songs,W){const seen=new Set(),hy=[];let aha='',m=null,mtxt='';
@@ -923,10 +924,10 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
  const pick=LS.get('worText','복음');const txt=(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
  return `<section class="bible wor">${bmodeBar('wor')}
  <div class="wnav"><button class="ghost" data-wgo="-7">◀ 앞 주일</button><button class="ghost" data-wgo="0">이번 주일</button><button class="ghost" data-wgo="7">다음 주일 ▶</button></div>
+ ${worWeekHtml(d)}
  ${worDayCard(d,k,rd,cn,cc,ds,songs,W)}
  ${isOwner()?` <h2 class="wh">설교 준비</h2>
- ${worDaysHtml(d)}
- ${E?`<div class="rcl wcard wserm"><div class="rclh"><span class="chip">설교 노트</span><span class="chip soft">${esc(E.name||k.name||'')}</span></div>
+ ${E?`<div class="rcl wcard wserm"><div class="rclh"><span class="chip">${d.getMonth()+1}월 ${d.getDate()}일 설교 노트</span><span class="chip soft">${esc(E.name||k.name||'')}</span></div>
   <h3>「${esc(E.title)}」</h3>
   <ul><li><small>설교 본문</small><button class="bref" data-bref="${esc(E.text)}" data-btitle="${esc(E.title)}">${esc(E.text)}</button></li>${E.with?`<li><small>함께 보는 본문</small><button class="bref" data-bref="${esc(E.with)}" data-btitle="${esc(E.title)}">${esc(E.with)}</button></li>`:''}</ul>
   ${[['아하',E.aha],['반전',E.twist],['인사이트',E.insight],['감동',E.moved]].filter(x=>x[1]).map(([l,v])=>`<div class="wnote"><b>${l}</b><p>${esc(v)}</p></div>`).join('')}
@@ -934,7 +935,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   ${E.confess?`<div class="wnote"><b>고백</b><p>${esc(E.confess)}</p></div>`:''}
   ${E.hymns?`<div class="wnote"><b>찬송 잇기</b><p>${esc(E.hymns)}</p></div>`:''}
   <div class="bar"><button class="pill" data-wnprint>${svg('book')}설교 노트 인쇄·PDF</button><button class="ghost" data-wncopy>설교 노트 복사</button></div></div>`
- :`<div class="rcl wcard"><p class="wsoft">이 날은 아직 설교 노트가 없습니다. 아래에서 Claude에게 아하·반전·인사이트·감동·적용·고백으로 설교 개요를 맡길 수 있습니다.</p></div>`}
+ :`<div class="rcl wcard"><p class="wsoft">${d.getMonth()+1}월 ${d.getDate()}일은 아직 설교 노트가 없습니다. 아래에서 Claude에게 아하·반전·인사이트·감동·적용·고백으로 설교 개요를 맡길 수 있습니다.</p></div>`}
  <div class="rcl wcard">
   <p class="wsoft">본문을 고르고 단추를 누르면, 본문·절기·목사님 설교 원칙을 담은 질문이 채워진 채로 Claude가 열립니다. 앱 안에는 AI가 없습니다.</p>
   <div class="wpick">${rd.map(([l])=>`<button class="${(l===pick||(!rd.find(x=>x[0]===pick)&&l==='복음'))?'on':''}" data-wtext="${esc(l)}">${esc(l)}</button>`).join('')}</div>
@@ -1344,7 +1345,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
  if(!shared&&!LS.get('intro1',false))setTimeout(()=>{if(!$('#sheet').classList.contains('open'))intro(0)},600);
 })();
 $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','bible')!=='wor')return;let b;
- if(b=e.target.closest('[data-wgo]')){const n=+b.dataset.wgo;const d=n?worDate():worSunday(new Date());if(n)d.setDate(d.getDate()+n);LS.set('worDate',d.toISOString());render();return}
+ if(b=e.target.closest('[data-wgo]')){const n=+b.dataset.wgo;let d=n?worDate():worSunday(new Date());if(n){if(d.getDay())d=n>0?worSunday(d):new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay(),12);else d.setDate(d.getDate()+n)}LS.set('worDate',d.toISOString());render();return}
  if(b=e.target.closest('[data-wtext]')){LS.set('worText',b.dataset.wtext);render();return}
  if(e.target.closest('[data-wadd]')){const s=worState();s.items.push({t:'',v:''});worSave(s);render();return}
  if(b=e.target.closest('[data-wdel]')){const s=worState();s.items.splice(+b.dataset.wdel,1);worSave(s);render();return}
