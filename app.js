@@ -770,7 +770,7 @@ let WK=LS.get('wk52',null);
 async function loadWk(isWeb){const urls=isWeb?['wk52.json']:['https://raw.githubusercontent.com/j63cho/Chanyang-media/main/wk52.json?t='+Date.now(),'wk52.json'];
  for(const u of urls){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});
   if(r.ok){const j=await r.json();if(j&&j.y&&j.s){WK=j;LS.set('wk52',j);return}}}catch(e){}}}
-// 설교 노트·예배 순서지(날짜별): Chanyang-media sermons.json — 「교회력 A·B·C 주일 계획표」에서 옮김
+// 설교 노트(날짜별): Chanyang-media sermons.json — 「교회력 A·B·C 주일 계획표」에서 옮김
 let SERM=LS.get('sermons',null);
 async function loadSermons(isWeb){const urls=isWeb?['sermons.json']:['https://raw.githubusercontent.com/j63cho/Chanyang-media/main/sermons.json?t='+Date.now(),'sermons.json'];
  for(const u of urls){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});
@@ -844,7 +844,7 @@ async function ownerCheck(){try{const u=new URL(location.href),t=u.searchParams.
 ownerCheck();
 const isOwner=()=>!!LS.get('owner',0);
 // ---------- 예배·설교 도우미 ----------
-// 주일 고르기 → 절기·교회력 본문·이어지는 곡 → 예배 순서지 → 「Claude에게 설교 개요 맡기기」(앱 안에 AI 없음: 질문을 채워 Claude 창을 엶)
+// 주일 고르기 → 절기·교회력 본문·이어지는 곡 → 설교 노트 → 「Claude에게 설교 개요 맡기기」(앱 안에 AI 없음: 질문을 채워 Claude 창을 엶)
 function worSunday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+((7-x.getDay())%7));return x}
 function worDate(){const s=LS.get('worDate',null);let d=s?new Date(s):worSunday(new Date());if(isNaN(d)||d<new Date(Date.now()-864e5*400))d=worSunday(new Date());return d}
 function litColor(key){if(!key)return ['초록','#2e7d32'];if(/^adv|^lent|^ash|^maundy/.test(key))return ['보라','#6a3fa0'];if(/^palm|^goodfri|^pent$/.test(key))return ['빨강','#c62828'];
@@ -905,14 +905,6 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
  ${W?wkCardHtml(W):''}
  <h2 class="wh">찬송 고르기</h2>
  <div class="rcl wcard"><p class="wsoft">새찬송가 추천은 다음 단계에서 넣습니다. 지금은 위 「이 본문과 이어지는 곡」에서 목사님 곡을 바로 들을 수 있습니다.</p></div>
- <h2 class="wh">예배 순서지</h2>
- <div class="rcl wcard worder">
-  <label>교회 이름<input data-wf="church" value="${esc(s.church)}" placeholder="예: 에셀교회"></label>
-  <label>설교 제목<input data-wf="title" value="${esc(s.title)}" placeholder="설교 제목"></label>
-  <label>설교자<input data-wf="preacher" value="${esc(s.preacher)}" placeholder="예: 조재원 목사"></label>
-  <ol>${s.items.map((it,i)=>`<li><input class="wt" data-wi="${i}" data-wk="t" value="${esc(it.t)}"><input class="wv" data-wi="${i}" data-wk="v" value="${esc(it.v)}" placeholder="${it.t.includes('봉독')?'비우면 오늘 본문이 들어갑니다':it.t.includes('찬송')?'장 번호·제목':it.t==='설교'?'비우면 설교 제목':'담당·내용'}"><button class="icon" data-wdel="${i}" aria-label="이 줄 빼기">✕</button></li>`).join('')}</ol>
-  <div class="bar"><button class="ghost" data-wadd>＋ 줄 더하기</button><button class="ghost" data-wreset>처음 순서로</button></div>
-  <div class="bar"><button class="pill" data-wprint>${svg('book')}인쇄·PDF</button><button class="ghost" data-wshare>보내기(카톡·문자)</button></div></div>
  ${isOwner()?` <h2 class="wh">설교 준비</h2>
  ${worDaysHtml(d)}
  ${E?`<div class="rcl wcard wserm"><div class="rclh"><span class="chip">설교 노트</span><span class="chip soft">${esc(E.name||k.name||'')}</span></div>
@@ -922,7 +914,6 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   ${(E.apply||[]).length?`<div class="wnote"><b>적용</b><ol>${E.apply.map((a,i)=>`<li>${i+1}. ${esc(a)}</li>`).join('')}</ol></div>`:''}
   ${E.confess?`<div class="wnote"><b>고백</b><p>${esc(E.confess)}</p></div>`:''}
   ${E.hymns?`<div class="wnote"><b>찬송 잇기</b><p>${esc(E.hymns)}</p></div>`:''}
-  <p class="wsoft">이 날 예배 순서지도 위에 불러와 두었습니다.</p>
   <div class="bar"><button class="pill" data-wnprint>${svg('book')}설교 노트 인쇄·PDF</button><button class="ghost" data-wncopy>설교 노트 복사</button></div></div>`
  :`<div class="rcl wcard"><p class="wsoft">이 날은 아직 설교 노트가 없습니다. 아래에서 Claude에게 아하·반전·인사이트·감동·적용·고백으로 설교 개요를 맡길 수 있습니다.</p></div>`}
  <div class="rcl wcard">
