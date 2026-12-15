@@ -960,6 +960,36 @@ function worNoteCard(d,k,E,cn,cc,ds,W){const hy=[];
   ${sec(['season','절기와 이어지는 점'])}
   ${E.hymns||hy.length?`<div class="wnote"><b>찬송 잇기</b>${E.hymns?`<p>${esc(E.hymns)}</p>`:''}${hy.length?`<div class="rclsongs">${hy.join('')}</div>`:''}</div>`:''}
   <div class="bar"><button class="pill" data-wnprint>${svg('book')}설교 노트 인쇄·PDF</button><button class="ghost" data-wncopy>설교 노트 복사</button></div></div>`}
+
+// 설교 구성 평가 (2026-12-15): 칸 점검 + 내 AI에게 점수표 맡기기
+const WEV=[['context','문맥과 흐름','본문의 앞뒤·배경이 한두 문장으로 잡혀 있는가'],['aha','아하','듣는 순간 「아!」 하는 한 문장이 있는가 (짧을수록 좋음)'],['twist','반전','예상을 뒤집는 대목이 있는가'],['insight','인사이트','본문이 오늘 우리에게 주는 새 통찰이 있는가'],['moved','감동','마음을 움직이는 장면·고백이 있는가'],['apply','적용','이번 주에 할 수 있는 구체적인 한두 가지(1~3개)인가'],['confess','고백','한 줄로 기도·결단으로 맺는가']];
+function worEvalRows(E){return WEV.map(([f,l,tip])=>{const v=f==='apply'?(E.apply||[]).filter(Boolean):wnArr(E[f]);const txt=v.join(' ');const n=txt.length;let st='ok',msg='있음';
+ if(!n){st='no';msg='비어 있음'}
+ else if(f==='aha'&&n>90){st='warn';msg='길어요 ('+n+'자) — 한 문장으로'}
+ else if(f==='apply'&&v.length>3){st='warn';msg=v.length+'개 — 1~3개로 줄이기'}
+ else if(f==='confess'&&n>120){st='warn';msg='길어요 — 한 줄로'}
+ else if(n<12){st='warn';msg='너무 짧아요'}
+ return {f,l,tip,st,msg,n}})}
+function worEvalHtml(d,E){const k=worKey(d);
+ if(!E)return `<h2 class="wh" id="ws4">설교 구성 평가</h2><div class="rcl wcard"><p class="wsoft">설교 노트가 생기면 구성을 평가합니다. 위의 「내 설교 노트 쓰기」나 「내 AI에게 설교 개요 맡기기」로 먼저 채워 보세요.</p></div>`;
+ const rows=worEvalRows(E),okn=rows.filter(r=>r.st!=='no').length,wn=rows.filter(r=>r.st==='warn').length;
+ const extra=[['예화',(E.illus||[]).length>0],['절기와 이어지는 점',wnArr(E.season).length>0],['설교 제목',!!E.title]];
+ const saved=LS.get('worEval_'+k,'');
+ return `<h2 class="wh" id="ws4">설교 구성 평가</h2><div class="rcl wcard wev">
+  <p class="wsoft">칸이 갖춰졌는지는 앱이 바로 봅니다. 점수는 내가 고른 AI가 매깁니다.</p>
+  <p class="wevsum"><span class="wbadge ${okn===7&&!wn?'ok':''}">${okn}/7 갖춤${wn?' · 다듬을 곳 '+wn:''}</span></p>
+  <table class="wevt"><tbody>${rows.map(r=>`<tr class="${r.st}"><th>${esc(r.l)}</th><td><b>${r.st==='ok'?'✓':r.st==='warn'?'△':'✗'}</b> ${esc(r.msg)}<small>${esc(r.tip)}</small></td></tr>`).join('')}
+  ${extra.map(([l,o])=>`<tr class="${o?'ok':'no'}"><th>${l}</th><td><b>${o?'✓':'✗'}</b> ${o?'있음':'비어 있음'}</td></tr>`).join('')}</tbody></table>
+  <div class="bar"><button class="pill" data-wevai>${svg('search')}내 AI에게 구성 평가 맡기기</button><button class="ghost" data-wevcopy>평가 질문만 복사</button></div>
+  <details class="wdet"${saved?' open':''}><summary>AI 평가 답 붙여 두기</summary>
+   <textarea data-wevsave rows="8" placeholder="AI가 준 평가표를 여기 붙이면 이 날 기록으로 남습니다">${esc(saved)}</textarea></details></div>`}
+function worEvalPrompt(){const d=worDate(),E=sermOf(d);if(!E)return '';const k=rclKey(d)||{name:'',y:''};
+ return `[설교 구성 평가] ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${k.name}
+아래는 은퇴한 장로교 목사의 설교 노트입니다. 구성을 7가지 기준(문맥과 흐름·아하·반전·인사이트·감동·적용·고백)으로 평가해 주세요.
+표로: 기준 | 점수(10점) | 근거(잘된 점·약한 점) | 개선 방안. 마지막에 전체 점수와 가장 먼저 고칠 한 가지.
+조건: 9점 이상을 목표로 솔직하게 점수를 매기고, 칭찬만 하지 말고 약한 곳을 구체적으로 짚어 주세요. 고칠 때는 목사의 문장 느낌과 뜻을 바꾸지 말고, 「원래 → 제안」으로 보여 주세요. 성경 근거가 약한 곳이 있으면 짚어 주세요. 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」로 씁니다. 한국어로.
+
+${worNoteText(E)}`}
 const WAI=[{id:'claude',n:'Claude',u:'https://claude.ai/new?q=',q:1},{id:'chatgpt',n:'ChatGPT',u:'https://chatgpt.com/?q=',q:1},{id:'gemini',n:'Gemini',u:'https://gemini.google.com/app',q:0},{id:'copilot',n:'Copilot',u:'https://copilot.microsoft.com/?q=',q:1},{id:'perplexity',n:'Perplexity',u:'https://www.perplexity.ai/search?q=',q:1},{id:'grok',n:'Grok',u:'https://grok.com/?q=',q:1}];
 const worAI=()=>LS.get('worAI','claude');
 // 이번 주 카드 + 4단계 띠 (2026-12-15 목사님 선택 1·2)
@@ -1024,7 +1054,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <div class="wpick">${WAI.map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}</button>`).join('')}</div>
   <div class="bar"><button class="pill" data-wclaude>${svg('search')}내 AI에게 설교 개요 맡기기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div></div>
 `:''}
- <div data-ws="3">${worNoteCard(d,k,E,cn,cc,ds,W)}</div>
+ <div data-ws="3">${worNoteCard(d,k,E,cn,cc,ds,W)}${worEvalHtml(d,E)}</div>
  <div data-ws="5">${worArcHtml(d)}</div>
  </section>`}
 function worPrompt(){const d=worDate(),k=rclKey(d)||{y:'',name:''},rd=worReadings(k),s=worState(),pick=LS.get('worText','복음');
@@ -1428,7 +1458,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
  const shared=openShared();
  if(!shared&&!LS.get('intro1',false))setTimeout(()=>{if(!$('#sheet').classList.contains('open'))intro(0)},600);
 })();
-document.addEventListener('input',e=>{const q=e.target.closest&&e.target.closest('[data-wsearch]');if(q){const l=document.getElementById('wslist');if(l)l.innerHTML=worArcList(q.value);return}const t=e.target.closest&&e.target.closest('[data-wn]');if(!t)return;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};n[t.dataset.wn]=t.value;LS.set(k,n)});
+document.addEventListener('input',e=>{const ev=e.target.closest&&e.target.closest('[data-wevsave]');if(ev){LS.set('worEval_'+worKey(worDate()),ev.value);return}const q=e.target.closest&&e.target.closest('[data-wsearch]');if(q){const l=document.getElementById('wslist');if(l)l.innerHTML=worArcList(q.value);return}const t=e.target.closest&&e.target.closest('[data-wn]');if(!t)return;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};n[t.dataset.wn]=t.value;LS.set(k,n)});
 $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','bible')!=='wor')return;let b;
  if(b=e.target.closest('[data-wgo]')){const n=+b.dataset.wgo;let d=n?worDate():worSunday(new Date());if(n){if(d.getDay())d=n>0?worSunday(d):new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay(),12);else d.setDate(d.getDate()+n)}LS.set('worDate',d.toISOString());render();return}
  if(b=e.target.closest('[data-wtext]')){LS.set('worText',b.dataset.wtext);render();return}
@@ -1446,6 +1476,8 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wclaude]')){const q=worPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
  if(e.target.closest('[data-wcopy]')){worCopy(worPrompt());return}
  if(e.target.closest('[data-wnprint]')){const E=sermOf(worDate());if(!E)return;const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worNotePrintHtml(E));w.document.close();return}
+ if(e.target.closest('[data-wevai]')){const q=worEvalPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(!q)return;if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('평가표를 받으면 「AI 평가 답 붙여 두기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
+ if(e.target.closest('[data-wevcopy]')){const q=worEvalPrompt();if(q){worCopy(q);toast('평가 질문을 복사했습니다')}return}
  if(e.target.closest('[data-wncopy]')){const E=sermOf(worDate());if(E)worCopy(worNoteText(E));return}
 });
 $('#view').addEventListener('input',e=>{if(tab!=='bible'||LS.get('bmode','bible')!=='wor')return;const t=e.target;const s=worState();
