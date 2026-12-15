@@ -1010,7 +1010,7 @@ function worMsCheck(d,ms){ms=String(ms||'');if(!ms.trim())return '<p class="wsof
  return `<table class="wevt"><tbody>${rows.map(([a,b,c])=>`<tr class="${c}"><th>${a}</th><td><b>${c==='ok'?'✓':'△'}</b> ${esc(b)}</td></tr>`).join('')}</tbody></table>`}
 function worEvalHtml(d){const k=worKey(d),ms=LS.get('worMs_'+k,''),saved=LS.get('worEval_'+k,''),R=worEvalRes(saved);
  return `<h2 class="wh" id="ws4">설교 평가</h2><div class="rcl wcard wev">
-  <p class="wsoft">설교는 목사님이 직접 완성합니다. 완성한 원고를 붙여 넣으면, 고른 방법론·구조에 맞게 내 AI가 평가합니다.</p>
+  <p class="wsoft">설교는 목사님이 직접 완성합니다. 완성한 원고를 붙여 넣으면, 고른 방법론·구조에 맞게 내 AI가 점검하고 평가합니다. 원고를 대신 고쳐 쓰지는 않습니다.</p>
   <p class="wevsum"><span id="wevavg" class="wbadge">${R.avg}</span></p>
   <div id="wevres">${R.html}</div>
   <label class="wevl">내가 완성한 설교 원고<textarea data-wms rows="8" placeholder="완성한 설교 원고를 복사해 여기에 붙여 넣으세요">${esc(ms)}</textarea></label>
@@ -1026,7 +1026,7 @@ ${E.text?'설교 본문: '+E.text+'\n':''}${E.title?'설교 제목: '+E.title+'\
 평가 기준 8가지: 본문 충실도 / 구조(${t?'「'+t[1]+'」가 뼈대로 서 있는가':'원고 스스로의 구조가 분명한가'}) / 방법론(${f?'「'+f[1]+'」의 흐름을 따랐는가':'일관된 방식이 있는가'}) / 아하·반전 / 인사이트·감동 / 적용 / 고백 / 문장·전달(쉬운 말, 숨 쉬는 자리, 군더더기).
 표로: 기준 | 평점(10점) | 장점 | 단점 | 개선 방안.
 표 아래에 다음 제목을 한 줄에 하나씩 단독으로 쓰고 그 아래에 내용을 쓰세요(앱이 읽어 평점과 장단점을 채웁니다): 전체 평점 (이 제목 줄 바로 다음 줄에 8.5/10 같은 숫자 하나) / 장점 (이 설교 전체의 장점 두세 가지) / 단점 (단점 두세 가지) / 먼저 고칠 한 가지.
-조건: 9점 이상을 목표로 솔직하게 점수를 매기고, 칭찬만 하지 말고 약한 곳을 구체적으로 짚어 주세요. 고칠 때는 목사의 문장 느낌과 뜻을 바꾸지 말고 「원래 → 제안」으로 보여 주세요. 성경 근거가 약한 곳이 있으면 짚어 주세요. 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」로 씁니다. 한국어로.
+조건: 9점 이상을 목표로 솔직하게 점수를 매기고, 칭찬만 하지 말고 약한 곳을 구체적으로 짚어 주세요. 원고를 대신 고쳐 써서 돌려주지 말고 점검과 제안만 해 주세요. 제안은 목사의 문장 느낌과 뜻을 바꾸지 말고 「원래 → 제안」으로 보여 주세요. 성경 근거가 약한 곳이 있으면 짚어 주세요. 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」로 씁니다. 한국어로.
 
 [설교 원고]
 ${ms}`}
@@ -1051,7 +1051,7 @@ function worTop(d,k,E,rd,cn,cc,ds,W){const st=worState(),own=isOwner();
  <div class="wsteps">${steps.map(([id,l,ok,m])=>`<button class="${ok?'ok':''}${LS.get('worFocusOn',0)&&id!=='wp'&&id.slice(2)===String(LS.get('worStep','1'))?' cur':''}" ${m==='print'?'data-wprint':'data-wsgo="'+id+'"'}>${ok?'✓ ':''}${l.replace(/^[①②③④⑤] /,'')}</button>`).join('')}</div>`}
 function worWriteForm(d,E){if(E&&!E._mine)return `<div class="rcl wcard"><p class="wsoft">이 날은 완성된 설교 노트가 있습니다. 아래 노트를 보세요.</p></div>`;
  const n=wnMine(d),v=x=>esc(n[x]||'');
- return `<div class="rcl wcard"><p class="wsoft">내 AI가 준 개요와 자료를 붙여 넣으면 아래 노트에 정리됩니다. 설교 원고는 직접 쓰시고, 「설교 평가」에서 점검합니다.</p>
+ return `<div class="rcl wcard"><p class="wsoft">내 AI가 준 개요와 자료는 설교의 재료입니다. 붙여 넣으면 아래 노트에 정리됩니다. 설교는 직접 완성하시고, 「설교 평가」에서 점검합니다.</p>
  <details class="wdet" open><summary>AI 답 붙여 넣기 → 노트에 넣기</summary><textarea data-wnpaste rows="5" placeholder="AI가 준 답을 여기에 붙여 넣으면 설교 개요·아하·반전 같은 제목을 보고 노트 칸에 넣습니다."></textarea>
  <div class="bar"><button class="pill" data-wnsplit>노트에 넣기</button></div></details>
  <details class="wdet"><summary>제목·본문·칸별로 직접 고치기</summary>
@@ -1086,7 +1086,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
  ${worTop(d,k,E,rd,cn,cc,ds,W)}
  ${isOwner()?`<div data-ws="2"> <h2 class="wh" id="ws2">설교 준비</h2>
  <div class="rcl wcard">
-  <p class="wsoft">본문과 설교 설계(방법론·구조)를 고르고 단추를 누르면, 개요와 자료를 부탁하는 질문이 채워진 채로 내가 고른 AI가 열립니다. 앱 안에는 AI가 없습니다.</p>
+  <p class="wsoft">이 앱은 설교를 대신 만들지 않고, 설교의 완성을 돕습니다. 본문과 설교 설계(방법론·구조)를 고르고 단추를 누르면, 개요와 자료(후보와 재료)를 부탁하는 질문이 채워진 채로 내가 고른 AI가 열립니다. 앱 안에는 AI가 없습니다.</p>
   <div class="wpick">${rd.map(([l])=>`<button class="${(l===pick||(!rd.find(x=>x[0]===pick)&&l==='복음'))?'on':''}" data-wtext="${esc(l)}">${esc(l)}</button>`).join('')}</div>
   <p class="wsel">${esc(txt||'')}</p>
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
@@ -1108,7 +1108,7 @@ function worPrompt(){const d=worDate(),k=rclKey(d)||{y:'',name:''},rd=worReading
 설교 본문: ${txt}
 함께 읽는 본문: ${rd.map(x=>(x[1].startsWith(x[0].replace(/ [①②]/,''))?x[1]:x[0]+' '+x[1])).join(' / ')}
 ${s.title?'설교 제목: '+s.title+'\n':''}${s.focus?'강조하고 싶은 점: '+s.focus+'\n':''}
-위 본문으로 주일 설교의 개요와 자료를 준비해 주세요. 설교 원고는 제가 직접 씁니다. 원고를 대신 쓰지 말고, 개요와 자료만 주세요.
+위 본문으로 주일 설교의 개요와 자료를 준비해 주세요. 설교는 제가 직접 완성합니다. 완성된 설교문이나 원고를 대신 써 주지 말고, 제가 고를 수 있는 뼈대와 재료(후보)만 주세요. 아하·반전·인사이트·감동·적용·고백은 완성된 문장이 아니라 후보와 재료로 한두 줄씩 주세요.
 - 먼저 본문의 문맥(앞뒤 장)과 흐름을 짧게
 - 아하·반전·인사이트·감동·적용·고백 여섯 단계로 전개: 아하(본문에서 새롭게 보이는 점), 반전(뜻밖에 뒤집히는 장면), 인사이트(함께 읽는 본문과 만나는 깊은 뜻, 성경 근거 구절과 함께), 감동(듣는 이의 삶에 닿는 자리), 적용(이번 주 실천 세 가지), 고백(짧은 기도)
 - 예화 2~3개: 실화만 쓰고 출처를 밝히기 (지어낸 예화는 쓰지 않음)
