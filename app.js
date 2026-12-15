@@ -992,6 +992,9 @@ const WSTR=[['d3','삼대지형','서론 → 대지 셋 → 결론. 대지마다
 ['chi','교차대칭형','본문의 A-B-C-B′-A′ 짜임을 따라 중심을 드러냅니다.','본문의 교차대칭(A-B-C-B′-A′) 짜임을 따라가며 가운데 중심을 드러내는 구조']];
 const worStr=k=>LS.get('worStr_'+(k||worKey(worDate())),'');
 const worStrOf=k=>WSTR.find(f=>f[0]===worStr(k));
+function worPickRow(label,items,cur,attr,groups){const c=items.find(x=>x[0]===cur);let h='';
+ items.forEach((f,i)=>{const g=groups&&groups.find(x=>x[0]===i);if(g)h+=`<p class="wogrp">${g[1]}</p>`;h+=`<button class="wopt${f[0]===cur?' on':''}" ${attr}="${f[0]}"><b>${esc(f[1])}</b><small>${esc(f[2])}</small></button>`});
+ return `<details class="wrow"><summary><span class="wrl">${label}</span><span class="wrv${c?'':' none'}">${c?esc(c[1]):'정하지 않음'}</span></summary><div class="wopts">${h}</div></details>`}
 // 설교 구성 평가 (2026-12-15): 칸 점검 + 내 AI에게 점수표 맡기기
 const WEV=[['context','문맥과 흐름','본문의 앞뒤·배경이 한두 문장으로 잡혀 있는가'],['aha','아하','듣는 순간 「아!」 하는 한 문장이 있는가 (짧을수록 좋음)'],['twist','반전','예상을 뒤집는 대목이 있는가'],['insight','인사이트','본문이 오늘 우리에게 주는 새 통찰이 있는가'],['moved','감동','마음을 움직이는 장면·고백이 있는가'],['apply','적용','이번 주에 할 수 있는 구체적인 한두 가지(1~3개)인가'],['confess','고백','한 줄로 기도·결단으로 맺는가']];
 function worEvalRows(E){return WEV.map(([f,l,tip])=>{const v=f==='apply'?(E.apply||[]).filter(Boolean):wnArr(E[f]);const txt=v.join(' ');const n=txt.length;let st='ok',msg='있음';
@@ -1087,12 +1090,8 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <p class="wsel">${esc(txt||'')}</p>
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
   ${worWriteForm(d,E)}
-  <p class="wsoft" style="margin:.6rem 0 .3rem">설교 방법론 (글을 어떻게 짤까)</p>
-  <div class="wpick">${WFORM.map(f=>`<button class="${f[0]===worForm()?'on':''}" data-wform="${f[0]}">${f[1]}</button>`).join('')}</div>
-  <p class="wsoft">${worFormOf()?esc(worFormOf()[2]):'방법론을 고르면 AI 질문과 평가에 반영됩니다. 고르지 않으면 정하지 않고 요청합니다.'}</p>
-  <p class="wsoft" style="margin:.6rem 0 .3rem">설교 구조 (뼈대를 어떻게 세울까)</p>
-  <div class="wpick">${WSTR.map(f=>`<button class="${f[0]===worStr()?'on':''}" data-wstr="${f[0]}">${f[1]}</button>`).join('')}</div>
-  <p class="wsoft">${worStrOf()?esc(worStrOf()[2]):'구조를 고르면 AI 질문과 평가에 반영됩니다. 방법론과 함께 고를 수 있습니다.'}</p>
+  <p class="wsoft" style="margin:.6rem 0 .3rem">설교 설계 <small>(고르면 AI 질문과 평가에 반영됩니다)</small></p>
+  <div class="wdesign">${worPickRow('방법론',WFORM,worForm(),'data-wform',[[0,'형식'],[10,'이름 있는 방법']])}${worPickRow('구조',WSTR,worStr(),'data-wstr')}</div>
   <p class="wsoft" style="margin:.6rem 0 .3rem">내 AI 고르기</p>
   <div class="wpick">${WAI.map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}</button>`).join('')}</div>
   <div class="bar"><button class="pill" data-wclaude>${svg('search')}내 AI에게 설교 개요 맡기기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div></div>
