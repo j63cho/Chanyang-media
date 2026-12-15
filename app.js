@@ -861,14 +861,22 @@ function worState(){const d=worDate(),k=worKey(d),E=sermOf(d),s=LS.get('worOrder
  if(s&&s.items&&s.date&&s.date!==k&&SERM&&SERM.days&&SERM.days[s.date])return {church:s.church||'',preacher:s.preacher||'',title:'',items:WOR_ORDER.map(t=>({t,v:''}))};
  return s&&s.items?s:{church:'',preacher:'',title:'',items:WOR_ORDER.map(t=>({t,v:''}))}}
 function worSave(s){s.date=worKey(worDate());LS.set('worOrder',s)}
+// 설교 노트 틀(2026-12-14 목사님 결정): 문맥 → 아하·반전·인사이트·감동·적용·고백 → 예화(실화만) → 절기 → 찬송 잇기
+const WN_SECS=[['context','문맥과 흐름'],['aha','아하'],['twist','반전'],['insight','인사이트'],['moved','감동']];
+const wnArr=v=>Array.isArray(v)?v.filter(Boolean):(v?[v]:[]);
+const wnHtml=v=>{const a=wnArr(v);return a.length>1?`<ul class="wul">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:a.length?`<p>${esc(a[0])}</p>`:''};
+const wnTxt=v=>{const a=wnArr(v);return a.length>1?a.map(x=>'· '+x).join('\n'):(a[0]||'')};
 function worNoteText(E){const ap=(E.apply||[]).map((a,i)=>`${i+1}. ${a}`).join('\n');
+ const il=(E.illus||[]).map((x,i)=>`${i+1}) [${x.kind||'실화'}] ${x.title}\n${x.body}${x.point?'\n→ '+x.point:''}${x.src?'\n출처: '+x.src:''}`).join('\n\n');
  return [`${E.name} — 「${E.title}」`,`설교 본문: ${E.text}${E.with?' (함께: '+E.with+')':''}`,'',
-  ...[['아하',E.aha],['반전',E.twist],['인사이트',E.insight],['감동',E.moved],['적용',ap],['고백',E.confess],['찬송 잇기',E.hymns]].filter(x=>x[1]).map(([l,v])=>`[${l}]\n${v}\n`)].join('\n')}
+  ...[...WN_SECS.map(([f,l])=>[l,wnTxt(E[f])]),['적용',ap],['고백',E.confess],['예화',il],['절기와 이어지는 점',wnTxt(E.season)],['찬송 잇기',E.hymns]].filter(x=>x[1]).map(([l,v])=>`[${l}]\n${v}\n`)].join('\n')}
 function worNotePrintHtml(E){const d=worDate();
- const sec=[['아하',E.aha],['반전',E.twist],['인사이트',E.insight],['감동',E.moved]].filter(x=>x[1]).map(([l,v])=>`<h2>${l}</h2><p>${esc(v)}</p>`).join('')
-  +((E.apply||[]).length?`<h2>적용</h2><ol>${E.apply.map(a=>`<li>${esc(a)}</li>`).join('')}</ol>`:'')+(E.confess?`<h2>고백</h2><p>${esc(E.confess)}</p>`:'')+(E.hymns?`<h2>찬송 잇기</h2><p>${esc(E.hymns)}</p>`:'');
- return `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${esc('설교 노트 — '+E.title)}</title><style>body{font-family:"Noto Serif KR",serif;max-width:680px;margin:32px auto;padding:0 20px;color:#222;line-height:1.75}h1{font-size:26px;margin:0 0 4px}p.c{color:#555;margin:0 0 18px}h2{font-size:17px;margin:20px 0 4px;color:#5b3a9e}p,li{font-size:16px}.f{text-align:center;color:#777;font-size:13px;margin-top:26px}</style>
- <h1>「${esc(E.title)}」</h1><p class="c">${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${esc(E.name||'')} · ${esc(E.text)}${E.with?' · '+esc(E.with):''}</p>${sec}<p class="f">주찬양 플레이어 · 설교 노트</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></html>`}
+ const sec=WN_SECS.filter(([f])=>wnArr(E[f]).length).map(([f,l])=>`<h2>${l}</h2>${wnHtml(E[f])}`).join('')
+  +((E.apply||[]).length?`<h2>적용</h2><ol>${E.apply.map(a=>`<li>${esc(a)}</li>`).join('')}</ol>`:'')+(E.confess?`<h2>고백</h2><p>${esc(E.confess)}</p>`:'')
+  +((E.illus||[]).length?`<h2>예화</h2>${E.illus.map(x=>`<h3>${esc(x.kind||'실화')} — ${esc(x.title)}</h3><p>${esc(x.body)}</p>${x.point?`<p>→ ${esc(x.point)}</p>`:''}${x.src?`<p class="s">출처: ${esc(x.src)}</p>`:''}`).join('')}`:'')
+  +(wnArr(E.season).length?`<h2>절기와 이어지는 점</h2>${wnHtml(E.season)}`:'')+(E.hymns?`<h2>찬송 잇기</h2><p>${esc(E.hymns)}</p>`:'');
+ return `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${esc('설교 노트 — '+E.title)}</title><style>body{font-family:"Noto Serif KR",serif;max-width:680px;margin:32px auto;padding:0 20px;color:#222;line-height:1.75}h1{font-size:26px;margin:0 0 4px}p.c{color:#555;margin:0 0 18px}h2{font-size:17px;margin:20px 0 4px;color:#5b3a9e}h3{font-size:16px;margin:12px 0 2px}p,li{font-size:16px}p{margin:0 0 6px}ul{padding-left:20px;margin:0}p.s{color:#666;font-size:14px}.f{text-align:center;color:#777;font-size:13px;margin-top:26px}</style>
+ <h1>「${esc(E.title)}」</h1><p class="c">${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${esc(E.name||'')} · ${esc(E.text)}${E.with?' · 함께 읽는 본문 '+esc(E.with):''}</p>${sec}<p class="f">주찬양 플레이어 · 설교 노트</p><script>onload=()=>setTimeout(()=>print(),300)<\/script></html>`}
 function worReadings(k){const e=rclEntry(k);if(!e)return [];const r=[];
  if(e.o2){r.push(['구약 ①',e.o],['시편 ①',e.p],['구약 ②',e.o2],['시편 ②',e.p2])}else{r.push(['구약',e.o],['시편',e.p])}
  r.push(['서신',e.e],['복음',e.g]);return r.filter(x=>x[1])}
@@ -919,25 +927,31 @@ function worDayCard(d,k,rd,cn,cc,ds,songs,W){const seen=new Set(),hy=[];let aha=
   ${more.length?`<div class="rclsongs"><small>이 본문과 이어지는 곡 (앱 앨범)</small>${more.slice(0,6).map(t=>`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`).join('')}</div>`:''}
   ${W?`<div class="bar"><button class="ghost" data-wk52all>52주 전체 보기</button></div>`:''}
   <p class="rclsrc">본문을 누르면 성경(개역한글)이 열립니다 · 교회력 본문(RCL)</p></div>`}
+// 예배·설교 첫 화면: 교회력 본문 목록 대신 그날 설교 노트 (2026-12-14 목사님 요청)
+function worNoteCard(d,k,E,cn,cc,ds,W){const hy=[];
+ if(W)for(const e of W.entries)for(const r of e[2]){const t=wkRefTrack(r),sx=WK.s[String(r)];
+  hy.push(t?`<button class="rsong" data-rclplay="${esc(t.album.id)}|${esc(t.n)}">${svg('play')}${esc(label(t))}</button>`:`<span class="rsong soon">${esc(sx?sx[0]:r)} · 준비 중</span>`)}
+ const head=`<div class="rclh"><span class="chip">${ds}</span><span class="chip soft">${esc((E&&E.name)||k.name||'')}</span><span class="chip wcol" style="--lc:${cc}">절기색 ${cn}</span></div>`;
+ if(!E)return `<h2 class="wh">설교 노트</h2><div class="rcl wcard wserm">${head}<p class="wsoft">${d.getMonth()+1}월 ${d.getDate()}일은 아직 설교 노트가 없습니다.</p></div>`;
+ const sec=([f,l])=>wnArr(E[f]).length?`<div class="wnote"><b>${l}</b>${wnHtml(E[f])}</div>`:'';
+ return `<h2 class="wh">설교 노트</h2><div class="rcl wcard wserm">${head}
+  <h3>「${esc(E.title)}」</h3>
+  <ul><li><small>설교 본문</small><button class="bref" data-bref="${esc(E.text)}" data-btitle="${esc(E.title)}">${esc(E.text)}</button></li>${E.with?`<li><small>함께 읽는 본문</small><button class="bref" data-bref="${esc(E.with)}" data-btitle="${esc(E.title)}">${esc(E.with)}</button></li>`:''}</ul>
+  ${WN_SECS.map(sec).join('')}
+  ${(E.apply||[]).length?`<div class="wnote"><b>적용</b><ol>${E.apply.map((a,i)=>`<li>${i+1}. ${esc(a)}</li>`).join('')}</ol></div>`:''}
+  ${E.confess?`<div class="wnote"><b>고백</b><p>${esc(E.confess)}</p></div>`:''}
+  ${(E.illus||[]).length?`<div class="wnote"><b>예화</b>${E.illus.map(x=>`<div class="wil"><i>${esc(x.kind||'실화')}</i> <strong>${esc(x.title)}</strong><p>${esc(x.body)}</p>${x.point?`<p class="wpt">→ ${esc(x.point)}</p>`:''}${x.src?`<p class="wsrc">출처: ${esc(x.src)}</p>`:''}</div>`).join('')}</div>`:''}
+  ${sec(['season','절기와 이어지는 점'])}
+  ${E.hymns||hy.length?`<div class="wnote"><b>찬송 잇기</b>${E.hymns?`<p>${esc(E.hymns)}</p>`:''}${hy.length?`<div class="rclsongs">${hy.join('')}</div>`:''}</div>`:''}
+  <div class="bar"><button class="pill" data-wnprint>${svg('book')}설교 노트 인쇄·PDF</button><button class="ghost" data-wncopy>설교 노트 복사</button></div></div>`}
 function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},rd=worReadings(k),[cn,cc]=litColor(k.key),s=worState(),E=sermOf(d);
  const ds=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`,songs=(k.date=d,k.key?rclSongs(k):[]),W=wkPick(d);
  const pick=LS.get('worText','복음');const txt=(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
  return `<section class="bible wor">${bmodeBar('wor')}
  <div class="wnav"><button class="ghost" data-wgo="-7">◀ 앞 주일</button><button class="ghost" data-wgo="0">이번 주일</button><button class="ghost" data-wgo="7">다음 주일 ▶</button></div>
  ${worWeekHtml(d)}
- ${worDayCard(d,k,rd,cn,cc,ds,songs,W)}
- ${E?` <h2 class="wh">설교 노트</h2>
- <div class="rcl wcard wserm"><div class="rclh"><span class="chip">${d.getMonth()+1}월 ${d.getDate()}일 설교 노트</span><span class="chip soft">${esc(E.name||k.name||'')}</span></div>
-  <h3>「${esc(E.title)}」</h3>
-  <ul><li><small>설교 본문</small><button class="bref" data-bref="${esc(E.text)}" data-btitle="${esc(E.title)}">${esc(E.text)}</button></li>${E.with?`<li><small>함께 보는 본문</small><button class="bref" data-bref="${esc(E.with)}" data-btitle="${esc(E.title)}">${esc(E.with)}</button></li>`:''}</ul>
-  ${[['아하',E.aha],['반전',E.twist],['인사이트',E.insight],['감동',E.moved]].filter(x=>x[1]).map(([l,v])=>`<div class="wnote"><b>${l}</b><p>${esc(v)}</p></div>`).join('')}
-  ${(E.apply||[]).length?`<div class="wnote"><b>적용</b><ol>${E.apply.map((a,i)=>`<li>${i+1}. ${esc(a)}</li>`).join('')}</ol></div>`:''}
-  ${E.confess?`<div class="wnote"><b>고백</b><p>${esc(E.confess)}</p></div>`:''}
-  ${E.hymns?`<div class="wnote"><b>찬송 잇기</b><p>${esc(E.hymns)}</p></div>`:''}
-  <div class="bar"><button class="pill" data-wnprint>${svg('book')}설교 노트 인쇄·PDF</button><button class="ghost" data-wncopy>설교 노트 복사</button></div></div>`
- :''}
+ ${worNoteCard(d,k,E,cn,cc,ds,W)}
  ${isOwner()?` <h2 class="wh">설교 준비</h2>
- ${E?'':`<div class="rcl wcard"><p class="wsoft">${d.getMonth()+1}월 ${d.getDate()}일은 아직 설교 노트가 없습니다. 아래에서 Claude에게 아하·반전·인사이트·감동·적용·고백으로 설교 개요를 맡길 수 있습니다.</p></div>`}
  <div class="rcl wcard">
   <p class="wsoft">본문을 고르고 단추를 누르면, 본문·절기·목사님 설교 원칙을 담은 질문이 채워진 채로 Claude가 열립니다. 앱 안에는 AI가 없습니다.</p>
   <div class="wpick">${rd.map(([l])=>`<button class="${(l===pick||(!rd.find(x=>x[0]===pick)&&l==='복음'))?'on':''}" data-wtext="${esc(l)}">${esc(l)}</button>`).join('')}</div>
@@ -956,7 +970,7 @@ ${s.title?'설교 제목: '+s.title+'\n':''}${s.focus?'강조하고 싶은 점: 
 위 본문으로 주일 설교 개요를 짜 주세요.
 - 먼저 본문의 문맥(앞뒤 장)과 흐름을 짧게
 - 아하·반전·인사이트·감동·적용·고백 여섯 단계로 전개: 아하(본문에서 새롭게 보이는 점), 반전(뜻밖에 뒤집히는 장면), 인사이트(함께 읽는 본문과 만나는 깊은 뜻, 성경 근거 구절과 함께), 감동(듣는 이의 삶에 닿는 자리), 적용(이번 주 실천 세 가지), 고백(짧은 기도)
-- 예화 2~3개: 실화는 출처를 밝히고, 지어낸 예화는 지어낸 것이라고 표시
+- 예화 2~3개: 실화만 쓰고 출처를 밝히기 (지어낸 예화는 쓰지 않음)
 - 여러 견해를 다 늘어놓지 말고, 구분이 필요하면 성경 근거로 분명하게
 - 절기(${k.name})와 이어지는 점
 - 표현: 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」
