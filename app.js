@@ -975,16 +975,14 @@ function worEvalHtml(d,E){const k=worKey(d);
  if(!E)return `<h2 class="wh" id="ws4">설교 구성 평가</h2><div class="rcl wcard"><p class="wsoft">설교 노트가 생기면 구성을 평가합니다. 위의 「내 설교 노트 쓰기」나 「내 AI에게 설교 개요 맡기기」로 먼저 채워 보세요.</p></div>`;
  const rows=worEvalRows(E),okn=rows.filter(r=>r.st!=='no').length,wn=rows.filter(r=>r.st==='warn').length;
  const extra=[['예화',(E.illus||[]).length>0],['절기와 이어지는 점',wnArr(E.season).length>0],['설교 제목',!!E.title]];
- const saved=LS.get('worEval_'+k,''),sc=LS.get('worScore_'+k,{})||{},pc=LS.get('worProCon_'+k,{})||{};
+ const saved=LS.get('worEval_'+k,''),sc=LS.get('worScore_'+k,{})||{};
  return `<h2 class="wh" id="ws4">설교 구성 평가</h2><div class="rcl wcard wev">
   <p class="wsoft">칸이 갖춰졌는지는 앱이 바로 봅니다. 점수는 내가 고른 AI가 매깁니다.</p>
   <p class="wevsum"><span id="wevavg" class="wbadge">${worAvgTxt(sc)}</span> <span class="wbadge ${okn===7&&!wn?'ok':''}">${okn}/7 갖춤${wn?' · 다듬을 곳 '+wn:''}</span></p>
   <table class="wevt"><tbody>${rows.map(r=>`<tr class="${r.st}"><th>${esc(r.l)}</th><td><b>${r.st==='ok'?'✓':r.st==='warn'?'△':'✗'}</b> ${esc(r.msg)}<small>${esc(r.tip)}</small><select class="wsc" data-wsc="${r.f}" aria-label="${esc(r.l)} 점수"><option value="">점수</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${+sc[r.f]===n?' selected':''}>${n}점</option>`).join('')}</select></td></tr>`).join('')}
   ${extra.map(([l,o])=>`<tr class="${o?'ok':'no'}"><th>${l}</th><td><b>${o?'✓':'✗'}</b> ${o?'있음':'비어 있음'}</td></tr>`).join('')}</tbody></table>
-  <label class="wevl">장점<textarea data-wevp="pro" rows="3" placeholder="이 설교 구성의 잘된 점">${esc(pc.pro||'')}</textarea></label>
-  <label class="wevl">단점<textarea data-wevp="con" rows="3" placeholder="약한 점·고칠 점">${esc(pc.con||'')}</textarea></label>
   <div class="bar"><button class="pill" data-wevai>${svg('search')}내 AI에게 구성 평가 맡기기</button><button class="ghost" data-wevcopy>평가 질문만 복사</button></div>
-  <details class="wdet"${saved?' open':''}><summary>AI 평가 답 붙여 두기</summary>
+  <details class="wdet"${saved?' open':''}><summary>AI 평가 답 (장점·단점 포함) 붙여 두기</summary>
    <textarea data-wevsave rows="8" placeholder="AI가 준 평가표를 여기 붙이면 이 날 기록으로 남습니다">${esc(saved)}</textarea></details></div>`}
 function worEvalPrompt(){const d=worDate(),E=sermOf(d);if(!E)return '';const k=rclKey(d)||{name:'',y:''};
  return `[설교 구성 평가] ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${k.name}
@@ -1462,7 +1460,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
  if(!shared&&!LS.get('intro1',false))setTimeout(()=>{if(!$('#sheet').classList.contains('open'))intro(0)},600);
 })();
 document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-wsc]');if(!c)return;const k='worScore_'+worKey(worDate()),o=LS.get(k,{})||{};o[c.dataset.wsc]=c.value;LS.set(k,o);const el=document.getElementById('wevavg');if(el)el.textContent=worAvgTxt(o)});
-document.addEventListener('input',e=>{const pcx=e.target.closest&&e.target.closest('[data-wevp]');if(pcx){const k='worProCon_'+worKey(worDate()),o=LS.get(k,{})||{};o[pcx.dataset.wevp]=pcx.value;LS.set(k,o);return}const ev=e.target.closest&&e.target.closest('[data-wevsave]');if(ev){LS.set('worEval_'+worKey(worDate()),ev.value);return}const q=e.target.closest&&e.target.closest('[data-wsearch]');if(q){const l=document.getElementById('wslist');if(l)l.innerHTML=worArcList(q.value);return}const t=e.target.closest&&e.target.closest('[data-wn]');if(!t)return;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};n[t.dataset.wn]=t.value;LS.set(k,n)});
+document.addEventListener('input',e=>{const ev=e.target.closest&&e.target.closest('[data-wevsave]');if(ev){LS.set('worEval_'+worKey(worDate()),ev.value);return}const q=e.target.closest&&e.target.closest('[data-wsearch]');if(q){const l=document.getElementById('wslist');if(l)l.innerHTML=worArcList(q.value);return}const t=e.target.closest&&e.target.closest('[data-wn]');if(!t)return;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};n[t.dataset.wn]=t.value;LS.set(k,n)});
 $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','bible')!=='wor')return;let b;
  if(b=e.target.closest('[data-wgo]')){const n=+b.dataset.wgo;let d=n?worDate():worSunday(new Date());if(n){if(d.getDay())d=n>0?worSunday(d):new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay(),12);else d.setDate(d.getDate()+n)}LS.set('worDate',d.toISOString());render();return}
  if(b=e.target.closest('[data-wtext]')){LS.set('worText',b.dataset.wtext);render();return}
@@ -1480,7 +1478,7 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wclaude]')){const q=worPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
  if(e.target.closest('[data-wcopy]')){worCopy(worPrompt());return}
  if(e.target.closest('[data-wnprint]')){const E=sermOf(worDate());if(!E)return;const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worNotePrintHtml(E));w.document.close();return}
- if(e.target.closest('[data-wevai]')){const q=worEvalPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(!q)return;if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('평가표를 받으면 「AI 평가 답 붙여 두기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
+ if(e.target.closest('[data-wevai]')){const q=worEvalPrompt(),a=WAI.find(x=>x.id===worAI())||WAI[0];if(!q)return;if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('평가표를 받으면 「AI 평가 답 (장점·단점 포함) 붙여 두기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
  if(e.target.closest('[data-wevcopy]')){const q=worEvalPrompt();if(q){worCopy(q);toast('평가 질문을 복사했습니다')}return}
  if(e.target.closest('[data-wncopy]')){const E=sermOf(worDate());if(E)worCopy(worNoteText(E));return}
 });
