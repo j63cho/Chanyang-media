@@ -851,8 +851,8 @@ function litColor(key){if(!key)return ['초록','#2e7d32'];if(/^adv|^lent|^ash|^
  if(/^(xmas|xmaseve|chr|epiph|epi1|transf|easter|east|ascen|trinity|p29|allsaints)/.test(key))return ['흰색','#c9a227'];return ['초록','#2e7d32']}
 const WOR_ORDER=['예배의 부름','찬송','신앙고백 (사도신경)','기도','성경 봉독','찬양','설교','기도','찬송','봉헌','교회 소식','찬송','축도'];
 const worKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-// 목사님 기기에서만: 그날 설교 노트(sermons.json)
-const sermOf=d=>isOwner()&&SERM&&SERM.days?SERM.days[worKey(d)]||null:null;
+// 그날 설교 노트(sermons.json) — 누구에게나 보임(2026-12-15 목사님 결정)
+const sermOf=d=>SERM&&SERM.days?SERM.days[worKey(d)]||null:null;
 const sermItems=E=>E.order.map(([t,v])=>({t,v:v||''}));
 function worState(){const d=worDate(),k=worKey(d),E=sermOf(d),s=LS.get('worOrder',null);
  // 설교 노트가 있는 날: 그날 순서지를 불러옴(이 기기에서 고친 것이 있으면 그것)
@@ -926,8 +926,8 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
  <div class="wnav"><button class="ghost" data-wgo="-7">◀ 앞 주일</button><button class="ghost" data-wgo="0">이번 주일</button><button class="ghost" data-wgo="7">다음 주일 ▶</button></div>
  ${worWeekHtml(d)}
  ${worDayCard(d,k,rd,cn,cc,ds,songs,W)}
- ${isOwner()?` <h2 class="wh">설교 준비</h2>
- ${E?`<div class="rcl wcard wserm"><div class="rclh"><span class="chip">${d.getMonth()+1}월 ${d.getDate()}일 설교 노트</span><span class="chip soft">${esc(E.name||k.name||'')}</span></div>
+ ${E?` <h2 class="wh">설교 노트</h2>
+ <div class="rcl wcard wserm"><div class="rclh"><span class="chip">${d.getMonth()+1}월 ${d.getDate()}일 설교 노트</span><span class="chip soft">${esc(E.name||k.name||'')}</span></div>
   <h3>「${esc(E.title)}」</h3>
   <ul><li><small>설교 본문</small><button class="bref" data-bref="${esc(E.text)}" data-btitle="${esc(E.title)}">${esc(E.text)}</button></li>${E.with?`<li><small>함께 보는 본문</small><button class="bref" data-bref="${esc(E.with)}" data-btitle="${esc(E.title)}">${esc(E.with)}</button></li>`:''}</ul>
   ${[['아하',E.aha],['반전',E.twist],['인사이트',E.insight],['감동',E.moved]].filter(x=>x[1]).map(([l,v])=>`<div class="wnote"><b>${l}</b><p>${esc(v)}</p></div>`).join('')}
@@ -935,7 +935,9 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   ${E.confess?`<div class="wnote"><b>고백</b><p>${esc(E.confess)}</p></div>`:''}
   ${E.hymns?`<div class="wnote"><b>찬송 잇기</b><p>${esc(E.hymns)}</p></div>`:''}
   <div class="bar"><button class="pill" data-wnprint>${svg('book')}설교 노트 인쇄·PDF</button><button class="ghost" data-wncopy>설교 노트 복사</button></div></div>`
- :`<div class="rcl wcard"><p class="wsoft">${d.getMonth()+1}월 ${d.getDate()}일은 아직 설교 노트가 없습니다. 아래에서 Claude에게 아하·반전·인사이트·감동·적용·고백으로 설교 개요를 맡길 수 있습니다.</p></div>`}
+ :''}
+ ${isOwner()?` <h2 class="wh">설교 준비</h2>
+ ${E?'':`<div class="rcl wcard"><p class="wsoft">${d.getMonth()+1}월 ${d.getDate()}일은 아직 설교 노트가 없습니다. 아래에서 Claude에게 아하·반전·인사이트·감동·적용·고백으로 설교 개요를 맡길 수 있습니다.</p></div>`}
  <div class="rcl wcard">
   <p class="wsoft">본문을 고르고 단추를 누르면, 본문·절기·목사님 설교 원칙을 담은 질문이 채워진 채로 Claude가 열립니다. 앱 안에는 AI가 없습니다.</p>
   <div class="wpick">${rd.map(([l])=>`<button class="${(l===pick||(!rd.find(x=>x[0]===pick)&&l==='복음'))?'on':''}" data-wtext="${esc(l)}">${esc(l)}</button>`).join('')}</div>
