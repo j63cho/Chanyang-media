@@ -1039,7 +1039,7 @@ const WAPI={
 const wapiKey=id=>String(LS.get('wapiK_'+id,'')||'');
 const wapiModel=id=>String(LS.get('wapiM_'+id,'')||(WAPI[id]||{}).model||'');
 const worConnected=id=>!!(WAPI[id]&&wapiKey(id));
-async function worRunAI(id,q){const key=wapiKey(id),model=wapiModel(id),ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),150000);let r;
+async function worRunAI(id,q){if(/claudeusercontent\.com$|claude\.ai$/.test(location.hostname))throw new Error('Claude 옆 화면에서는 바깥 AI 연결이 막혀 있습니다. 폰 앱이나 j63cho.github.io/Chanyang-media 에서 해 주세요');const key=wapiKey(id),model=wapiModel(id),ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),150000);let r;
  try{
   if(id==='claude')r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:6000,messages:[{role:'user',content:q}]})});
   else if(id==='chatgpt')r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model,messages:[{role:'user',content:q}]})});
