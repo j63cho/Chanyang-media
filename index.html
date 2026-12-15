@@ -373,8 +373,11 @@ body.dropping::after{content:"여기에 놓으면 「내 곡」에 들어갑니�
 .worder li .icon{flex:0 0 36px;min-height:36px;color:var(--soft)}
 .wor .wlab{display:block;font-size:13px;color:var(--soft);margin:12px 0 4px}.wor .wmatch{display:inline-block;margin-left:6px;font-size:12px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
 .wor label input{display:block;width:100%;margin:4px 0 8px;padding:10px;font:inherit;border:1px solid var(--line,#ccc);border-radius:10px;background:transparent;color:inherit}.wor .wsub{font-size:17px;margin:14px 0 6px}.wor .wdet{margin:8px 0}.wor .wdet summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--soft)}.wor .wdet textarea{width:100%;font:inherit}
+.wor.wf1{zoom:1.12}.wor.wf2{zoom:1.25}.wor.wf3{zoom:1.4}.wor .wtool{display:flex;gap:6px;margin:0 0 8px}.wor .wtool button{min-height:48px;font-size:16px}.wor .wtool button:last-child{flex:1}
+.wor[data-wstep="1"] [data-ws],.wor[data-wstep="2"] [data-ws]:not([data-ws="2"]),.wor[data-wstep="3"] [data-ws]:not([data-ws="3"]),.wor[data-wstep="5"] [data-ws]:not([data-ws="5"]){display:none}
+.wor .wsteps button.cur{background:var(--gold,#6a3fa0);color:#fff;border-color:transparent}
 .wor .wsteps{display:flex;gap:6px;margin:8px 0 12px;flex-wrap:wrap}.wor .wsteps button{flex:1 1 0;min-width:72px;min-height:44px;font-size:14px;border-radius:12px;border:1px solid var(--line,#ccc);background:transparent;color:var(--soft)}.wor .wsteps button.ok{border-color:#2e7d32;color:#2e7d32;font-weight:700}
-.wor .wbadge{border-color:#c9a227}.wor .wbadge.ok{border-color:#2e7d32;color:#2e7d32}.wor .wsum h3{font-size:22px;margin:8px 0}
+.wor .wbadge{border-color:#c9a227}.wor .wbadge.ok{background:#2e7d32;border-color:#2e7d32;color:#fff}.wor .wbadge{background:transparent;color:inherit}.wor .wsum h3{font-size:22px;margin:8px 0}
 .wor .wdays{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.wor .wdays button{min-height:40px;font-size:14px}
 .wor .wnote{margin:12px 2px}.wor .wnote b{display:block;font-size:14px;color:var(--soft);margin-bottom:3px}.wor .wnote p{margin:0;font-size:16px;line-height:1.7;color:var(--ink)}.wor .wnote ol{list-style:none;margin:0;padding-left:0;font-size:16px;line-height:1.7;color:var(--ink)}
 .wul{margin:0;padding-left:20px;font-size:16px;line-height:1.7;color:var(--ink)}.wul li{margin:0 0 6px}
@@ -444,7 +447,7 @@ body.dropping::after{content:"여기에 놓으면 「내 곡」에 들어갑니�
 <div class="toast" id="toast"></div>
 <audio id="au" preload="metadata"></audio>
 <script src="build.js?v=20261201d"></script>
-<script src="app.js?v=20261215e"></script>
+<script src="app.js?v=20261215f"></script>
 <script src="i18n.js?v=20261215a"></script>
 </body>
 </html>
