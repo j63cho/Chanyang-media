@@ -1058,9 +1058,9 @@ function worConnSheet(id){const a=WAPI[id];if(!a)return;const has=!!wapiKey(id);
  <label class="wevl">모델 이름 (보통 그대로 두세요)<input id="wmodel" value="${esc(wapiModel(id))}"></label>
  <p class="wsoft">${a.paid?'API는 구독과 별도로, 쓴 만큼 요금이 나옵니다. ':'무료 한도가 있고 넘으면 안내가 나옵니다. '}키는 이 기기에만 저장되고 앱 서버로 보내지 않습니다. 질문 내용은 ${a.n} 쪽으로 바로 갑니다. 키를 남에게 보이지 마세요.</p>
  <div class="bar"><button class="pill" data-wconnsave="${id}">저장</button>${has?`<button class="ghost" data-wconnoff="${id}">연결 끊기</button>`:''}<button class="ghost" data-close>닫기</button></div>`)}
-function worApplyAI(t){const o=wnSplit(t);if(!Object.keys(o).length)return false;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};const tc=o.titlec;delete o.titlec;Object.assign(n,o);
+function worApplyAI(t){const o=wnSplit(t);if(!Object.keys(o).length)return false;const k='worNote_'+worKey(worDate()),old=LS.get(k,null)||{},n=old.text?{text:old.text}:{};const tc=o.titlec;delete o.titlec;Object.assign(n,o);
  if(tc&&!n.title){const x=(tc.split('\n').map(y=>y.trim()).find(Boolean)||'').replace(/^[\d.)\s·-]+/,'').replace(/^[「『"“]|[」』"”]$/g,'').trim();if(x)n.title=x}
- LS.set(k,n);return true}
+ LS.set(k,n);try{wvSave(k.slice(8),1)}catch(x){}return true}
 const worAIStatus=()=>{const id=worAI(),a=WAPI[id],nm=(WAI.find(x=>x.id===id)||{}).n||id;
  if(!a)return `<p class="wsoft">${nm}는 앱에서 바로 실행되지 않아, 열어서 붙여 넣는 방식으로 씁니다. Claude·ChatGPT·Gemini를 연결하면 버튼 한 번으로 실행됩니다. <button class="lnk" data-wconn="gemini">AI가 없으신가요? 연결 안내</button></p>`;
  return worConnected(id)?`<p class="wsoft">${a.n} 연결됨 ✓ <button class="lnk" data-wconn="${id}">설정</button> · <button class="lnk" data-waiopen>다른 AI로 바꾸기</button></p>`:`<p class="wsoft">${a.n}는 아직 연결되지 않았습니다. <button class="lnk" data-wconn="${id}">${a.n} 연결하기</button> <button class="lnk" data-wconn="gemini">AI가 없으신가요?</button></p>`};
@@ -1083,10 +1083,18 @@ function worTop(d,k,E,rd,cn,cc,ds,W){const st=worState(),own=isOwner();
   ${(()=>{const pk=worPas(txt),cur=worKey(d),o=pk?worArchive().find(x=>x.k!==cur&&worPas(x.text)===pk):null;return o?`<li><small>같은 본문 지난 설교</small><button class="bref" data-wk52go="${o.k}">${o.k.slice(5).replace('-','/')} ${o.title?'「'+esc(o.title)+'」':''}</button></li>`:''})()}
   ${hy.length?`<li><small>찬송</small><div class="rclsongs">${hy.slice(0,3).join('')}</div></li>`:''}</ul></div>
  <div class="wsteps">${steps.map(([id,l,ok,m])=>`<button class="${ok?'ok':''}${LS.get('worFocusOn',0)&&id!=='wp'&&id.slice(2)===String(LS.get('worStep','1'))?' cur':''}" ${m==='print'?'data-wprint':'data-wsgo="'+id+'"'}>${ok?'✓ ':''}${l.replace(/^[①②③④⑤] /,'')}</button>`).join('')}</div>`}
+// 개요 여러 개 저장·불러오기·삭제 (방법론·구조마다 다른 개요)
+const wvList=k=>LS.get('worVers_'+k,[])||[];
+function wvSave(k,auto){const n=LS.get('worNote_'+k,null);if(!n||!(n.title||WNF.some(f=>n[f[0]])))return false;const L=wvList(k),js=JSON.stringify(n);
+ if(L.some(v=>JSON.stringify(v.n)===js))return 'same';L.unshift({id:Date.now().toString(36),at:Date.now(),form:worForm(k),str:worStr(k),n:JSON.parse(js),auto:auto?1:0});LS.set('worVers_'+k,L.slice(0,30));return true}
+function worVerHtml(d){const k=worKey(d),L=wvList(k),cur=JSON.stringify(LS.get('worNote_'+k,null));if(!L.length)return '';
+ const fm=v=>{const t=new Date(v.at);return `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`};
+ return `<details class="wdet wver" open><summary>저장한 개요 ${L.length}개</summary>${L.map(v=>{const f=WFORM.find(x=>x[0]===v.form),t=WSTR.find(x=>x[0]===v.str),on=JSON.stringify(v.n)===cur;
+  return `<div class="wvrow${on?' on':''}"><div class="wvt"><b>${esc(v.n.title||'제목 없음')}</b>${on?' <small>· 지금 보는 개요</small>':''}<br><small>${esc([f&&f[1],t&&t[1]].filter(Boolean).join(' · ')||'방법론·구조 없음')} · ${fm(v)}</small></div><div class="wvb">${on?'':`<button class="ghost" data-wvload="${v.id}">불러오기</button>`}<button class="ghost" data-wvdel="${v.id}">삭제</button></div></div>`}).join('')}</details>`}
 function worWriteForm(d,E){const hasS=!!(SERM&&SERM.days&&SERM.days[worKey(d)]),n=wnMine(d),mine=!!(n.title||WNF.some(f=>n[f[0]]));
- if(E&&!E._mine)return `<div class="rcl wcard"><p class="wsoft">이 날은 원래 써 둔 설교 노트가 있습니다. 그대로 두고 새 노트를 만들 수 있습니다.</p><div class="bar"><button class="pill" data-wnnew>새로 만들기</button>${mine?`<button class="ghost" data-wnnew>내 새 노트 보기</button><button class="ghost" data-wndel>내 새 노트 지우기</button>`:''}</div></div>`;
+ if(E&&!E._mine)return `<div class="rcl wcard">${worVerHtml(d)}<p class="wsoft">이 날은 원래 써 둔 설교 노트가 있습니다. 그대로 두고 새 노트를 만들 수 있습니다.</p><div class="bar"><button class="pill" data-wnnew>새로 만들기</button>${mine?`<button class="ghost" data-wnnew>내 새 노트 보기</button><button class="ghost" data-wndel>내 새 노트 지우기</button>`:''}</div></div>`;
  const v=x=>esc(n[x]||'');
- const top=(hasS||mine)?`<div class="bar">${hasS?`<button class="ghost" data-wnorig>원래 노트 보기</button>`:''}${mine?`<button class="ghost" data-wndel>지우기</button>`:''}</div>`:'';
+ const top=((hasS||mine)?`<div class="bar">${mine?`<button class="pill" data-wvsave>이 개요 저장</button>`:''}${hasS?`<button class="ghost" data-wnorig>원래 노트 보기</button>`:''}${mine?`<button class="ghost" data-wndel>화면 비우기</button>`:''}</div>`:'')+worVerHtml(d);
  return `<div class="rcl wcard">${top}<p class="wsoft">내 AI가 준 개요와 자료는 설교의 재료입니다. 붙여 넣으면 아래 노트에 정리됩니다. 설교는 직접 완성하시고, 「설교 평가」에서 점검합니다.</p>
  <details class="wdet" open><summary>AI 답 붙여 넣기 → 노트에 넣기</summary><textarea data-wnpaste rows="5" placeholder="AI가 준 답을 여기에 붙여 넣으면 설교 개요·아하·반전 같은 제목을 보고 노트 칸에 넣습니다."></textarea>
  <div class="bar"><button class="pill" data-wnsplit>노트에 넣기</button></div></details>
@@ -1570,9 +1578,12 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wai]')){const id=e.target.closest('[data-wai]').dataset.wai;LS.set('worAI',id);LS.set('worAIOpen',0);try{render()}catch(x){}if(WAPI[id]&&!worConnected(id))worConnSheet(id);return}
  if(e.target.closest('[data-waiopen]')){LS.set('worAIOpen',LS.get('worAIOpen',0)?0:1);try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wjump]')){const el=document.getElementById(b.dataset.wjump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(e.target.closest('[data-wvsave]')){const r=wvSave(worKey(worDate()));toast(r==='same'?'이미 저장된 개요입니다':r?'개요를 저장했습니다':'저장할 개요가 없습니다');try{render()}catch(x){}return}
+ if(b=e.target.closest('[data-wvload]')){const k=worKey(worDate()),v=wvList(k).find(x=>x.id===b.dataset.wvload);if(!v)return;const c=LS.get('worNote_'+k,null);if(c&&!wvList(k).some(x=>JSON.stringify(x.n)===JSON.stringify(c))&&!confirm('지금 개요는 저장되지 않았습니다. 그래도 바꿀까요?'))return;LS.set('worNote_'+k,v.n);if(v.form!==undefined)LS.set('worForm_'+k,v.form);if(v.str!==undefined)LS.set('worStr_'+k,v.str);LS.set('worNew_'+k,1);toast('불러왔습니다');try{render()}catch(x){}return}
+ if(b=e.target.closest('[data-wvdel]')){if(!confirm('이 저장한 개요를 삭제할까요? 되돌릴 수 없습니다.'))return;const k=worKey(worDate());LS.set('worVers_'+k,wvList(k).filter(x=>x.id!==b.dataset.wvdel));toast('삭제했습니다');try{render()}catch(x){}return}
  if(e.target.closest('[data-wnnew]')){LS.set('worNew_'+worKey(worDate()),1);try{render()}catch(x){}const h=document.getElementById('wsnote');if(h)h.scrollIntoView({block:'start'});return}
  if(e.target.closest('[data-wnorig]')){LS.set('worNew_'+worKey(worDate()),0);try{render()}catch(x){}return}
- if(e.target.closest('[data-wndel]')){if(!confirm('내 노트(제목·개요·자료)를 지울까요? 되돌릴 수 없습니다. (설교 원고와 평가는 남습니다)'))return;const k=worKey(worDate());LS.set('worNote_'+k,null);try{localStorage.removeItem('worNote_'+k)}catch(x){}LS.set('worNew_'+k,0);toast('지웠습니다');try{render()}catch(x){}return}
+ if(e.target.closest('[data-wndel]')){if(!confirm('지금 보는 개요를 화면에서 비울까요? (저장한 개요 목록과 설교 원고·평가는 남습니다)'))return;const k=worKey(worDate());LS.set('worNote_'+k,null);try{localStorage.removeItem('worNote_'+k)}catch(x){}LS.set('worNew_'+k,0);toast('지웠습니다');try{render()}catch(x){}return}
  if(e.target.closest('[data-wconn]')){worConnSheet(e.target.closest('[data-wconn]').dataset.wconn);return}
  if(b=e.target.closest('[data-wclaude]')){const id=worAI(),a=WAI.find(x=>x.id===id)||WAI[0];
   if(!WAPI[id]){const q=worPrompt();if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
