@@ -975,19 +975,21 @@ function worEvalHtml(d,E){const k=worKey(d);
  if(!E)return `<h2 class="wh" id="ws4">설교 구성 평가</h2><div class="rcl wcard"><p class="wsoft">설교 노트가 생기면 구성을 평가합니다. 위의 「내 설교 노트 쓰기」나 「내 AI에게 설교 개요 맡기기」로 먼저 채워 보세요.</p></div>`;
  const rows=worEvalRows(E),okn=rows.filter(r=>r.st!=='no').length,wn=rows.filter(r=>r.st==='warn').length;
  const extra=[['예화',(E.illus||[]).length>0],['절기와 이어지는 점',wnArr(E.season).length>0],['설교 제목',!!E.title]];
- const saved=LS.get('worEval_'+k,''),sc=LS.get('worScore_'+k,{})||{};
+ const saved=LS.get('worEval_'+k,''),sc=LS.get('worScore_'+k,{})||{},pc=LS.get('worProCon_'+k,{})||{};
  return `<h2 class="wh" id="ws4">설교 구성 평가</h2><div class="rcl wcard wev">
   <p class="wsoft">칸이 갖춰졌는지는 앱이 바로 봅니다. 점수는 내가 고른 AI가 매깁니다.</p>
   <p class="wevsum"><span id="wevavg" class="wbadge">${worAvgTxt(sc)}</span> <span class="wbadge ${okn===7&&!wn?'ok':''}">${okn}/7 갖춤${wn?' · 다듬을 곳 '+wn:''}</span></p>
   <table class="wevt"><tbody>${rows.map(r=>`<tr class="${r.st}"><th>${esc(r.l)}</th><td><b>${r.st==='ok'?'✓':r.st==='warn'?'△':'✗'}</b> ${esc(r.msg)}<small>${esc(r.tip)}</small><select class="wsc" data-wsc="${r.f}" aria-label="${esc(r.l)} 점수"><option value="">점수</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${+sc[r.f]===n?' selected':''}>${n}점</option>`).join('')}</select></td></tr>`).join('')}
   ${extra.map(([l,o])=>`<tr class="${o?'ok':'no'}"><th>${l}</th><td><b>${o?'✓':'✗'}</b> ${o?'있음':'비어 있음'}</td></tr>`).join('')}</tbody></table>
+  <label class="wevl">장점<textarea data-wevp="pro" rows="3" placeholder="이 설교 구성의 잘된 점">${esc(pc.pro||'')}</textarea></label>
+  <label class="wevl">단점<textarea data-wevp="con" rows="3" placeholder="약한 점·고칠 점">${esc(pc.con||'')}</textarea></label>
   <div class="bar"><button class="pill" data-wevai>${svg('search')}내 AI에게 구성 평가 맡기기</button><button class="ghost" data-wevcopy>평가 질문만 복사</button></div>
   <details class="wdet"${saved?' open':''}><summary>AI 평가 답 붙여 두기</summary>
    <textarea data-wevsave rows="8" placeholder="AI가 준 평가표를 여기 붙이면 이 날 기록으로 남습니다">${esc(saved)}</textarea></details></div>`}
 function worEvalPrompt(){const d=worDate(),E=sermOf(d);if(!E)return '';const k=rclKey(d)||{name:'',y:''};
  return `[설교 구성 평가] ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${k.name}
 아래는 은퇴한 장로교 목사의 설교 노트입니다. 구성을 7가지 기준(문맥과 흐름·아하·반전·인사이트·감동·적용·고백)으로 평가해 주세요.
-표로: 기준 | 평점(10점) | 근거(잘된 점·약한 점) | 개선 방안. 마지막에 전체 점수와 가장 먼저 고칠 한 가지.
+표로: 기준 | 평점(10점) | 장점 | 단점 | 개선 방안. 마지막에 전체 평점, 이 설교 구성 전체의 장점 두세 가지와 단점 두세 가지, 가장 먼저 고칠 한 가지.
 조건: 9점 이상을 목표로 솔직하게 점수를 매기고, 칭찬만 하지 말고 약한 곳을 구체적으로 짚어 주세요. 고칠 때는 목사의 문장 느낌과 뜻을 바꾸지 말고, 「원래 → 제안」으로 보여 주세요. 성경 근거가 약한 곳이 있으면 짚어 주세요. 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」로 씁니다. 한국어로.
 
 ${worNoteText(E)}`}
@@ -1460,7 +1462,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-shplay]
  if(!shared&&!LS.get('intro1',false))setTimeout(()=>{if(!$('#sheet').classList.contains('open'))intro(0)},600);
 })();
 document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-wsc]');if(!c)return;const k='worScore_'+worKey(worDate()),o=LS.get(k,{})||{};o[c.dataset.wsc]=c.value;LS.set(k,o);const el=document.getElementById('wevavg');if(el)el.textContent=worAvgTxt(o)});
-document.addEventListener('input',e=>{const ev=e.target.closest&&e.target.closest('[data-wevsave]');if(ev){LS.set('worEval_'+worKey(worDate()),ev.value);return}const q=e.target.closest&&e.target.closest('[data-wsearch]');if(q){const l=document.getElementById('wslist');if(l)l.innerHTML=worArcList(q.value);return}const t=e.target.closest&&e.target.closest('[data-wn]');if(!t)return;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};n[t.dataset.wn]=t.value;LS.set(k,n)});
+document.addEventListener('input',e=>{const pcx=e.target.closest&&e.target.closest('[data-wevp]');if(pcx){const k='worProCon_'+worKey(worDate()),o=LS.get(k,{})||{};o[pcx.dataset.wevp]=pcx.value;LS.set(k,o);return}const ev=e.target.closest&&e.target.closest('[data-wevsave]');if(ev){LS.set('worEval_'+worKey(worDate()),ev.value);return}const q=e.target.closest&&e.target.closest('[data-wsearch]');if(q){const l=document.getElementById('wslist');if(l)l.innerHTML=worArcList(q.value);return}const t=e.target.closest&&e.target.closest('[data-wn]');if(!t)return;const k='worNote_'+worKey(worDate()),n=LS.get(k,null)||{};n[t.dataset.wn]=t.value;LS.set(k,n)});
 $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','bible')!=='wor')return;let b;
  if(b=e.target.closest('[data-wgo]')){const n=+b.dataset.wgo;let d=n?worDate():worSunday(new Date());if(n){if(d.getDay())d=n>0?worSunday(d):new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay(),12);else d.setDate(d.getDate()+n)}LS.set('worDate',d.toISOString());render();return}
  if(b=e.target.closest('[data-wtext]')){LS.set('worText',b.dataset.wtext);render();return}
