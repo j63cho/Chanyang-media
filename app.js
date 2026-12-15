@@ -219,6 +219,11 @@ function descHtml(t){
 // ---------- 앨범 잠금: 앞 몇 곡만 듣기 (라디오는 잠그지 않음) ----------
 function albOpen(id){return !!LS.get('albkey_'+id,'')||!!LS.get('owner',0)}
 function tLock(t){const a=t&&t.album;const L=a&&a.lock;if(!L||albOpen(a.id))return false;const k=(a.tracks||[]).findIndex(x=>x.id===t.id);return k>=L.free}
+// 옆 화면(아티팩트)에서는 prompt·confirm 창이 막혀 있어 앱 안 창으로 묻기
+function askYes(msg,yes='예',no='아니요'){return new Promise(res=>{sheet(`<p style="line-height:1.6;margin:.4rem 0 1rem">${esc(msg)}</p><div class="bar"><button class="pill" data-askyes>${esc(yes)}</button><button class="ghost" data-askno>${esc(no)}</button></div>`);
+ const done=v=>{document.removeEventListener('click',h,true);$('#sheet').classList.remove('open');res(v)};
+ const h=e=>{if(e.target.closest('[data-askyes]')){e.stopPropagation();done(true)}else if(e.target.closest('[data-askno],[data-sheetclose],[data-close]')){e.stopPropagation();done(false)}};document.addEventListener('click',h,true)})}
+function askCode(){sheet(`<h3>목사님 코드</h3><label class="wevl">코드를 넣어 주세요<input id="wownin" type="password" autocomplete="off"></label><div class="bar"><button class="pill" data-wownok>확인</button><button class="ghost" data-sheetclose>닫기</button></div>`);setTimeout(()=>{const i=$('#wownin');if(i)i.focus()},50)}
 async function ownKey(c){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(c).trim())))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===OWNER_H){LS.set('owner',1);return true}return false}
 async function albHash(code){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jcy-album:'+String(code).toUpperCase().replace(/[^A-Z0-9]/g,'')));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function albLockSheet(id){const a=album(id);if(!a||!a.lock)return;
@@ -911,7 +916,8 @@ function wkAllSheet(){const P=wkPick(worDate());if(!P)return;
   return sun?`<button class="wk52row${e[0]===P.date?' on':''}" data-wk52go="${e[0]}">${inner}</button>`:`<div class="wk52row${e[0]===P.date?' on':''}">${inner}</div>`}).join('');
  sheet(`<h3>52주 교회력 찬송가 · ${P.y}해 ${esc(P.T.term)}</h3><p class="bsrc">날짜를 누르면 그 주일로 갑니다. 라디오는 오늘 이전의 가장 가까운 주일(또는 그 주간)의 곡을 틉니다.</p><div class="wk52list">${rows}</div><div style="margin-top:10px"><button class="ghost" data-sheetclose>닫기</button></div>`)}
 document.addEventListener('click',async e=>{let b;if(e.target.closest('[data-sheetclose]')){$('#sheet').classList.remove('open');return}
- if(e.target.closest('[data-wowner]')){const t=(prompt('목사님 코드를 넣어 주세요')||'').trim();if(!t)return;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===OWNER_H){LS.set('owner',1);toast('이 기기를 목사님 기기로 기억했습니다');render()}else toast('코드가 맞지 않습니다');return}
+ if(e.target.closest('[data-wowner]')){askCode();return}
+ if(e.target.closest('[data-wownok]')){const t=(($('#wownin')||{}).value||'').trim();if(!t)return;$('#sheet').classList.remove('open');const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===OWNER_H){LS.set('owner',1);toast('이 기기를 목사님 기기로 기억했습니다');render()}else toast('코드가 맞지 않습니다');return}
  if(b=e.target.closest('[data-wk52all]')){wkAllSheet();return}
  if(b=e.target.closest('[data-wk52go]')){const d=new Date(b.dataset.wk52go+'T12:00:00');LS.set('worDate',d.toISOString());$('#sheet').classList.remove('open');render();return}});
 // 고른 주일과 그 주간의 주중 절기(성탄 전야·재의 수요일 등) — 위 「이번 주일」 줄에서 바로 고름
@@ -1569,7 +1575,7 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(b=e.target.closest('[data-wtext]')){LS.set('worText',b.dataset.wtext);render();return}
  if(e.target.closest('[data-wadd]')){const s=worState();s.items.push({t:'',v:''});worSave(s);render();return}
  if(b=e.target.closest('[data-wdel]')){const s=worState();s.items.splice(+b.dataset.wdel,1);worSave(s);render();return}
- if(e.target.closest('[data-wreset]')){if(!confirm('예배 순서를 처음 모양으로 되돌릴까요? (교회 이름·설교 제목은 그대로)'))return;const s=worState(),E=sermOf(worDate());s.items=E&&E.order?sermItems(E):WOR_ORDER.map(t=>({t,v:''}));worSave(s);render();return}
+ if(e.target.closest('[data-wreset]')){if(!(await askYes('예배 순서를 처음 모양으로 되돌릴까요? (교회 이름·설교 제목은 그대로)')))return;const s=worState(),E=sermOf(worDate());s.items=E&&E.order?sermItems(E):WOR_ORDER.map(t=>({t,v:''}));worSave(s);render();return}
  if(e.target.closest('[data-wprint]')){const w=window.open('','_blank');if(!w){toast('새 창이 막혔습니다. 팝업 허용 후 다시 눌러 주세요');return}w.document.open();w.document.write(worPrintHtml());w.document.close();return}
  if(e.target.closest('[data-wshare]')){const t=worShareText();if(navigator.share){try{await navigator.share({text:t});return}catch(err){if(err&&err.name==='AbortError')return}}worCopy(t);return}
  if(e.target.closest('[data-wnsplit]')){const ta=document.querySelector('[data-wnpaste]');if(!worApplyAI(ta?ta.value:'')){toast('설교 개요·아하·반전 같은 제목을 찾지 못했습니다');return}toast('설교 노트에 넣었습니다');try{render()}catch(x){}return}
@@ -1581,16 +1587,16 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-waiopen]')){LS.set('worAIOpen',LS.get('worAIOpen',0)?0:1);try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wjump]')){const el=(b.dataset.wjump==='wsnote'&&document.querySelector('[data-ws="1"] .wserm'))||document.getElementById(b.dataset.wjump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('[data-wvsave]')){const r=wvSave(worKey(worDate()));toast(r==='same'?'이미 저장된 개요입니다':r?'개요를 저장했습니다':'저장할 개요가 없습니다');try{render()}catch(x){}return}
- if(b=e.target.closest('[data-wvload]')){const k=worKey(worDate()),v=wvList(k).find(x=>x.id===b.dataset.wvload);if(!v)return;const c=LS.get('worNote_'+k,null);if(c&&!wvList(k).some(x=>JSON.stringify(x.n)===JSON.stringify(c))&&!confirm('지금 개요는 저장되지 않았습니다. 그래도 바꿀까요?'))return;LS.set('worNote_'+k,v.n);if(v.form!==undefined)LS.set('worForm_'+k,v.form);if(v.str!==undefined)LS.set('worStr_'+k,v.str);LS.set('worNew_'+k,1);toast('불러왔습니다');try{render()}catch(x){}return}
- if(b=e.target.closest('[data-wvdel]')){if(!confirm('이 저장한 개요를 삭제할까요? 되돌릴 수 없습니다.'))return;const k=worKey(worDate());LS.set('worVers_'+k,wvList(k).filter(x=>x.id!==b.dataset.wvdel));toast('삭제했습니다');try{render()}catch(x){}return}
+ if(b=e.target.closest('[data-wvload]')){const k=worKey(worDate()),v=wvList(k).find(x=>x.id===b.dataset.wvload);if(!v)return;const c=LS.get('worNote_'+k,null);if(c&&!wvList(k).some(x=>JSON.stringify(x.n)===JSON.stringify(c))&&!(await askYes('지금 개요는 저장되지 않았습니다. 그래도 바꿀까요?')))return;LS.set('worNote_'+k,v.n);if(v.form!==undefined)LS.set('worForm_'+k,v.form);if(v.str!==undefined)LS.set('worStr_'+k,v.str);LS.set('worNew_'+k,1);toast('불러왔습니다');try{render()}catch(x){}return}
+ if(b=e.target.closest('[data-wvdel]')){if(!(await askYes('이 저장한 개요를 삭제할까요? 되돌릴 수 없습니다.')))return;const k=worKey(worDate());LS.set('worVers_'+k,wvList(k).filter(x=>x.id!==b.dataset.wvdel));toast('삭제했습니다');try{render()}catch(x){}return}
  if(e.target.closest('[data-wnnew]')){LS.set('worNew_'+worKey(worDate()),1);try{render()}catch(x){}const h=document.getElementById('wsnote');if(h)h.scrollIntoView({block:'start'});return}
  if(e.target.closest('[data-wnorig]')){LS.set('worNew_'+worKey(worDate()),0);try{render()}catch(x){}return}
- if(e.target.closest('[data-wndel]')){if(!confirm('지금 보는 개요를 화면에서 비울까요? (저장한 개요 목록과 설교 원고·평가는 남습니다)'))return;const k=worKey(worDate());LS.set('worNote_'+k,null);try{localStorage.removeItem('worNote_'+k)}catch(x){}LS.set('worNew_'+k,0);toast('지웠습니다');try{render()}catch(x){}return}
+ if(e.target.closest('[data-wndel]')){if(!(await askYes('지금 보는 개요를 화면에서 비울까요? (저장한 개요 목록과 설교 원고·평가는 남습니다)')))return;const k=worKey(worDate());LS.set('worNote_'+k,null);try{localStorage.removeItem('worNote_'+k)}catch(x){}LS.set('worNew_'+k,0);toast('지웠습니다');try{render()}catch(x){}return}
  if(e.target.closest('[data-wconn]')){worConnSheet(e.target.closest('[data-wconn]').dataset.wconn);return}
  if(b=e.target.closest('[data-wclaude]')){const id=worAI(),a=WAI.find(x=>x.id===id)||WAI[0];
   if(!WAPI[id]){const q=worPrompt();if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
   if(!worConnected(id)){worConnSheet(id);return}
-  const E0=sermOf(worDate());if(E0&&!E0._mine){if(!confirm('원래 노트는 그대로 두고 새 노트를 만들까요?'))return;LS.set('worNew_'+worKey(worDate()),1)}
+  const E0=sermOf(worDate());if(E0&&!E0._mine){if(!(await askYes('원래 노트는 그대로 두고 새 노트를 만들까요?')))return;LS.set('worNew_'+worKey(worDate()),1)}
   const old=b.innerHTML;b.disabled=true;b.textContent='만드는 중… (30초~1분)';let txt='';
   const rk='worRun_'+worKey(worDate()),tm=()=>{const t=new Date();return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
   try{txt=await worRunAI(id,worPrompt());if(worApplyAI(txt)){LS.set(rk,{ok:1,m:tm()+' 개요와 자료를 만들었습니다. 바로 아래에 있습니다.'});txt=''}else LS.set(rk,{ok:0,m:tm()+' 답은 왔지만 제목을 찾지 못했습니다. 아래 「AI 답 붙여 넣기」 칸에 넣어 두었으니 「노트에 넣기」를 누르세요.'})}catch(x){LS.set(rk,{ok:0,m:tm()+' 만들지 못했습니다: '+x.message});try{render()}catch(y){}const r=document.getElementById('wrunmsg');if(r)r.scrollIntoView({behavior:'smooth',block:'center'});return}
