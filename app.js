@@ -1044,8 +1044,11 @@ const WAPI={
  gemini:{n:'Gemini',url:'https://aistudio.google.com/apikey',model:'gemini-2.5-flash',paid:0,steps:['아래 「키 만드는 곳 열기」를 눌러 구글 계정으로 로그인합니다.','「API 키 만들기(Create API key)」를 누릅니다.','나온 긴 글자(키)를 복사합니다.','아래 칸에 붙여 넣고 「저장」을 누릅니다.']}};
 const wapiKey=id=>String(LS.get('wapiK_'+id,'')||'');
 const wapiModel=id=>String(LS.get('wapiM_'+id,'')||(WAPI[id]||{}).model||'');
-const worConnected=id=>!!(WAPI[id]&&wapiKey(id));
-async function worRunAI(id,q){if(/claudeusercontent\.com$|claude\.ai$/.test(location.hostname))throw new Error('Claude 옆 화면에서는 바깥 AI 연결이 막혀 있습니다. 폰 앱이나 j63cho.github.io/Chanyang-media 에서 해 주세요');const key=wapiKey(id),model=wapiModel(id),ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),150000);let r;
+const ART=/claudeusercontent\.com$/.test(location.hostname);
+const worConnected=id=>ART?id==='claude':!!(WAPI[id]&&wapiKey(id));
+async function worRunAI(id,q){if(ART){let sm=null;try{sm=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){}
+  if(!sm)throw new Error('이 화면에서 Claude를 부를 수 없습니다. 새로고침해 보거나 폰·j63cho.github.io/Chanyang-media 에서 해 주세요');
+  try{const r=await sm(q,{modelTier:'complex',cache:false});if(!r||!r.text)throw new Error('Claude가 빈 답을 보냈습니다');return r.text}catch(e){throw new Error(e&&e.code==='not_granted'?'Claude 사용 허락이 필요합니다. 다시 누르고 허락해 주세요':e&&e.code==='rate_limited'?'잠시 뒤 다시 눌러 주세요 (사용 한도)':(e&&e.message)||'Claude 호출 실패')}}const key=wapiKey(id),model=wapiModel(id),ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),150000);let r;
  try{
   if(id==='claude')r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:16000,messages:[{role:'user',content:q}]})});
   else if(id==='chatgpt')r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model,messages:[{role:'user',content:q}]})});
@@ -1069,10 +1072,10 @@ function worConnSheet(id){const a=WAPI[id];if(!a)return;const has=!!wapiKey(id);
 function worApplyAI(t){const o=wnSplit(t);if(!Object.keys(o).length)return false;const k='worNote_'+worKey(worDate()),old=LS.get(k,null)||{},n=old.text?{text:old.text}:{};const tc=o.titlec;delete o.titlec;Object.assign(n,o);
  if(tc&&!n.title){const x=(tc.split('\n').map(y=>y.trim()).find(Boolean)||'').replace(/^[\d.)\s·-]+/,'').replace(/^[「『"“]|[」』"”]$/g,'').trim();if(x)n.title=x}
  LS.set(k,n);try{wvSave(k.slice(8),1)}catch(x){}return true}
-const worAIStatus=()=>{const id=worAI(),a=WAPI[id],nm=(WAI.find(x=>x.id===id)||{}).n||id;
+const worAIStatus=()=>{if(ART)return `<p class="wsoft">이 화면에서는 목사님의 Claude 계정으로 바로 실행됩니다 ✓ (키 필요 없음)</p>`;const id=worAI(),a=WAPI[id],nm=(WAI.find(x=>x.id===id)||{}).n||id;
  if(!a)return `<p class="wsoft">${nm}는 앱에서 바로 실행되지 않아, 열어서 붙여 넣는 방식으로 씁니다. Claude·ChatGPT·Gemini를 연결하면 버튼 한 번으로 실행됩니다. <button class="lnk" data-wconn="gemini">AI가 없으신가요? 연결 안내</button></p>`;
  return worConnected(id)?`<p class="wsoft">${a.n} 연결됨 ✓ <button class="lnk" data-wconn="${id}">설정</button> · <button class="lnk" data-waiopen>다른 AI로 바꾸기</button></p>`:`<p class="wsoft">${a.n}는 아직 연결되지 않았습니다. <button class="lnk" data-wconn="${id}">${a.n} 연결하기</button> <button class="lnk" data-wconn="gemini">AI가 없으신가요?</button></p>`};
-const worAI=()=>{const v=worAI0();return WAPI[v]?v:'claude'};
+const worAI=()=>{if(typeof ART!=='undefined'&&ART)return 'claude';const v=worAI0();return WAPI[v]?v:'claude'};
 const worAI0=()=>LS.get('worAI','claude');
 // 이번 주 카드 + 4단계 띠 (2026-12-15 목사님 선택 1·2)
 function worTop(d,k,E,rd,cn,cc,ds,W){const st=worState(),own=isOwner();
