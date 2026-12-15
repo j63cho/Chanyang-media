@@ -854,7 +854,8 @@ const worKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${
 // 그날 설교 노트(sermons.json) — 누구에게나 보임(2026-12-15 목사님 결정)
 const WNF=[['outline','설교 개요 (고른 방법론·구조대로)'],['context','문맥과 흐름'],['aha','아하'],['twist','반전'],['insight','인사이트'],['moved','감동'],['apply','적용'],['confess','고백']];
 const wnMine=d=>LS.get('worNote_'+worKey(d),null)||{};
-const sermOf=d=>{const E=SERM&&SERM.days?SERM.days[worKey(d)]||null:null;if(E)return E;const n=wnMine(d);
+const wnNew=d=>!!LS.get('worNew_'+worKey(d),0);
+const sermOf=d=>{const E=SERM&&SERM.days?SERM.days[worKey(d)]||null:null;if(E&&!wnNew(d))return E;const n=wnMine(d);
  if(!(n.title||WNF.some(f=>n[f[0]])))return null;const k=rclKey(d)||{name:''},rd=worReadings(k);
  return {_mine:1,name:k.name||'',title:n.title||'',outline:String(n.outline||'').split('\n').map(x=>x.trim().replace(/^[-*·•]\s*/,'')).filter(Boolean),text:n.text||(rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1]||'',context:n.context||'',aha:n.aha||'',twist:n.twist||'',insight:n.insight||'',moved:n.moved||'',apply:String(n.apply||'').split('\n').map(x=>x.trim().replace(/^\d+\s*[.)]\s*/,'')).filter(Boolean),confess:n.confess||''}};
 // AI 답을 붙여 넣으면 아하·반전 같은 제목을 보고 칸으로 나눔
@@ -1083,9 +1084,11 @@ function worTop(d,k,E,rd,cn,cc,ds,W){const st=worState(),own=isOwner();
   ${(()=>{const pk=worPas(txt),cur=worKey(d),o=pk?worArchive().find(x=>x.k!==cur&&worPas(x.text)===pk):null;return o?`<li><small>같은 본문 지난 설교</small><button class="bref" data-wk52go="${o.k}">${o.k.slice(5).replace('-','/')} ${o.title?'「'+esc(o.title)+'」':''}</button></li>`:''})()}
   ${hy.length?`<li><small>찬송</small><div class="rclsongs">${hy.slice(0,3).join('')}</div></li>`:''}</ul></div>
  <div class="wsteps">${steps.map(([id,l,ok,m])=>`<button class="${ok?'ok':''}${LS.get('worFocusOn',0)&&id!=='wp'&&id.slice(2)===String(LS.get('worStep','1'))?' cur':''}" ${m==='print'?'data-wprint':'data-wsgo="'+id+'"'}>${ok?'✓ ':''}${l.replace(/^[①②③④⑤] /,'')}</button>`).join('')}</div>`}
-function worWriteForm(d,E){if(E&&!E._mine)return `<div class="rcl wcard"><p class="wsoft">이 날은 완성된 설교 노트가 있습니다. 아래 노트를 보세요.</p></div>`;
- const n=wnMine(d),v=x=>esc(n[x]||'');
- return `<div class="rcl wcard"><p class="wsoft">내 AI가 준 개요와 자료는 설교의 재료입니다. 붙여 넣으면 아래 노트에 정리됩니다. 설교는 직접 완성하시고, 「설교 평가」에서 점검합니다.</p>
+function worWriteForm(d,E){const hasS=!!(SERM&&SERM.days&&SERM.days[worKey(d)]),n=wnMine(d),mine=!!(n.title||WNF.some(f=>n[f[0]]));
+ if(E&&!E._mine)return `<div class="rcl wcard"><p class="wsoft">이 날은 원래 써 둔 설교 노트가 있습니다. 그대로 두고 새 노트를 만들 수 있습니다.</p><div class="bar"><button class="pill" data-wnnew>새로 만들기</button>${mine?`<button class="ghost" data-wnnew>내 새 노트 보기</button><button class="ghost" data-wndel>내 새 노트 지우기</button>`:''}</div></div>`;
+ const v=x=>esc(n[x]||'');
+ const top=(hasS||mine)?`<div class="bar">${hasS?`<button class="ghost" data-wnorig>원래 노트 보기</button>`:''}${mine?`<button class="ghost" data-wndel>지우기</button>`:''}</div>`:'';
+ return `<div class="rcl wcard">${top}<p class="wsoft">내 AI가 준 개요와 자료는 설교의 재료입니다. 붙여 넣으면 아래 노트에 정리됩니다. 설교는 직접 완성하시고, 「설교 평가」에서 점검합니다.</p>
  <details class="wdet" open><summary>AI 답 붙여 넣기 → 노트에 넣기</summary><textarea data-wnpaste rows="5" placeholder="AI가 준 답을 여기에 붙여 넣으면 설교 개요·아하·반전 같은 제목을 보고 노트 칸에 넣습니다."></textarea>
  <div class="bar"><button class="pill" data-wnsplit>노트에 넣기</button></div></details>
  <details class="wdet"><summary>제목·본문·칸별로 직접 고치기</summary>
@@ -1558,11 +1561,14 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(e.target.closest('[data-wfocus]')){LS.set('worFocusOn',LS.get('worFocusOn',0)?0:1);LS.set('worStep','1');try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wsgo]')){if(LS.get('worFocusOn',0)){LS.set('worStep',b.dataset.wsgo.slice(2));try{render()}catch(x){}window.scrollTo({top:0});return}const el=document.getElementById(b.dataset.wsgo);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('[data-wai]')){LS.set('worAI',e.target.closest('[data-wai]').dataset.wai);try{render()}catch(x){}return}
+ if(e.target.closest('[data-wnnew]')){LS.set('worNew_'+worKey(worDate()),1);try{render()}catch(x){}const h=document.getElementById('ws3');if(h)h.scrollIntoView({block:'start'});return}
+ if(e.target.closest('[data-wnorig]')){LS.set('worNew_'+worKey(worDate()),0);try{render()}catch(x){}return}
+ if(e.target.closest('[data-wndel]')){if(!confirm('내 노트(제목·개요·자료)를 지울까요? 되돌릴 수 없습니다. (설교 원고와 평가는 남습니다)'))return;const k=worKey(worDate());LS.set('worNote_'+k,null);try{localStorage.removeItem('worNote_'+k)}catch(x){}LS.set('worNew_'+k,0);toast('지웠습니다');try{render()}catch(x){}return}
  if(e.target.closest('[data-wconn]')){worConnSheet(e.target.closest('[data-wconn]').dataset.wconn);return}
  if(b=e.target.closest('[data-wclaude]')){const id=worAI(),a=WAI.find(x=>x.id===id)||WAI[0];
   if(!WAPI[id]){const q=worPrompt();if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}
   if(!worConnected(id)){worConnSheet(id);return}
-  const E0=sermOf(worDate());if(E0&&!E0._mine){toast('이 날은 완성된 설교 노트가 있어 새로 만들지 않습니다');return}
+  const E0=sermOf(worDate());if(E0&&!E0._mine){if(!confirm('원래 노트는 그대로 두고 새 노트를 만들까요?'))return;LS.set('worNew_'+worKey(worDate()),1)}
   const old=b.innerHTML;b.disabled=true;b.textContent='만드는 중… (30초~1분)';let txt='';
   try{txt=await worRunAI(id,worPrompt());if(worApplyAI(txt)){toast('설교 노트에 개요와 자료를 넣었습니다');txt=''}else toast('답은 왔지만 제목을 찾지 못해 붙여 넣는 칸에 두었습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
   try{render()}catch(x){}
