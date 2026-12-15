@@ -1063,8 +1063,9 @@ function worApplyAI(t){const o=wnSplit(t);if(!Object.keys(o).length)return false
  LS.set(k,n);return true}
 const worAIStatus=()=>{const id=worAI(),a=WAPI[id],nm=(WAI.find(x=>x.id===id)||{}).n||id;
  if(!a)return `<p class="wsoft">${nm}는 앱에서 바로 실행되지 않아, 열어서 붙여 넣는 방식으로 씁니다. Claude·ChatGPT·Gemini를 연결하면 버튼 한 번으로 실행됩니다. <button class="lnk" data-wconn="gemini">AI가 없으신가요? 연결 안내</button></p>`;
- return worConnected(id)?`<p class="wsoft">${a.n} 연결됨 ✓ · 모델 ${esc(wapiModel(id))} <button class="lnk" data-wconn="${id}">설정</button></p>`:`<p class="wsoft">${a.n}는 아직 연결되지 않았습니다. <button class="lnk" data-wconn="${id}">${a.n} 연결하기</button> <button class="lnk" data-wconn="gemini">AI가 없으신가요?</button></p>`};
-const worAI=()=>LS.get('worAI','claude');
+ return worConnected(id)?`<p class="wsoft">${a.n} 연결됨 ✓ <button class="lnk" data-wconn="${id}">설정</button> · <button class="lnk" data-waiopen>다른 AI로 바꾸기</button></p>`:`<p class="wsoft">${a.n}는 아직 연결되지 않았습니다. <button class="lnk" data-wconn="${id}">${a.n} 연결하기</button> <button class="lnk" data-wconn="gemini">AI가 없으신가요?</button></p>`};
+const worAI=()=>{const v=worAI0();return WAPI[v]?v:'claude'};
+const worAI0=()=>LS.get('worAI','claude');
 // 이번 주 카드 + 4단계 띠 (2026-12-15 목사님 선택 1·2)
 function worTop(d,k,E,rd,cn,cc,ds,W){const st=worState(),own=isOwner();
  const title=(E&&E.title)||st.title||'',txt=(E&&E.text)||((rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1]);
@@ -1129,8 +1130,8 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
   <p class="wsoft" style="margin:.6rem 0 .3rem">설교 설계 <small>(고르면 AI 질문과 평가에 반영됩니다)</small></p>
   <div class="wdesign">${worPickRow('방법론',WFORM,worForm(),'data-wform',[[0,'형식'],[10,'이름 있는 방법']])}${worPickRow('구조',WSTR,worStr(),'data-wstr')}</div>
-  <p class="wsoft" style="margin:.6rem 0 .3rem">내 AI 고르기 <small>(✓ = 앱에 연결됨)</small></p>
-  <div class="wpick">${WAI.map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}${worConnected(a.id)?' ✓':''}</button>`).join('')}</div>
+  ${worConnected(worAI())&&!LS.get('worAIOpen',0)?'':`<p class="wsoft" style="margin:.6rem 0 .3rem">사용할 AI 연결 <small>(한 번만 연결하면 됩니다)</small></p>
+  <div class="wpick">${WAI.filter(a=>WAPI[a.id]).map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}${worConnected(a.id)?' ✓':''}</button>`).join('')}</div>`}
   ${worAIStatus()}
   <div class="bar"><button class="pill" data-wclaude>${svg('search')}개요·자료 만들기</button>${worConnected(worAI())?'':'<button class="ghost" data-wcopy>질문만 복사</button>'}</div></div>
  <h3 class="wh2" id="wsnote">개요와 자료</h3>${worWriteForm(d,E)}${note}</div>
@@ -1566,7 +1567,8 @@ $('#view').addEventListener('click',async e=>{if(tab!=='bible'||LS.get('bmode','
  if(b=e.target.closest('[data-wfont]')){const v=Math.max(0,Math.min(3,(+LS.get('worFont',0))+(+b.dataset.wfont)));LS.set('worFont',v);try{render()}catch(x){}return}
  if(e.target.closest('[data-wfocus]')){LS.set('worFocusOn',LS.get('worFocusOn',0)?0:1);LS.set('worStep','1');try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wsgo]')){if(LS.get('worFocusOn',0)){LS.set('worStep',b.dataset.wsgo.slice(2));try{render()}catch(x){}window.scrollTo({top:0});return}const el=document.getElementById(b.dataset.wsgo);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
- if(e.target.closest('[data-wai]')){LS.set('worAI',e.target.closest('[data-wai]').dataset.wai);try{render()}catch(x){}return}
+ if(e.target.closest('[data-wai]')){const id=e.target.closest('[data-wai]').dataset.wai;LS.set('worAI',id);LS.set('worAIOpen',0);try{render()}catch(x){}if(WAPI[id]&&!worConnected(id))worConnSheet(id);return}
+ if(e.target.closest('[data-waiopen]')){LS.set('worAIOpen',LS.get('worAIOpen',0)?0:1);try{render()}catch(x){}return}
  if(b=e.target.closest('[data-wjump]')){const el=document.getElementById(b.dataset.wjump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(e.target.closest('[data-wnnew]')){LS.set('worNew_'+worKey(worDate()),1);try{render()}catch(x){}const h=document.getElementById('wsnote');if(h)h.scrollIntoView({block:'start'});return}
  if(e.target.closest('[data-wnorig]')){LS.set('worNew_'+worKey(worDate()),0);try{render()}catch(x){}return}
