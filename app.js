@@ -1132,7 +1132,7 @@ function worShell(){const d=worDate(),k=rclKey(d)||{y:'?',key:'',name:'평일'},
   <p class="wsoft" style="margin:.6rem 0 .3rem">내 AI 고르기 <small>(✓ = 앱에 연결됨)</small></p>
   <div class="wpick">${WAI.map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}${worConnected(a.id)?' ✓':''}</button>`).join('')}</div>
   ${worAIStatus()}
-  <div class="bar"><button class="pill" data-wclaude>${svg('search')}개요·자료 만들기</button><button class="ghost" data-wcopy>질문만 복사</button></div></div>
+  <div class="bar"><button class="pill" data-wclaude>${svg('search')}개요·자료 만들기</button>${worConnected(worAI())?'':'<button class="ghost" data-wcopy>질문만 복사</button>'}</div></div>
  <h3 class="wh2" id="wsnote">개요와 자료</h3>${worWriteForm(d,E)}${note}</div>
  <div data-ws="2"><h2 class="wh w3h" id="ws2"><b>2</b>개요·자료로 설교 작성하기</h2>${worMsHtml(d,E)}</div>
  <div data-ws="3">${worEvalHtml(d)}</div>
