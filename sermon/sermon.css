@@ -30,3 +30,7 @@ body.sapp{padding:0 0 calc(70px + env(safe-area-inset-bottom));margin:0;backgrou
 .sshop{display:flex;flex-direction:column;gap:8px;margin:10px 0}.sshop a{display:block;padding:12px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--card)}
 .serrows{display:flex;flex-direction:column;gap:10px;margin:10px 0}.serrow{display:grid;gap:4px;padding:8px;border:1px solid var(--line);border-radius:10px}.serrow b{font-size:14px;color:var(--gold)}.serrow input{width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;background:transparent;color:var(--ink)}
 .sser{border-left:5px solid var(--gold)}.wk52row.on{outline:2px solid var(--gold)}
+.slen .wpick{flex-wrap:wrap}.slenx{display:inline-flex!important;align-items:center;gap:4px;margin:0!important}.slenx input{width:64px!important;display:inline-block!important;margin:0!important;padding:6px!important}
+.slenv{background:var(--gold2);border-radius:10px;padding:8px 10px}
+.pbar2{border-top:1px solid #333;font-size:14px}.pbar2 span{color:#999;margin:0 2px 0 6px}.pbar2 button{min-height:38px;padding:6px 10px;font-size:15px}.pbar button.on{background:#f4f1ea;color:#111}
+.sown{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.sownl{list-style:none;padding:0;margin:6px 0}.sownl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.sownl li span{flex:1;font-size:15px}

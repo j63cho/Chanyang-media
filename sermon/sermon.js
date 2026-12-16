@@ -29,6 +29,7 @@ function goTab(t){tab=t;LS.set('sTab',t);render();scrollTo(0,0)}
 
 // ---------- 1~3단계(core) + 원고 내보내기·강단용 보기 + 4 찬송·순서지 + 5 설교 후 기록 ----------
 function prepHtml(){let h=worShell();const d=worDate(),k=wKey(d);
+ h=h.replace('<div class="wdesign">',lenRow()+'<div class="wdesign">');
  h=h.replace('<div data-ws="1">',serCard()+'<div data-ws="1">');
  h=h.replace('</nav>','<button data-wjump="ws4"><b>4</b>찬송·순서지</button><button data-wjump="wsp5"><b>5</b>설교 후 기록</button></nav>');
  const ms=String(LS.get('worMs_'+k,'')||'').trim();
@@ -56,6 +57,7 @@ function step4Html(d){const k=wKey(d),s=worState(),hy=String(LS.get('worHymn_'+k
  <div class="rcl wcard"><p class="wsoft"><b>찬송 추천</b> — 본문과 제목에 맞는 새찬송가를 연결한 AI가 골라 줍니다. 장 번호는 찬송가에서 꼭 확인하세요.</p>
  <div class="bar"><button class="pill" data-shymn>찬송 추천 받기</button><button class="ghost" data-sshop="hymn">찬송가 구입</button>${hy?'<button class="ghost" data-shymnfill>순서지 찬송 칸에 넣기</button><button class="ghost" data-shymndel>추천 지우기</button>':''}</div>
  ${hy?`<div class="wnote shy">${esc(hy).replace(/\n/g,'<br>')}</div>`:''}
+ ${ownHtml(d)}
  <p class="wsoft" style="margin-top:14px"><b>예배 순서지</b> — 성경 봉독과 설교 제목은 비워 두면 자동으로 채워집니다.</p>
  <div class="worder"><label>교회 이름<input data-wf="church" value="${esc(s.church||'')}"></label><label>설교자<input data-wf="preacher" value="${esc(s.preacher||'')}"></label><label>설교 제목<input data-wf="title" value="${esc(s.title||'')}"></label></div>
  <div class="sords">${rows}</div>
@@ -145,6 +147,32 @@ function serParse(t){const out=[];for(const ln of String(t||'').split('\n')){con
 function serPrintHtml(S){return `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${esc(S.name)}</title><style>body{font-family:"Noto Sans KR",sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}p{color:#555;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid #bbb;padding:6px;text-align:left;vertical-align:top}th{background:#f1ece2}</style>
  <h1>${esc(S.name)}</h1><p>${wSvcName(S.svc)} · ${S.n}편${S.scope?' · '+esc(S.scope):''}${S.goal?' · 목표: '+esc(S.goal):''}</p><table><tr><th>편</th><th>날짜</th><th>본문</th><th>제목</th><th>핵심</th></tr>${Array.from({length:S.n},(_,i)=>{const it=S.items[i]||{};return `<tr><td>${i+1}</td><td>${dLabel(serDate(S,i))}</td><td>${esc(it.ref||'')}</td><td>${esc(it.t||'')}</td><td>${esc(it.core||'')}</td></tr>`}).join('')}</table><script>onload=()=>setTimeout(()=>print(),300)<\/script></html>`}
 
+
+// ---------- 설교 시간·분량 고르기 (2026-12-16 목사님 요청) — 모든 예배 종류에 ----------
+const CPM=350,CPP=1300; // 말로 1분에 약 350자, A4 한 쪽(11pt)에 약 1,300자(공백 뺀 수) — 어림
+const _wSvcInfo=wSvcInfo;
+wSvcInfo=function(d){const I=_wSvcInfo(d),m=+LS.get('worLen_'+wKey(d),0);if(m){I.len=m+'분';I.min=m}return I};
+function lenRow(){const d=worDate(),k=wKey(d),m=+LS.get('worLen_'+k,0),I=_wSvcInfo(d),mm=String(I.len).match(/(\d+)(?:~(\d+))?/),def=mm?+(mm[2]||mm[1]):30,cur=m||def,ch=cur*CPM,pg=ch/CPP;
+ return `<div class="slen"><p class="wsoft" style="margin:.6rem 0 .3rem">설교 시간 <small>(기본: ${esc(I.len)})</small></p>
+ <div class="wpick">${[0,10,15,20,25,30,35,40,45,50].map(x=>`<button class="${(x===0?!m:x===m)?'on':''}" data-slen="${x}">${x?x+'분':'기본'}</button>`).join('')}<label class="slenx">직접<input type="number" min="3" max="120" data-slenx value="${m&&![10,15,20,25,30,35,40,45,50].includes(m)?m:''}" placeholder="분"></label></div>
+ <p class="wsoft" style="margin:.6rem 0 .3rem">원고 분량 <small>(A4 쪽수로 고르면 시간이 맞춰집니다)</small></p>
+ <div class="wpick">${[1,2,3,4,5,6,8].map(x=>`<button class="${m&&Math.round(m*CPM/CPP)===x?'on':''}" data-slenp="${x}">${x}쪽</button>`).join('')}</div>
+ <p class="wsoft slenv">목표 <b>${cur}분</b> · 원고 약 <b>${(Math.round(ch/100)*100).toLocaleString()}자</b>(공백 뺀 수) · A4 약 <b>${pg.toFixed(1)}쪽</b> <small>(말로 1분에 약 ${CPM}자, A4 한 쪽 11pt에 약 ${CPP.toLocaleString()}자로 어림)</small></p></div>`}
+
+
+// ---------- 내 찬송가(조재원) — 찬송 추천 끝에 (2026-12-16 목사님 요청): 주찬양 플레이어 곡 목록에서 자동으로 ----------
+function ownSongs(d){const out=[],add=t=>{if(t&&!out.some(o=>o.album.id===t.album.id&&String(o.n)===String(t.n)))out.push(t)};
+ try{wkSongs(d).forEach(add)}catch(e){}
+ const I=wSvcInfo(d);if(I.v==='sun'&&!LS.get('worTxt_'+wKey(d),''))try{rclSongs(rclKey(d)).forEach(add)}catch(e){}
+ const m=String(I.txt||'').match(/^([가-힣]+)\s*(\d+)/);if(m){const b=BABR[m[1]]||m[1],c=+m[2];
+  for(const a of CAT.albums)for(const t of a.tracks||[]){if(!(t.src||a.media))continue;
+   if(a.book===b){const v=String(t.verse||'').match(/\((\d+):/);if(v&&+v[1]===c)add({...t,album:a})}
+   if(b==='시편'&&a.id==='psalms-150'&&String(t.n)===String(c))add({...t,album:a})}}
+ return out.slice(0,6)}
+function ownHtml(d){const L=ownSongs(d);
+ return `<div class="sown"><p class="wsoft"><b>내 찬송가 (조재원)</b> — 주찬양 플레이어에 있는 곡 가운데 이 날·이 본문과 이어지는 곡입니다.</p>
+ ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
+
 // ---------- 원고 내보내기 ----------
 function msData(){const d=worDate(),k=wKey(d),I=wSvcInfo(d),E=sermOf(d),s=worState();
  return {d,k,I,title:s.title||(E&&E.title)||LS.get('worPlanT_'+k,'')||'설교 원고',text:I.txt||'',ms:String(LS.get('worMs_'+k,'')||''),outline:wnArr(E&&E.outline),church:s.church||'',preacher:s.preacher||''}}
@@ -183,11 +211,16 @@ const safeName=s=>String(s).replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim
 
 // ---------- 강단용 보기 ----------
 const PUL={on:0,t0:0,acc:0,run:0,iv:null,wl:null};
-function pulTarget(){const I=wSvcInfo(worDate());const m=String(I.len||'').match(/(\d+)\s*~\s*(\d+)/);return +LS.get('worMin_'+wKey(worDate()),0)||(m?+m[2]:30)}
-function pulHtml(){const M=msData(),mode=LS.get('sPulMode','ms'),fs=+LS.get('sPulFs',30);
+function pulTarget(){const I=wSvcInfo(worDate());if(I.min)return +I.min;const m=String(I.len||'').match(/(\d+)\s*~\s*(\d+)/);return +LS.get('worMin_'+wKey(worDate()),0)||(m?+m[2]:30)}
+const PFONT={sans:['고딕','system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'],serif:['명조','"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif'],round:['둥근 고딕','"Gowun Dodum","Nanum Square Round","Apple SD Gothic Neo",sans-serif']};
+const PDEV={phone:['스마트폰',28,16,'100%',1.6],tablet:['태블릿',36,32,'900px',1.7],laptop:['노트북·컴퓨터',32,48,'1000px',1.75]};
+const pulDev=()=>{const v=LS.get('sPulDev','');if(PDEV[v])return v;const w=Math.max(screen.width||0,innerWidth||0);return w>=1100?'laptop':w>=700?'tablet':'phone'};
+function pulHtml(){const M=msData(),mode=LS.get('sPulMode','ms'),dv=pulDev(),D=PDEV[dv],fs=+LS.get('sPulFs_'+dv,D[1]),ff=PFONT[LS.get('sPulFont','sans')]||PFONT.sans,bold=LS.get('sPulBold',0),lh=+LS.get('sPulLh',D[4]);
  const body=mode==='ol'?(M.outline.length?`<ol>${M.outline.map(x=>`<li>${esc(x.replace(/^\d+\s*[.)]\s*/,''))}</li>`).join('')}</ol>`:'<p>(개요가 없습니다)</p>'):(paras(M.ms).map(x=>`<p>${esc(x)}</p>`).join('')||'<p>(원고가 비어 있습니다. 2단계에서 원고를 쓰세요)</p>');
  return `<div class="pbar"><button data-pulx>닫기</button><button data-pulmode>${mode==='ol'?'원고 보기':'개요만'}</button><button data-pulfs="-3">가-</button><button data-pulfs="3">가+</button><span class="ptime" id="ptime">0:00</span><button data-pulrun id="prun">▶</button><button data-pulreset>↺</button></div>
- <div class="pbody" style="font-size:${fs}px"><h1>${esc(M.title)}</h1><p class="pm">${esc(M.text)} · 목표 ${pulTarget()}분</p>${body}</div>`}
+ <div class="pbar pbar2"><span>글꼴</span>${Object.entries(PFONT).map(([k,v])=>`<button class="${k===LS.get('sPulFont','sans')?'on':''}" data-pulfont="${k}" style="font-family:${v[1].replace(/"/g,"'")}">${v[0]}</button>`).join('')}<button class="${bold?'on':''}" data-pulbold>굵게</button><button data-pullh="-0.1">줄 좁게</button><button data-pullh="0.1">줄 넓게</button>
+ <span>기기</span>${Object.entries(PDEV).map(([k,v])=>`<button class="${k===dv?'on':''}" data-puldev="${k}">${v[0]}</button>`).join('')}</div>
+ <div class="pbody" style="font-size:${fs}px;font-family:${ff[1].replace(/"/g,"'")};font-weight:${bold?700:400};line-height:${lh};padding:18px ${D[2]}px 60px"><div style="max-width:${D[3]};margin:0 auto"><h1>${esc(M.title)}</h1><p class="pm">${esc(M.text)} · 목표 ${pulTarget()}분</p>${body}</div></div>`}
 function pulTick(){const el=$('#ptime');if(!el)return;const s=Math.floor((PUL.acc+(PUL.run?Date.now()-PUL.t0:0))/1000),T=pulTarget()*60;
  el.textContent=`${Math.floor(s/60)}:${P2(s%60)} / ${pulTarget()}:00`;el.className='ptime'+(s>T?' over':s>T-120?' near':'');const r=$('#prun');if(r)r.textContent=PUL.run?'⏸':'▶'}
 async function pulOpen(){const p=$('#pulpit');p.innerHTML=pulHtml();p.hidden=false;document.body.classList.add('pulon');PUL.on=1;pulTick();clearInterval(PUL.iv);PUL.iv=setInterval(pulTick,500);
@@ -332,7 +365,13 @@ document.addEventListener('click',async e=>{let b;
  if(e.target.closest('[data-spulpit]')){pulOpen();return}
  if(e.target.closest('[data-pulx]')){pulClose();return}
  if(e.target.closest('[data-pulmode]')){LS.set('sPulMode',LS.get('sPulMode','ms')==='ol'?'ms':'ol');pulRedraw();return}
- if(b=e.target.closest('[data-pulfs]')){LS.set('sPulFs',Math.max(18,Math.min(60,+LS.get('sPulFs',30)+(+b.dataset.pulfs))));pulRedraw();return}
+ if(b=e.target.closest('[data-pulfs]')){const dv=pulDev();LS.set('sPulFs_'+dv,Math.max(16,Math.min(80,+LS.get('sPulFs_'+dv,PDEV[dv][1])+(+b.dataset.pulfs))));pulRedraw();return}
+ if(b=e.target.closest('[data-pulfont]')){LS.set('sPulFont',b.dataset.pulfont);pulRedraw();return}
+ if(e.target.closest('[data-pulbold]')){LS.set('sPulBold',LS.get('sPulBold',0)?0:1);pulRedraw();return}
+ if(b=e.target.closest('[data-pullh]')){const dv=pulDev();LS.set('sPulLh',Math.max(1.2,Math.min(2.4,+(+LS.get('sPulLh',PDEV[dv][4])+(+b.dataset.pullh)).toFixed(2))));pulRedraw();return}
+ if(b=e.target.closest('[data-puldev]')){LS.set('sPulDev',b.dataset.puldev);LS.set('sPulLh',PDEV[b.dataset.puldev][4]);pulRedraw();return}
+ if(b=e.target.closest('[data-slen]')){LS.set('worLen_'+wKey(worDate()),+b.dataset.slen);render();return}
+ if(b=e.target.closest('[data-slenp]')){LS.set('worLen_'+wKey(worDate()),Math.max(3,Math.round(+b.dataset.slenp*CPP/CPM)));render();return}
  if(e.target.closest('[data-pulrun]')){if(PUL.run){PUL.acc+=Date.now()-PUL.t0;PUL.run=0}else{PUL.t0=Date.now();PUL.run=1}pulTick();return}
  if(e.target.closest('[data-pulreset]')){PUL.acc=0;PUL.run=0;pulTick();return}
  // 찬송
@@ -341,6 +380,7 @@ document.addEventListener('click',async e=>{let b;
   const old=b.innerHTML;b.disabled=true;b.textContent='고르는 중… (30초쯤)';
   try{const t=await worRunAI(id,q);LS.set('worHymn_'+k,t.trim());toast('찬송 추천을 받았습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
   render();const h=document.getElementById('ws4');if(h)h.scrollIntoView({block:'start'});return}
+ if(b=e.target.closest('[data-sownadd]')){const s=worState(),v=b.dataset.sownadd;let it=s.items.find(x=>/찬양/.test(x.t)&&!String(x.v||'').trim())||s.items.find(x=>/찬송/.test(x.t)&&!String(x.v||'').trim());if(!it){toast('비어 있는 찬양·찬송 칸이 없습니다');return}it.v=v;worSave(s);render();toast('「'+it.t+'」 칸에 넣었습니다');const h=document.getElementById('ws4');if(h)h.scrollIntoView({block:'start'});return}
  if(e.target.closest('[data-shymndel]')){LS.set('worHymn_'+wKey(worDate()),'');render();return}
  if(e.target.closest('[data-shymnfill]')){const l=hymnParse(LS.get('worHymn_'+wKey(worDate()),''));if(!l.length){toast('장 번호를 찾지 못했습니다');return}
   const s=worState();let j=0;for(const it of s.items)if(/찬송/.test(it.t)&&j<l.length&&!String(it.v||'').trim())it.v=l[j++];
@@ -369,6 +409,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset&&t.dataset.splant!==undefined){LS.set('worPlanT_'+t.dataset.splant,t.value.trim());return}
  if(t.matches&&t.matches('[data-sillq]')){LS.set('sIllQ',t.value);const f=t.value.trim().toLowerCase(),l=document.getElementById('sillist');if(l)l.innerHTML=illList(ILL().filter(x=>!f||[x.t,x.x,x.tags,x.src].join(' ').toLowerCase().includes(f)));return}});
 document.addEventListener('change',async e=>{const t=e.target;
+ if(t.matches('[data-slenx]')){const v=Math.max(0,Math.min(120,+t.value||0));LS.set('worLen_'+wKey(worDate()),v);render();return}
  if(t.matches('[data-sbb]')){bpos={i:+t.value,c:1};LS.set('bpos',bpos);bibleTabLoad();return}
  if(t.matches('[data-sbc]')){bpos={i:bpos.i,c:+t.value};LS.set('bpos',bpos);bibleTabLoad();return}
  if(t.id==='sImport'){const f=t.files&&t.files[0];t.value='';if(f)importData(f);return}});
