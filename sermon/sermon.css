@@ -38,3 +38,4 @@ body.sapp{padding:0 0 calc(70px + env(safe-area-inset-bottom));margin:0;backgrou
 .pbar2 .pbgb{border:1px solid #666}.pbar2 .pbgb.on{outline:3px solid #ffd76a;outline-offset:1px}.pbody .pm{opacity:.7;color:inherit}
 .pbar[hidden]{display:none}
 .pspd{color:#ccc;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
+#pulpit .pbody .reading{background:rgba(255,215,106,.28);border-radius:6px;box-shadow:0 0 0 6px rgba(255,215,106,.28)}.pvsel{max-width:180px;padding:6px;border-radius:8px;background:#2a2a2a;color:#fff;border:1px solid #444;font:inherit;font-size:14px}
