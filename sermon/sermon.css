@@ -69,3 +69,4 @@ body.sapp{padding:0 0 calc(70px + env(safe-area-inset-bottom));margin:0;backgrou
 #svhi{position:absolute;background:rgba(255,190,40,.28);border-radius:3px;pointer-events:none;transition:all .15s}
 .svctl{display:flex;align-items:center;gap:8px;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
 .svctl button{min-height:42px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}.svctl #svplay{min-width:48px;font-size:18px;background:var(--gold);color:var(--on);border-color:var(--gold)}.svctl input{flex:1;min-width:60px}.svctl span{font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft)}
+#songv .svbody{padding:4px max(3vw,10px) 30px}#songv .lyrin{zoom:1}

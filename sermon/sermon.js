@@ -220,8 +220,10 @@ async function svOpen(aid,n,tab){const a=album(aid),t=a&&(a.tracks||[]).find(x=>
  const ST=scoreTrack(T);if(ST){const nn=String(ST.n).padStart(2,'0'),base=`${ST.album.media}/score/${nn}/`;try{const r=await fetch(base+'s.json',{cache:'no-store'});if(r.ok){SV.S=await r.json();SV.S.base=base}}catch(e){}if(!SV.S)SV.S={base,pages:0}}
  svDraw();$('#songv').hidden=false;document.body.classList.add('pulon');clearInterval(SV.iv);SV.iv=setInterval(svTick,200);svTick()}
 function svClose(){SV.on=0;clearInterval(SV.iv);$('#songv').hidden=true;$('#songv').innerHTML='';document.body.classList.remove('pulon');sauSync()}
-function svLyrHtml(T){const L=T.lyr||[];if(!L.length)return '<p class="empty">가사가 없는 곡입니다.</p>';let h='',prev='';
- L.forEach((x,i)=>{if(x[0]&&x[0]!==prev){h+=`<h4 class="svv">${esc(x[0])}</h4>`;prev=x[0]}if(x[1]||x[2])h+=`<p class="svl" data-li="${i}"><span>${esc(x[1]||'')}</span>${x[2]?`<small>${esc(x[2])}</small>`:''}</p>`});return h}
+function svLyrHtml(T){ // 주찬양 플레이어(폰) 가사 보기와 같은 모양
+ let h=`<div class="lyrin serif${T.lyt?' timed':''}" id="lyrIn"><p class="lnum">${esc(T.part||T.album.title||'')}</p><h2>${esc(label(T))}</h2>`;
+ if(T.verse)h+=`<blockquote>${esc(T.verse)}</blockquote>`;const L=T.lyr||[];if(!L.length)return h+'<p class="empty">가사가 없는 곡입니다.</p></div>';
+ let r=null;L.forEach(([who,line,en],i)=>{if(who!==r){r=who;if(who)h+=`<h3>${esc(who)}</h3>`}h+=`<p data-li="${i}">${esc(line||'')}${en?`<small class="len">${esc(en)}</small>`:''}</p>`});return h+'</div>'}
 function svScHtml(){const S=SV.S;if(!S)return '<p class="empty">이 곡은 아직 악보가 없습니다.</p>';
  if(Array.isArray(S.m)&&S.m.length){if(!SV.sys){const sys=[];S.m.forEach((q,j)=>{const L=sys[sys.length-1];if(L&&L.p===q[1]&&Math.abs(L.y-q[3])<0.01){L.x1=Math.max(L.x1,q[2]+q[4]);L.h=Math.max(L.h,q[5])}else sys.push({p:q[1],y:q[3],h:q[5],x0:q[2],x1:q[2]+q[4],j})});
    for(const L of sys){L.top=Math.max(0,L.y-(S.pt??0.07));L.bot=Math.min(1,L.y+L.h+(S.pb??0.03));L.l=Math.max(0,Math.min(L.x0-0.12,0.03));L.r=Math.min(1,L.x1+0.01)}SV.sys=sys}
@@ -235,7 +237,7 @@ function svDraw(){const T=SV.T,el=$('#songv'),hasSc=!!SV.S;
 function svTick(){if(!SV.on)return;const t=SAU.currentTime||0,d=SAU.duration||SV.T.dur||0,b=$('#svplay');if(b)b.textContent=SAU.paused?'▶':'⏸';
  const c=$('#svcur');if(c)c.textContent=fmtT(t);const pos=$('#svpos');if(pos&&!SV.seek&&d)pos.value=Math.round(t/d*1000);if(d){const e=$('#svdur');if(e)e.textContent=fmtT(d)}
  const body=$('#svbody');if(!body)return;
- if(SV.tab==='lyr'&&SV.T.lyt){let i=-1;SV.T.lyt.forEach((x,j)=>{if(x<=t+0.15)i=j});if(i!==SV.li){SV.li=i;body.querySelectorAll('.svl').forEach(p=>p.classList.toggle('on',+p.dataset.li===i));const p=body.querySelector(`.svl[data-li="${i}"]`);if(p&&!SAU.paused)p.scrollIntoView({block:'center',behavior:'smooth'})}}
+ if(SV.tab==='lyr'&&SV.T.lyt){let i=-1;SV.T.lyt.forEach((x,j)=>{if(x<=t+0.15)i=j});if(i!==SV.li){SV.li=i;body.querySelectorAll('#lyrIn p[data-li]').forEach(p=>p.classList.toggle('cur',+p.dataset.li===i));const p=body.querySelector(`#lyrIn p[data-li="${i}"]`);if(p&&!SAU.paused)p.scrollIntoView({block:'center',behavior:'smooth'})}}
  if(SV.tab==='sc'&&SV.sys&&SV.S.m){const M=SV.S.m;let i=0;for(let j=0;j<M.length;j++){if(M[j][0]<=t+0.1)i=j;else break}
   let si=0;SV.sys.forEach((L,k)=>{if(L.j<=i)si=k});
   if(si!==SV.si){SV.si=si;body.querySelectorAll('.svsys').forEach((x,k)=>x.classList.toggle('on',k===si));const h=$('#svs'+si);if(h&&!SAU.paused)h.scrollIntoView({block:'center',behavior:'smooth'})}
@@ -510,6 +512,7 @@ document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-sscore]')){const [a,n]=b.dataset.sscore.split('|');$('#sheet').classList.remove('open');svOpen(a,n,'sc');return}
  if(b=e.target.closest('[data-svopen]')){const [a,n,tb]=b.dataset.svopen.split('|');$('#sheet').classList.remove('open');svOpen(a,n,tb);return}
  if(e.target.closest('[data-svx]')){svClose();return}
+ if(SV.on&&(b=e.target.closest('#songv #lyrIn p[data-li]'))&&SV.T.lyt){const x=SV.T.lyt[+b.dataset.li];if(x!=null){SAU.currentTime=Math.max(0,x-0.05);SV.li=-2;if(SAU.paused)SAU.play().catch(()=>{});svTick()}return}
  if(b=e.target.closest('[data-svtab]')){SV.tab=b.dataset.svtab;svDraw();svTick();return}
  if(e.target.closest('[data-svplay]')){SAU.paused?SAU.play().catch(()=>toast('재생하지 못했습니다')):SAU.pause();svTick();return}
  if(b=e.target.closest('[data-sownadd]')){const s=worState(),v=b.dataset.sownadd;let it=s.items.find(x=>/찬양/.test(x.t)&&!String(x.v||'').trim())||s.items.find(x=>/찬송/.test(x.t)&&!String(x.v||'').trim());if(!it){toast('비어 있는 찬양·찬송 칸이 없습니다');return}it.v=v;worSave(s);render();toast('「'+it.t+'」 칸에 넣었습니다');const h=document.getElementById('ws4');if(h)h.scrollIntoView({block:'start'});return}
