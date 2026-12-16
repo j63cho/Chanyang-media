@@ -162,7 +162,7 @@ function wSeq(v,d){const s=LS.get('worSeq_'+v,null)||{b:'로마서',c:1,from:wor
 // 예배 종류마다: 머리말, 본문 목록, 고른 본문, 분량, AI 안내, 평가 기준
 function wSvcInfo(d){const v=wSvc(),k=wKey(d),cust=String(LS.get('worTxt_'+k,'')||'').trim(),pick=LS.get('worText','복음'),pk=rd=>(rd.find(x=>x[0]===pick)||rd.find(x=>x[0]==='복음')||rd[0]||['',''])[1];
  const I={v,list:[],txt:'',head:'',len:'25~35분',guide:'',crit:'',tie:'',kind:{sun:'주일',dawn:'새벽 기도회',wed:'수요 예배'}[v]||wSvcName(v),det:String(LS.get('worDet_'+k,'')||'').trim()};
- if(v==='sun'){const rk=rclKey(d)||{y:'',name:''};I.list=worReadings(rk);I.txt=pk(I.list);I.head=`${rk.name||''}${rk.y?' (교회력 '+rk.y+'해)':''}`;I.tie=rk.name||'';I.rcl=1;return I}
+ if(v==='sun'){const rk=rclKey(d)||{y:'',name:''};I.list=worReadings(rk);I.txt=pk(I.list);I.head=`${rk.name||''}${rk.y?' (교회력 '+rk.y+'해)':''}`;I.tie=rk.name||'';I.rcl=1;if(cust)I.txt=cust;return I}
  if(v==='dawn'){I.len='10~15분';I.guide='새벽 기도회 설교입니다. 짧게, 한 가지 깨달음에 집중하고, 오늘 하루의 적용과 짧은 기도로 마치게. 아하·반전 같은 후보도 각각 한 줄로 간단히';I.crit='짧고 분명한가 (한 가지 메시지)';
   if(LS.get('worDawnMode','rcl')==='rcl'){const dw=d.getDay(),sn=new Date(d.getFullYear(),d.getMonth(),d.getDate()+(dw<=3?-dw:7-dw),12),rk=rclKey(sn)||{name:''};I.list=worReadings(rk);I.txt=pk(I.list);I.head=`새벽 · ${rk.name||''} 말씀 묵상`;I.tie=rk.name||'';I.rcl=1}
   else{const q=wSeq('dawn',d);I.txt=q.ok?`${q.b} ${q.ch}장`:'';I.head=`새벽 · ${q.b} 연속 읽기${q.ok?' '+(q.step+1)+'일째':''}`;I.seq=q}}
@@ -177,7 +177,7 @@ function wSvcPick(d,I){const v=I.v,k=wKey(d),pick=LS.get('worText','복음');
  const seqRow=q=>`<div class="wseq"><select data-wseqb aria-label="성경">${BIB.map(([b])=>`<option${b===q.b?' selected':''}>${b}</option>`).join('')}</select><label>시작 장<input type="number" min="1" max="${q.max}" data-wseqc value="${q.s.c}"></label><button class="ghost" data-wseqstart>이 날부터 시작</button></div>
   <p class="wsoft">${q.before?'아직 시작 전입니다. 「이 날부터 시작」을 누르세요.':q.ok?`시작 ${q.s.from.slice(5).replace('-','/')} · ${v==='wed'?'한 주에 한 장':'하루에 한 장'}씩 이어집니다.`:`${q.b}을 다 마쳤습니다. 다음 책을 고르고 「이 날부터 시작」을 누르세요.`}</p>`;
  const cust=`<label>본문 직접 적기 <small>(적으면 위 본문 대신 이것을 씁니다)</small><input data-wcust value="${esc(String(LS.get('worTxt_'+k,'')||''))}" placeholder="예: 롬 8:28-39"></label>`;
- if(v==='sun')return rclRow();
+ if(v==='sun')return rclRow()+cust;
  if(v==='dawn'){const m=LS.get('worDawnMode','rcl');return `<div class="wpick wseg"><button class="${m==='rcl'?'on':''}" data-wdawn="rcl">교회력 본문</button><button class="${m==='seq'?'on':''}" data-wdawn="seq">성경 연속 읽기</button></div>${m==='rcl'?`<p class="wsoft">${d.getDay()<=3?'지난':'다가오는'} 주일의 교회력 본문으로 묵상합니다.</p>`+rclRow():seqRow(I.seq)}${cust}`}
  if(v==='wed')return seqRow(I.seq)+cust;
  if(v==='fri')return `<p class="wsoft" style="margin:.2rem 0">기도 주제</p><div class="wpick">${WFRI.map(t=>`<button class="${t===I.topic?'on':''}" data-wtopic="${t[0]}">${t[1]}</button>`).join('')}</div>${refRow()}${cust}`;

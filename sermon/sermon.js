@@ -29,6 +29,7 @@ function goTab(t){tab=t;LS.set('sTab',t);render();scrollTo(0,0)}
 
 // ---------- 1~3단계(core) + 원고 내보내기·강단용 보기 + 4 찬송·순서지 + 5 설교 후 기록 ----------
 function prepHtml(){let h=worShell();const d=worDate(),k=wKey(d);
+ h=h.replace('<div data-ws="1">',serCard()+'<div data-ws="1">');
  h=h.replace('</nav>','<button data-wjump="ws4"><b>4</b>찬송·순서지</button><button data-wjump="wsp5"><b>5</b>설교 후 기록</button></nav>');
  const ms=String(LS.get('worMs_'+k,'')||'').trim();
  const exp=`<div class="rcl wcard sexp"><p class="wsoft"><b>원고 쓰기를 마쳤으면</b> — 강단에서 보거나, 인쇄·PDF·워드 파일로 내보냅니다.${ms?'':' (원고를 먼저 써 주세요)'}</p>
@@ -53,7 +54,7 @@ function step4Html(d){const k=wKey(d),s=worState(),hy=String(LS.get('worHymn_'+k
  const rows=s.items.map((it,i)=>`<div class="sord"><input data-wi="${i}" data-wk="t" value="${esc(it.t)}" aria-label="순서"><input data-wi="${i}" data-wk="v" value="${esc(it.v||'')}" placeholder="${/찬송/.test(it.t)?'예: 9장 하늘에 가득 찬 영광의 하나님':''}" aria-label="내용"><button class="ghost" data-wdel="${i}" aria-label="빼기">✕</button></div>`).join('');
  return `<div data-ws="4"><h2 class="wh w3h" id="ws4"><b>4</b>찬송 고르기와 예배 순서지</h2>
  <div class="rcl wcard"><p class="wsoft"><b>찬송 추천</b> — 본문과 제목에 맞는 새찬송가를 연결한 AI가 골라 줍니다. 장 번호는 찬송가에서 꼭 확인하세요.</p>
- <div class="bar"><button class="pill" data-shymn>찬송 추천 받기</button>${hy?'<button class="ghost" data-shymnfill>순서지 찬송 칸에 넣기</button><button class="ghost" data-shymndel>추천 지우기</button>':''}</div>
+ <div class="bar"><button class="pill" data-shymn>찬송 추천 받기</button><button class="ghost" data-sshop="hymn">찬송가 구입</button>${hy?'<button class="ghost" data-shymnfill>순서지 찬송 칸에 넣기</button><button class="ghost" data-shymndel>추천 지우기</button>':''}</div>
  ${hy?`<div class="wnote shy">${esc(hy).replace(/\n/g,'<br>')}</div>`:''}
  <p class="wsoft" style="margin-top:14px"><b>예배 순서지</b> — 성경 봉독과 설교 제목은 비워 두면 자동으로 채워집니다.</p>
  <div class="worder"><label>교회 이름<input data-wf="church" value="${esc(s.church||'')}"></label><label>설교자<input data-wf="preacher" value="${esc(s.preacher||'')}"></label><label>설교 제목<input data-wf="title" value="${esc(s.title||'')}"></label></div>
@@ -79,10 +80,70 @@ const audList=(k)=>{k=k||wKey(worDate());const a=(LS.get('worAud_'+k,[])||[]).ma
 function audRow(){const k=wKey(worDate()),cur=LS.get('worAud_'+k,[])||[],L=audList(k);
  return `<details class="wrow"${LS.get('sAudOpen',0)?' open':''}><summary><span class="wrl">대상</span><span class="wrv${L.length?'':' none'}">${L.length?esc(L.join(' · ')):'정하지 않음'}</span></summary><div class="wopts"><p class="wogrp">여러 개 고를 수 있습니다</p>${WAUD.map(f=>`<button class="wopt${cur.includes(f[0])?' on':''}" data-saud="${f[0]}"><b>${esc(f[1])}</b><small>${esc(f[2])}</small></button>`).join('')}
  <label class="saudx">직접 쓰기<input data-saudx value="${esc(LS.get('worAudX_'+k,'')||'')}" placeholder="예: 장례 유가족, 군인, 병원 환우"></label></div></details>`}
-function audAsk(){const k=wKey(worDate()),ids=LS.get('worAud_'+k,[])||[],L=audList(k);if(!L.length)return '';const g=ids.map(id=>(WAUD.find(x=>x[0]===id)||[])[3]).filter(Boolean);
+function audAsk(){return audAsk0()+serAsk()}
+function audAsk0(){const k=wKey(worDate()),ids=LS.get('worAud_'+k,[])||[],L=audList(k);if(!L.length)return '';const g=ids.map(id=>(WAUD.find(x=>x[0]===id)||[])[3]).filter(Boolean);
  return `- 설교 대상: ${L.join(', ')} — 낱말 수준, 예화 종류, 적용을 이 대상에 맞추기${g.length?' ('+g.join('; ')+')':''}\n`}
-const audLine=()=>{const L=audList();return L.length?'설교 대상: '+L.join(', ')+'\n':''};
+const audLine=()=>{const L=audList();return (L.length?'설교 대상: '+L.join(', ')+'\n':'')+serLine()};
 const audCrit=()=>audList().length?' / 대상에 맞는가(낱말·예화·적용이 '+audList().join(', ')+'에게 닿는가)':'';
+
+
+// ---------- 성경·찬송가 구입 (2026-12-16 목사님 요청) — 가게 찾기 링크만, 결제는 가게에서 ----------
+const PTX=['gen','exo','lev','num','deu','jos','jdg','rut','1sa','2sa','1ki','2ki','1ch','2ch','ezr','neh','est','job','psa','pro','ecc','sng','isa','jer','lam','ezk','dan','hos','jol','amo','oba','jnh','mic','nam','hab','zep','hag','zec','mal','mat','mrk','luk','jhn','act','rom','1co','2co','gal','eph','php','col','1th','2th','1ti','2ti','tit','phm','heb','jas','1pe','2pe','1jn','2jn','3jn','jud','rev'];
+const bsUrl=(i,c)=>`https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${PTX[i]||'gen'}&chap=${c||1}`;
+const SHOP={bible:{t:'성경 구입',q:'개역개정 성경',en:'Korean Bible',off:['대한성서공회 성경 목록 (판·크기 보기)','https://www.bskorea.or.kr/prog/catalogue_list.php?cat1=1']},
+ hymn:{t:'찬송가 구입',q:'새찬송가',en:'Korean hymnal',off:null}};
+function shopSheet(kind){const S=SHOP[kind],q=encodeURIComponent(S.q),qq=encodeURIComponent(S.q+' '+S.en);
+ const L=[['미국에서 — 아이북파크 (미주 한국 서점)',`https://ibookpark.com/search?q=${q}`],['미국에서 — 아마존',`https://www.amazon.com/s?k=${qq}`],['한국에서 — 알라딘',`https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=All&SearchWord=${q}`],['한국에서 — 예스24',`https://www.yes24.com/Product/Search?query=${q}`]];
+ if(S.off)L.unshift(S.off);
+ const dig=kind==='bible'?`<p class="wsoft" style="margin-top:14px"><b>다른 번역을 앱에서 쓰려면</b><br>이 앱에는 저작권이 끝난 「개역한글」이 들어 있습니다. 「개역개정」·「새번역」은 대한성서공회 저작권이 있어, 앱에 넣으려면 대한성서공회의 사용 허가가 필요합니다. 그 전까지는 대한성서공회 홈페이지에서 무료로 읽을 수 있습니다.</p><div class="sshop"><a class="ghost" href="${bsUrl(bpos.i,bpos.c)}" target="_blank" rel="noopener">개역개정으로 읽기 (대한성서공회, 무료) ↗</a><a class="ghost" href="https://www.bskorea.or.kr/prog/catalogue_list.php?cat1=11" target="_blank" rel="noopener">디지털 성경 안내 (대한성서공회) ↗</a></div>`:'';
+ sheet(`<h3>${S.t}</h3><p class="wsoft">누르면 가게의 「${esc(S.q)}」 찾기 화면이 열립니다. 고르고 결제하는 것은 가게에서 직접 하세요. ${kind==='bible'?'성경과 찬송가를 한 권으로 묶은 「합본」도 있습니다.':'큰 글씨판, 성경과 묶은 「합본」도 있습니다.'}</p>
+ <div class="sshop">${L.map(([n,u])=>`<a class="ghost" href="${u}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join('')}</div>${dig}<div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`)}
+
+// ---------- 시리즈 설교 (2026-12-16 목사님 요청) ----------
+// 시리즈: {id,name,svc,start(yyyy-mm-dd),n,scope,goal,items:[{t,ref,core}]}
+const SER=()=>LS.get('sSeries',[])||[];const serSave=l=>LS.set('sSeries',l);
+const serStep=v=>v==='dawn'?1:7;
+function serDate(S,i){const [y,m,d]=S.start.split('-').map(Number);return new Date(y,m-1,d+i*serStep(S.svc),12)}
+const serKey=(S,i)=>{const x=isoOf(serDate(S,i));return S.svc==='sun'?x:S.svc+'-'+x};
+// 지금 고른 날이 어느 시리즈 몇 편인지
+function serOfDay(){const k=wKey(worDate());for(const S of SER())for(let i=0;i<S.n;i++)if(serKey(S,i)===k)return {S,i};return null}
+function serAsk(){const x=serOfDay();if(!x)return '';const {S,i}=x,it=S.items[i]||{},pv=S.items[i-1],nx=S.items[i+1];
+ return `- 시리즈 설교: 「${S.name}」 ${S.n}편 중 ${i+1}편${S.scope?' (범위·주제: '+S.scope+')':''}${S.goal?' — 시리즈 목표: '+S.goal:''}${it.core?' — 이번 편의 핵심: '+it.core:''}${pv&&pv.t?' — 앞 편: 「'+pv.t+'」':''}${nx&&nx.t?' — 다음 편: 「'+nx.t+'」':''}. 앞뒤 편과 겹치지 않게, 시리즈 흐름 안에서 이번 편의 자리를 살리기\n`}
+const serLine=()=>{const x=serOfDay();return x?`시리즈: 「${x.S.name}」 ${x.i+1}/${x.S.n}편\n`:''};
+function serCard(){const x=serOfDay();if(!x)return '';const {S,i}=x,it=S.items[i]||{};
+ return `<div class="rcl wcard sser"><p class="wsoft"><b>시리즈 「${esc(S.name)}」 ${i+1} / ${S.n}편</b>${it.core?' — '+esc(it.core):''}</p><div class="bar"><button class="ghost" data-sseropen="${S.id}">시리즈 보기</button></div></div>`}
+function serListHtml(){const L=SER(),open=LS.get('sSerOpen','');
+ return `<div class="rcl wcard"><p class="wsoft"><b>시리즈 설교</b> — 여러 주에 걸친 연속 설교를 한 번에 계획합니다. AI가 편마다 본문·제목·핵심을 제안하고, 「계획표에 넣기」를 누르면 날짜마다 들어갑니다.</p>
+ <div class="bar"><button class="pill" data-sernew>＋ 새 시리즈</button></div>
+ ${L.map(S=>`<button class="wk52row${S.id===open?' on':''}" data-sseropen="${S.id}"><small>${wSvcName(S.svc)} · ${S.start.slice(5).replace('-','/')}부터 · ${S.n}편</small> ${esc(S.name)}</button>`).join('')}</div>
+ ${L.find(S=>S.id===open)?serDetail(L.find(S=>S.id===open)):''}`}
+function serDetail(S){const rows=Array.from({length:S.n},(_,i)=>{const it=S.items[i]||{},d=serDate(S,i);
+  return `<div class="serrow"><b>${i+1}편 · ${dLabel(d)}</b><input data-seri="${i}" data-serf="t" value="${esc(it.t||'')}" placeholder="제목"><input data-seri="${i}" data-serf="ref" value="${esc(it.ref||'')}" placeholder="본문 (예: 롬 1:1-17)"><input data-seri="${i}" data-serf="core" value="${esc(it.core||'')}" placeholder="핵심 한 문장"></div>`}).join('');
+ return `<div class="rcl wcard sserd" data-serid="${S.id}"><h3 style="margin:0 0 6px">${esc(S.name)}</h3><p class="wsoft">${wSvcName(S.svc)} · ${S.start} 부터 ${S.n}편${S.scope?' · '+esc(S.scope):''}${S.goal?'<br>목표: '+esc(S.goal):''}</p>
+ <div class="bar"><button class="pill" data-serai>AI에게 시리즈 계획 받기</button><button class="ghost" data-sercopy>질문만 복사</button></div>
+ <details class="wdet"><summary>AI 답 붙여 넣기</summary><textarea data-serpaste rows="5" placeholder="1편 | 본문 | 제목 | 핵심 — 한 줄에 한 편"></textarea><div class="bar"><button class="ghost" data-serparse>표에 넣기</button></div></details>
+ <div class="serrows">${rows}</div>
+ <div class="bar"><button class="pill" data-serapply>계획표에 넣기</button><button class="ghost" data-serprint>시리즈 인쇄·PDF</button><button class="ghost" data-seredit>고치기</button><button class="ghost" data-serdel>삭제</button></div>
+ <p class="wsoft">「계획표에 넣기」는 날짜마다 제목과 본문을 넣습니다. 주일 시리즈는 그날 교회력 본문 대신 시리즈 본문을 씁니다.</p></div>`}
+function serSheet(id){const S=SER().find(x=>x.id===id)||{svc:wSvc()==='sp'?'sun':wSvc(),start:isoOf(worDate()),n:6};
+ sheet(`<h3>${id?'시리즈 고치기':'새 시리즈'}</h3><div class="wor">
+ <label>시리즈 이름<input id="serN" value="${esc(S.name||'')}" placeholder="예: 로마서 강해 — 복음의 능력"></label>
+ <p class="wsoft" style="margin:6px 0 2px">예배</p><div class="wpick" id="serV">${WSVC.filter(x=>x[0]!=='sp').map(([v,n])=>`<button class="${v===S.svc?'on':''}" data-sersvc="${v}">${n}</button>`).join('')}</div>
+ <label>시작 날짜<input type="date" id="serD" value="${esc(S.start)}"></label><label>몇 편<input type="number" id="serC" min="2" max="52" value="${S.n||6}"></label>
+ <label>범위 또는 주제<input id="serS" value="${esc(S.scope||'')}" placeholder="예: 로마서 1~8장 / 주기도문 / 예수님의 비유"></label>
+ <label>시리즈 목표 (있으면)<input id="serG" value="${esc(S.goal||'')}" placeholder="예: 복음의 기초를 새롭게 세우기"></label></div>
+ <div class="bar"><button class="pill" data-sersave="${esc(id||'')}">저장</button><button class="ghost" data-sheetclose>닫기</button></div>`)}
+function serPrompt(S){const L=audList();
+ return `[시리즈 설교 계획] 시리즈 이름: ${S.name}
+예배: ${wSvcName(S.svc)} · ${S.n}편 · ${S.start}부터 ${serStep(S.svc)===1?'매일':'매주'}
+${S.scope?'범위·주제: '+S.scope+'\n':''}${S.goal?'시리즈 목표: '+S.goal+'\n':''}${L.length?'설교 대상: '+L.join(', ')+'\n':''}
+위 시리즈를 ${S.n}편으로 나누어 계획해 주세요. 편마다 본문(성경 구절, 한국어 약자 예: 롬 1:1-17), 설교 제목, 핵심 한 문장을 주세요. 앞 편에서 다음 편으로 흐름이 이어지고, 마지막 편에서 시리즈가 마무리되게 해 주세요. 설교 원고는 쓰지 마세요.
+형식(꼭 지키기): 한 줄에 한 편, 다른 말 없이
+1편 | 본문 | 제목 | 핵심 한 문장
+표현: 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵'. 한국어로.`}
+function serParse(t){const out=[];for(const ln of String(t||'').split('\n')){const m=ln.replace(/^[\s*#>-]+/,'').match(/^(\d+)\s*편?\s*[|｜:.)]\s*([^|｜]+)[|｜]\s*([^|｜]+?)\s*(?:[|｜]\s*(.+))?$/);if(m)out[+m[1]-1]={ref:m[2].trim(),t:m[3].trim().replace(/^[「『"“]|[」』"”]$/g,''),core:(m[4]||'').trim()}}return out}
+function serPrintHtml(S){return `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${esc(S.name)}</title><style>body{font-family:"Noto Sans KR",sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0 0 4px}p{color:#555;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid #bbb;padding:6px;text-align:left;vertical-align:top}th{background:#f1ece2}</style>
+ <h1>${esc(S.name)}</h1><p>${wSvcName(S.svc)} · ${S.n}편${S.scope?' · '+esc(S.scope):''}${S.goal?' · 목표: '+esc(S.goal):''}</p><table><tr><th>편</th><th>날짜</th><th>본문</th><th>제목</th><th>핵심</th></tr>${Array.from({length:S.n},(_,i)=>{const it=S.items[i]||{};return `<tr><td>${i+1}</td><td>${dLabel(serDate(S,i))}</td><td>${esc(it.ref||'')}</td><td>${esc(it.t||'')}</td><td>${esc(it.core||'')}</td></tr>`}).join('')}</table><script>onload=()=>setTimeout(()=>print(),300)<\/script></html>`}
 
 // ---------- 원고 내보내기 ----------
 function msData(){const d=worDate(),k=wKey(d),I=wSvcInfo(d),E=sermOf(d),s=worState();
@@ -147,7 +208,8 @@ function bibleTabHtml(){const d=worDate(),I=wSvcInfo(d);
  <input id="sbQ" placeholder="예: 요 3:16, 시편 23" aria-label="구절 찾기"><button class="ghost" data-sbgo>찾기</button><span class="bver">개역한글</span></div>
  ${I.txt?`<p class="wsoft sbtxt">준비 중인 설교 본문: <button class="bref" data-bref="${esc(I.txt)}" data-btitle="${esc(I.head||'')}">${esc(I.txt)}</button></p>`:''}
  <div id="btext" class="btext"><p class="empty">불러오는 중…</p></div>
- <div class="bar bnavbar"><button class="ghost" data-sbstep="-1">◀ 앞 장</button><button class="ghost" data-sbstep="1">다음 장 ▶</button></div></section>`}
+ <div class="bar bnavbar"><button class="ghost" data-sbstep="-1">◀ 앞 장</button><button class="ghost" data-sbstep="1">다음 장 ▶</button></div>
+ <div class="bar"><button class="ghost" data-sgae>이 장을 개역개정으로 보기 ↗</button><button class="ghost" data-sshop="bible">성경 구입·다른 번역</button><button class="ghost" data-sshop="hymn">찬송가 구입</button></div><p class="wsoft">앱 안의 성경은 개역한글입니다. 개역개정·새번역은 대한성서공회 홈페이지에서 열립니다.</p></section>`}
 async function bibleFind(q){const X=await bIndex();if(!X)return false;q=String(q).trim().replace(/[.,]/g,' ');const m=q.match(/^(.+?)\s*(\d+)\s*(?:장|편)?\s*(?:[:：]\s*(\d+))?\s*(?:절)?\s*$/)||q.match(/^(\D+)$/);if(!m)return false;
  const nm=m[1].replace(/\s/g,''),full=BABR[nm]||nm;let i=X.books.findIndex(b=>b[0]===full||b[1]===nm);if(i<0){const c=X.books.map((b,k)=>b[0].startsWith(full)?k:-1).filter(k=>k>=0);if(c.length===1)i=c[0]}
  if(i<0)return false;const c=Math.max(1,Math.min(X.books[i][2],+(m[2]||1)));bpos={i,c};LS.set('bpos',bpos);if(m[3])window._shl={i,c,v:+m[3]};return true}
@@ -157,15 +219,16 @@ function planDates(){const v=wSvc(),n=+LS.get('sPlanN',13),base=new Date();let d
  if(v==='sun')d=worSunday(d);else if(v==='wed'||v==='fri'){const wd=v==='wed'?3:5;d.setDate(d.getDate()+((wd-d.getDay()+7)%7))}
  const step=v==='dawn'?1:7;for(let i=0;i<n;i++){out.push(new Date(d));d.setDate(d.getDate()+step)}return out}
 function planRow(d){const k=wKey(d),I=wSvcInfo(d),rk=rclKey(d)||{key:'',name:''},[,cc]=litColor(rk.key),E=sermOf(d),ms=String(LS.get('worMs_'+k,'')||'').trim(),ev=worEvalParse(LS.get('worEval_'+k,'')),p=postOf(k),t=LS.get('worPlanT_'+k,'')||(E&&E.title)||'';
- const badge=(on,txt)=>`<span class="pbadge${on?' on':''}">${txt}</span>`;
+ const sx=(()=>{for(const S of SER())for(let i=0;i<S.n;i++)if(serKey(S,i)===k)return S.name+' '+(i+1)+'/'+S.n;return ''})(),badge=(on,txt)=>`<span class="pbadge${on?' on':''}">${txt}</span>`;
  return `<div class="plrow" style="--lc:${cc}"><button class="pldate" data-splgo="${isoOf(d)}"><b>${dLabel(d)}</b><small>${esc(I.v==='sun'?rk.name:I.head||I.kind)}</small></button>
  <div class="plmain"><input data-splant="${k}" value="${esc(t)}" placeholder="설교 제목 (미정)"><small>${esc(I.txt||'본문 미정')}${audList(k).length?' · 대상 '+esc(audList(k).join(', ')):''}</small>
- <div>${badge(!!(E&&(E.outline||E.title)),'개요')}${badge(!!ms,'원고')}${badge(!!ev.score,ev.score?'평점 '+ev.score:'평가')}${badge(!!(p.resp||p.place),'기록')}</div></div></div>`}
+ <div>${badge(!!(E&&(E.outline||E.title)),'개요')}${badge(!!ms,'원고')}${badge(!!ev.score,ev.score?'평점 '+ev.score:'평가')}${badge(!!(p.resp||p.place),'기록')}${sx?`<span class="pbadge on">시리즈 ${esc(sx)}</span>`:''}</div></div></div>`}
 function planHtml(){const v=wSvc(),n=+LS.get('sPlanN',13);
  return `<section class="wor splan"><h2 class="wh">설교 계획표</h2><div class="rcl wcard">
  <div class="wpick wsvc">${WSVC.filter(x=>x[0]!=='sp').map(([id,nm])=>`<button class="${id===v?'on':''}" data-splsvc="${id}">${nm}</button>`).join('')}</div>
  <p class="wsoft">${v==='sun'?'교회력 본문이 자동으로 나옵니다.':v==='dawn'?'새벽 기도회 본문 방식은 준비 화면에서 정합니다.':'연속 강해·주제는 준비 화면에서 정합니다.'} 제목을 미리 적어 두면 AI 질문에도 들어갑니다. 날짜를 누르면 그날 준비 화면으로 갑니다. 특별 예배는 준비 화면에서 날짜를 고르세요.</p>
  <div class="wpick">${[[13,'석 달'],[26,'반 년'],[52,'한 해']].map(([x,nm])=>`<button class="${x===n?'on':''}" data-splan="${x}">${nm}</button>`).join('')}<button data-splprint>계획표 인쇄·PDF</button></div></div>
+ ${serListHtml()}
  <div class="pllist">${planDates().map(planRow).join('')}</div></section>`}
 function planPrintHtml(){const v=wSvc(),rows=planDates().map(d=>{const k=wKey(d),I=wSvcInfo(d),rk=rclKey(d)||{name:''},E=sermOf(d);return [dLabel(d),I.v==='sun'?rk.name:I.head||I.kind,I.txt||'',LS.get('worPlanT_'+k,'')||(E&&E.title)||'']});
  return `<!doctype html><html lang="ko"><meta charset="utf-8"><title>${wSvcName(v)} 설교 계획표</title><style>body{font-family:"Noto Sans KR",sans-serif;margin:24px;color:#111}h1{font-size:20px}table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{border:1px solid #bbb;padding:6px;text-align:left;vertical-align:top}th{background:#f1ece2}</style>
@@ -205,6 +268,7 @@ function setSheet(){const th=LS.get('theme','light'),own=!!LS.get('owner',0);
  <p class="wsoft"><b>내 AI 연결</b> — 키는 이 기기 안에만 저장됩니다.</p><div class="wpick">${['claude','chatgpt','gemini'].map(id=>`<button data-wconn="${id}">${WAPI[id].n}${wapiKey(id)?' ✓':''}</button>`).join('')}</div>
  <p class="wsoft"><b>내 자료 보관</b> — 설교 노트·원고·평가·계획표·예화·기록을 파일 하나로 내보내고, 다른 기기에서 가져옵니다. (AI 키는 넣지 않습니다)</p>
  <div class="bar"><button class="pill" data-sexport>내보내기 (백업 파일)</button><button class="ghost" data-simport>가져오기</button></div>
+ <p class="wsoft"><b>성경·찬송가 구입</b></p><div class="bar"><button class="ghost" data-sshop="bible">성경 구입</button><button class="ghost" data-sshop="hymn">찬송가 구입</button></div>
  <p class="wsoft"><b>도움말</b></p><div class="bar"><button class="ghost" data-sintro>처음 안내 다시 보기</button>${own?'<span class="chip soft">목사님 ✓</span>':'<button class="ghost" data-wowner>목사님 코드</button>'}</div>
  <p class="wsoft">주찬양 플레이어와 같은 기기·같은 브라우저에서 쓰면 설교 노트를 함께 씁니다. <a href="../" target="_blank" rel="noopener">주찬양 플레이어 열기</a></p></div>
  <div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`)}
@@ -226,6 +290,28 @@ function introSheet(i=0){const [h,b]=INTRO2[i],last=i===INTRO2.length-1;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wk52go]');if(b&&tab!=='prep'){tab='prep';LS.set('sTab','prep');setTimeout(()=>scrollTo(0,0),0)}},true);
 document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-stab]')){goTab(b.dataset.stab);return}
+ if(b=e.target.closest('[data-sshop]')){shopSheet(b.dataset.sshop);return}
+ if(e.target.closest('[data-sgae]')){window.open(bsUrl(bpos.i,bpos.c),'_blank','noopener');return}
+ if(e.target.closest('[data-sernew]')){serSheet('');return}
+ if(e.target.closest('[data-seredit]')){serSheet(LS.get('sSerOpen',''));return}
+ if(b=e.target.closest('[data-sersvc]')){document.querySelectorAll('[data-sersvc]').forEach(x=>x.classList.toggle('on',x===b));return}
+ if(b=e.target.closest('[data-sersave]')){const id=b.dataset.sersave||('s'+Date.now().toString(36)),L=SER(),old=L.find(x=>x.id===id)||{items:[]},v=(document.querySelector('[data-sersvc].on')||{}).dataset;
+  const S={id,name:($('#serN').value||'').trim(),svc:(v&&v.sersvc)||'sun',start:$('#serD').value||isoOf(worDate()),n:Math.max(2,Math.min(52,+$('#serC').value||6)),scope:($('#serS').value||'').trim(),goal:($('#serG').value||'').trim(),items:old.items||[]};
+  if(!S.name){toast('시리즈 이름을 써 주세요');return}const i=L.findIndex(x=>x.id===id);if(i>=0)L[i]=S;else L.unshift(S);serSave(L);LS.set('sSerOpen',id);$('#sheet').classList.remove('open');toast('저장했습니다');goTab('plan');return}
+ if(b=e.target.closest('[data-sseropen]')){const id=b.dataset.sseropen;LS.set('sSerOpen',tab==='plan'&&LS.get('sSerOpen','')===id?'':id);goTab('plan');return}
+ if(e.target.closest('[data-serdel]')){const id=LS.get('sSerOpen','');if(!(await askYes('이 시리즈 계획을 삭제할까요? (계획표에 이미 넣은 제목·본문은 남습니다)')))return;serSave(SER().filter(x=>x.id!==id));LS.set('sSerOpen','');render();return}
+ if(e.target.closest('[data-serprint]')){const S=SER().find(x=>x.id===LS.get('sSerOpen',''));if(S)openPrint(serPrintHtml(S));return}
+ if(e.target.closest('[data-sercopy]')){const S=SER().find(x=>x.id===LS.get('sSerOpen',''));if(S)worCopy(serPrompt(S));return}
+ if(e.target.closest('[data-serparse]')){const id=LS.get('sSerOpen',''),L=SER(),S=L.find(x=>x.id===id),r=serParse(($('[data-serpaste]')||{}).value);if(!S)return;if(!r.filter(Boolean).length){toast('「1편 | 본문 | 제목 | 핵심」 줄을 찾지 못했습니다');return}r.forEach((x,i)=>{if(x&&i<S.n)S.items[i]=x});serSave(L);render();toast('표에 넣었습니다');return}
+ if(b=e.target.closest('[data-serai]')){const id=LS.get('sSerOpen',''),L=SER(),S=L.find(x=>x.id===id);if(!S)return;const q=serPrompt(S),ai=worAI();
+  if(!worConnected(ai)){await worCopy(q);toast('질문을 복사했습니다. 내 AI에 붙여 넣고 답을 「AI 답 붙여 넣기」에 넣으세요');return}
+  const old=b.innerHTML;b.disabled=true;b.textContent='계획하는 중… (30초~1분)';
+  try{const t=await worRunAI(ai,q),r=serParse(t);if(!r.filter(Boolean).length){b.disabled=false;b.innerHTML=old;const ta=$('[data-serpaste]');if(ta){ta.value=t;ta.closest('details').open=true}toast('답의 형식이 달라 붙여 넣기 칸에 두었습니다');return}r.forEach((x,i)=>{if(x&&i<S.n)S.items[i]=x});serSave(L);toast('시리즈 계획을 받았습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
+  render();return}
+ if(e.target.closest('[data-serapply]')){const S=SER().find(x=>x.id===LS.get('sSerOpen',''));if(!S)return;let n=0;
+  for(let i=0;i<S.n;i++){const it=S.items[i]||{},k=serKey(S,i);if(it.t){LS.set('worPlanT_'+k,it.t);n++}if(it.ref)LS.set('worTxt_'+k,it.ref)}
+  LS.set('worSvc',S.svc);toast(n?`${n}편을 계획표에 넣었습니다`:'넣을 제목이 없습니다');render();return}
+
  if(b=e.target.closest('[data-saud]')){const k='worAud_'+wKey(worDate()),a=LS.get(k,[])||[],id=b.dataset.saud;LS.set(k,a.includes(id)?a.filter(x=>x!==id):[...a,id]);LS.set('sAudOpen',1);render();return}
  if(e.target.closest('[data-sset]')){setSheet();return}
  if(b=e.target.closest('[data-sth]')){LS.set('theme',b.dataset.sth);themeApply();setSheet();return}
@@ -279,6 +365,7 @@ document.addEventListener('click',async e=>{let b;
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset&&t.dataset.spost){const k=wKey(worDate()),p=postOf(k);p[t.dataset.spost]=t.value;p.at=new Date().toLocaleString('ko-KR');LS.set('worPost_'+k,p);return}
  if(t.dataset&&t.dataset.saudx!==undefined){LS.set('worAudX_'+wKey(worDate()),t.value);return}
+ if(t.dataset&&t.dataset.seri!==undefined){const L=SER(),S=L.find(x=>x.id===LS.get('sSerOpen',''));if(!S)return;const i=+t.dataset.seri;S.items[i]=Object.assign({},S.items[i]||{},{[t.dataset.serf]:t.value});serSave(L);return}
  if(t.dataset&&t.dataset.splant!==undefined){LS.set('worPlanT_'+t.dataset.splant,t.value.trim());return}
  if(t.matches&&t.matches('[data-sillq]')){LS.set('sIllQ',t.value);const f=t.value.trim().toLowerCase(),l=document.getElementById('sillist');if(l)l.innerHTML=illList(ILL().filter(x=>!f||[x.t,x.x,x.tags,x.src].join(' ').toLowerCase().includes(f)));return}});
 document.addEventListener('change',async e=>{const t=e.target;
