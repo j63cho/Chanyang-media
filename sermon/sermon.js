@@ -189,7 +189,7 @@ function scoreTrack(t){if(hasScore0(t))return t;const k=String(t.src||'').split(
 const hasScore=t=>!!scoreTrack(t);
 function songSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t){toast('곡을 찾지 못했습니다');return}const T={...t,album:a},k=aid+'|'+n;
  sheet(`<h3>${esc(label(T))}</h3><p class="wsoft">${esc(a.title||'')}${t.info?' · '+esc(t.info):''}</p>
- <div class="bar"><button class="pill" data-splay="${esc(k)}">${sauKey===k&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>${hasScore(T)?`<button class="ghost" data-sscore="${esc(k)}">악보</button>`:'<span class="wsoft">이 곡은 아직 악보가 없습니다</span>'}<button class="ghost" data-sownadd="${esc(a.title+' · '+(t.title||''))}">순서지에 넣기</button></div>
+ <div class="bar">${t.lyr&&t.lyr.length?`<button class="ghost" data-svopen="${esc(k)}|lyr">가사</button>`:''}<button class="pill" data-splay="${esc(k)}">${sauKey===k&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>${hasScore(T)?`<button class="ghost" data-sscore="${esc(k)}">악보</button>`:'<span class="wsoft">이 곡은 아직 악보가 없습니다</span>'}<button class="ghost" data-sownadd="${esc(a.title+' · '+(t.title||''))}">순서지에 넣기</button></div>
  <div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`)}
 async function scoreSheet(aid,n){const a0=album(aid),t0=a0&&(a0.tracks||[]).find(x=>String(x.n)===String(n));if(!t0)return;const T=scoreTrack({...t0,album:a0});if(!T)return;const a=T.album,t=T,nn=String(t.n).padStart(2,'0'),base=`${a.media}/score/${nn}/`;
  const head=`<h3>${esc(label({...t,album:a}))}</h3><p class="wsoft">${esc(a.title||'')} · 악보</p>`;sheet(head+'<p class="empty">악보를 불러오는 중…</p>');
@@ -203,12 +203,44 @@ async function scoreSheet(aid,n){const a0=album(aid),t0=a0&&(a0.tracks||[]).find
  sheet(head+`<div class="sscore">${body}</div><div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`);$('#sheetIn').scrollTop=0}
 function ownHtml(d){const L=ownSongs(d);
  return `<div class="sown"><p class="wsoft"><b>내 찬송가 (조재원)</b> — 주찬양 플레이어에 있는 곡 가운데 이 날·이 본문과 이어지는 곡입니다. 들어 보고 악보도 볼 수 있습니다.</p>
- ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><span class="sownb">${(t.src||t.album.media)?`<button class="ghost" data-splay="${esc(t.album.id)}|${esc(t.n)}">${sauKey===t.album.id+'|'+t.n&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>`:''}${hasScore(t)?`<button class="ghost" data-sscore="${esc(t.album.id)}|${esc(t.n)}">악보</button>`:'<small class="wsoft snosc">악보 준비 중</small>'}<button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></span></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
+ ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><span class="sownb">${t.lyr&&t.lyr.length?`<button class="ghost" data-svopen="${esc(t.album.id)}|${esc(t.n)}|lyr">가사</button>`:''}${(t.src||t.album.media)?`<button class="ghost" data-splay="${esc(t.album.id)}|${esc(t.n)}">${sauKey===t.album.id+'|'+t.n&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>`:''}${hasScore(t)?`<button class="ghost" data-sscore="${esc(t.album.id)}|${esc(t.n)}">악보</button>`:'<small class="wsoft snosc">악보 준비 중</small>'}<button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></span></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
 
 // ---------- AI가 덧붙이는 말 걸러 내기 (2026-12-16 목사님 요청: 이런 말은 사용자에게 보이지 않게) ----------
 const AIMETA=/(기억에\s*(의존|기대|의지)|대조해\s*(주|보)|한\s*번\s*더\s*(확인|대조)해|확인해\s*주(세요|시기)|확인하시기\s*바랍|참고하시기\s*바랍|도움이\s*되(셨|시|었)으면|더\s*필요하시면|말씀해\s*주시면|AI(로서|인\s*저)|정확하지\s*않을\s*수\s*있)/;
 function cleanAI(t){return String(t||'').split('\n').filter(l=>!AIMETA.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 const _worRunAI=worRunAI;worRunAI=async function(id,q){return cleanAI(await _worRunAI(id,q))};
+
+
+// ---------- 곡 보기 (2026-12-16): 주찬양 플레이어처럼 가사·악보를 소리에 맞춰 ----------
+const SV={on:0,k:'',T:null,S:null,sys:null,tab:'lyr',iv:0,li:-1,si:-1,mi:-1};
+const fmtT=x=>{x=Math.max(0,x|0);return (x/60|0)+':'+String(x%60).padStart(2,'0')};
+async function svOpen(aid,n,tab){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t)return;const T={...t,album:a},k=aid+'|'+n;
+ SV.on=1;SV.k=k;SV.T=T;SV.S=null;SV.sys=null;SV.li=SV.si=SV.mi=-1;SV.tab=tab||(T.lyr&&T.lyr.length?'lyr':'sc');
+ if(sauKey!==k){SAU.src=tSrc(T);sauKey=k}
+ const ST=scoreTrack(T);if(ST){const nn=String(ST.n).padStart(2,'0'),base=`${ST.album.media}/score/${nn}/`;try{const r=await fetch(base+'s.json',{cache:'no-store'});if(r.ok){SV.S=await r.json();SV.S.base=base}}catch(e){}if(!SV.S)SV.S={base,pages:0}}
+ svDraw();$('#songv').hidden=false;document.body.classList.add('pulon');clearInterval(SV.iv);SV.iv=setInterval(svTick,200);svTick()}
+function svClose(){SV.on=0;clearInterval(SV.iv);$('#songv').hidden=true;$('#songv').innerHTML='';document.body.classList.remove('pulon');sauSync()}
+function svLyrHtml(T){const L=T.lyr||[];if(!L.length)return '<p class="empty">가사가 없는 곡입니다.</p>';let h='',prev='';
+ L.forEach((x,i)=>{if(x[0]&&x[0]!==prev){h+=`<h4 class="svv">${esc(x[0])}</h4>`;prev=x[0]}if(x[1]||x[2])h+=`<p class="svl" data-li="${i}"><span>${esc(x[1]||'')}</span>${x[2]?`<small>${esc(x[2])}</small>`:''}</p>`});return h}
+function svScHtml(){const S=SV.S;if(!S)return '<p class="empty">이 곡은 아직 악보가 없습니다.</p>';
+ if(Array.isArray(S.m)&&S.m.length){if(!SV.sys){const sys=[];S.m.forEach((q,j)=>{const L=sys[sys.length-1];if(L&&L.p===q[1]&&Math.abs(L.y-q[3])<0.01){L.x1=Math.max(L.x1,q[2]+q[4]);L.h=Math.max(L.h,q[5])}else sys.push({p:q[1],y:q[3],h:q[5],x0:q[2],x1:q[2]+q[4],j})});
+   for(const L of sys){L.top=Math.max(0,L.y-(S.pt??0.07));L.bot=Math.min(1,L.y+L.h+(S.pb??0.03));L.l=Math.max(0,Math.min(L.x0-0.12,0.03));L.r=Math.min(1,L.x1+0.01)}SV.sys=sys}
+  const v=S.v?'?v='+S.v:'';return SV.sys.map((L,k)=>{const cw=L.r-L.l,ch=L.bot-L.top;return `<div class="ssys svsys" id="svs${k}" style="aspect-ratio:${cw}/${(ch*(S.ratio||1.414)).toFixed(4)}"><img src="${S.base}p${L.p+1}.webp${v}" alt="" style="width:${100/cw}%;left:${-L.l/cw*100}%;top:${-L.top/ch*100}%"></div>`}).join('')}
+ return Array.from({length:12},(_,i)=>`<img class="spage" src="${S.base}p${i+1}.webp" alt="" onerror="this.remove()">`).join('')}
+function svDraw(){const T=SV.T,el=$('#songv'),hasSc=!!SV.S;
+ el.innerHTML=`<div class="svbar"><button data-svx aria-label="닫기">✕</button><div class="svt"><b>${esc(label(T))}</b><small>${esc(T.album.title||'')}</small></div></div>
+ <div class="svtabs"><button class="${SV.tab==='lyr'?'on':''}" data-svtab="lyr">가사</button><button class="${SV.tab==='sc'?'on':''}" data-svtab="sc"${hasSc?'':' disabled'}>악보${hasSc?'':' (준비 중)'}</button></div>
+ <div class="svbody" id="svbody">${SV.tab==='lyr'?svLyrHtml(T):svScHtml()}</div>
+ <div class="svctl"><button data-svplay id="svplay">▶</button><span id="svcur">0:00</span><input type="range" id="svpos" min="0" max="1000" value="0" aria-label="위치"><span id="svdur">${fmtT(T.dur||0)}</span><button data-sownadd="${esc(T.album.title+' · '+(T.title||''))}">순서지에</button></div>`;SV.li=SV.si=SV.mi=-1}
+function svTick(){if(!SV.on)return;const t=SAU.currentTime||0,d=SAU.duration||SV.T.dur||0,b=$('#svplay');if(b)b.textContent=SAU.paused?'▶':'⏸';
+ const c=$('#svcur');if(c)c.textContent=fmtT(t);const pos=$('#svpos');if(pos&&!SV.seek&&d)pos.value=Math.round(t/d*1000);if(d){const e=$('#svdur');if(e)e.textContent=fmtT(d)}
+ const body=$('#svbody');if(!body)return;
+ if(SV.tab==='lyr'&&SV.T.lyt){let i=-1;SV.T.lyt.forEach((x,j)=>{if(x<=t+0.15)i=j});if(i!==SV.li){SV.li=i;body.querySelectorAll('.svl').forEach(p=>p.classList.toggle('on',+p.dataset.li===i));const p=body.querySelector(`.svl[data-li="${i}"]`);if(p&&!SAU.paused)p.scrollIntoView({block:'center',behavior:'smooth'})}}
+ if(SV.tab==='sc'&&SV.sys&&SV.S.m){const M=SV.S.m;let i=0;for(let j=0;j<M.length;j++){if(M[j][0]<=t+0.1)i=j;else break}
+  let si=0;SV.sys.forEach((L,k)=>{if(L.j<=i)si=k});
+  if(si!==SV.si){SV.si=si;body.querySelectorAll('.svsys').forEach((x,k)=>x.classList.toggle('on',k===si));const h=$('#svs'+si);if(h&&!SAU.paused)h.scrollIntoView({block:'center',behavior:'smooth'})}
+  if(i!==SV.mi){SV.mi=i;const L=SV.sys[si],q=M[i],host=$('#svs'+si);if(L&&q&&host){let hi=$('#svhi');if(!hi||hi.parentNode!==host){if(hi)hi.remove();host.insertAdjacentHTML('beforeend','<div id="svhi"></div>');hi=$('#svhi')}
+   const cw=L.r-L.l,ch=L.bot-L.top;Object.assign(hi.style,{left:((q[2]-L.l)/cw*100)+'%',top:((q[3]-L.top)/ch*100)+'%',width:(q[4]/cw*100)+'%',height:(q[5]/ch*100)+'%'})}}}}
 
 // ---------- 원고 내보내기 ----------
 function msData(){const d=worDate(),k=wKey(d),I=wSvcInfo(d),E=sermOf(d),s=worState();
@@ -475,7 +507,11 @@ document.addEventListener('click',async e=>{let b;
   try{const t0=await worRunAI(id,q),ls=t0.split('\n').filter(l=>/\d{1,3}\s*장/.test(l)),t=ls.length?ls.join('\n'):t0;LS.set('worHymn_'+k,t.trim());toast('찬송 추천을 받았습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
   render();const h=document.getElementById('ws4');if(h)h.scrollIntoView({block:'start'});return}
  if(b=e.target.closest('[data-splay]')){const [a,n]=b.dataset.splay.split('|');sauPlay(a,n);return}
- if(b=e.target.closest('[data-sscore]')){const [a,n]=b.dataset.sscore.split('|');scoreSheet(a,n);return}
+ if(b=e.target.closest('[data-sscore]')){const [a,n]=b.dataset.sscore.split('|');$('#sheet').classList.remove('open');svOpen(a,n,'sc');return}
+ if(b=e.target.closest('[data-svopen]')){const [a,n,tb]=b.dataset.svopen.split('|');$('#sheet').classList.remove('open');svOpen(a,n,tb);return}
+ if(e.target.closest('[data-svx]')){svClose();return}
+ if(b=e.target.closest('[data-svtab]')){SV.tab=b.dataset.svtab;svDraw();svTick();return}
+ if(e.target.closest('[data-svplay]')){SAU.paused?SAU.play().catch(()=>toast('재생하지 못했습니다')):SAU.pause();svTick();return}
  if(b=e.target.closest('[data-sownadd]')){const s=worState(),v=b.dataset.sownadd;let it=s.items.find(x=>/찬양/.test(x.t)&&!String(x.v||'').trim())||s.items.find(x=>/찬송/.test(x.t)&&!String(x.v||'').trim());if(!it){toast('비어 있는 찬양·찬송 칸이 없습니다');return}it.v=v;worSave(s);render();toast('「'+it.t+'」 칸에 넣었습니다');const h=document.getElementById('ws4');if(h)h.scrollIntoView({block:'start'});return}
  if(e.target.closest('[data-shymndel]')){LS.set('worHymn_'+wKey(worDate()),'');render();return}
  if(e.target.closest('[data-shymnfill]')){const l=hymnParse(LS.get('worHymn_'+wKey(worDate()),''));if(!l.length){toast('장 번호를 찾지 못했습니다');return}
@@ -504,13 +540,14 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset&&t.dataset.seri!==undefined){const L=SER(),S=L.find(x=>x.id===LS.get('sSerOpen',''));if(!S)return;const i=+t.dataset.seri;S.items[i]=Object.assign({},S.items[i]||{},{[t.dataset.serf]:t.value});serSave(L);return}
  if(t.dataset&&t.dataset.splant!==undefined){LS.set('worPlanT_'+t.dataset.splant,t.value.trim());return}
  if(t.matches&&t.matches('[data-sillq]')){LS.set('sIllQ',t.value);const f=t.value.trim().toLowerCase(),l=document.getElementById('sillist');if(l)l.innerHTML=illList(ILL().filter(x=>!f||[x.t,x.x,x.tags,x.src].join(' ').toLowerCase().includes(f)));return}});
-document.addEventListener('change',async e=>{const t=e.target;
+document.addEventListener('input',e=>{if(e.target.id==='svpos'){SV.seek=1;const d=SAU.duration||(SV.T&&SV.T.dur)||0;const c=$('#svcur');if(c)c.textContent=fmtT(e.target.value/1000*d)}});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id==='svpos'){const d=SAU.duration||(SV.T&&SV.T.dur)||0;if(d)SAU.currentTime=t.value/1000*d;SV.seek=0;return}
  if(t.matches('[data-ttsvoice]')){LS.set('sTtsVoice',t.value);return}
  if(t.matches('[data-slenx]')){const v=Math.max(0,Math.min(120,+t.value||0));LS.set('worLen_'+wKey(worDate()),v);render();return}
  if(t.matches('[data-sbb]')){bpos={i:+t.value,c:1};LS.set('bpos',bpos);bibleTabLoad();return}
  if(t.matches('[data-sbc]')){bpos={i:bpos.i,c:+t.value};LS.set('bpos',bpos);bibleTabLoad();return}
  if(t.id==='sImport'){const f=t.files&&t.files[0];t.value='';if(f)importData(f);return}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sbQ'){e.preventDefault();const b=document.querySelector('[data-sbgo]');if(b)b.click()}if(e.key==='Escape'&&PUL.on)pulClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SV.on){svClose();return}if(e.key==='Enter'&&e.target.id==='sbQ'){e.preventDefault();const b=document.querySelector('[data-sbgo]');if(b)b.click()}if(e.key==='Escape'&&PUL.on)pulClose()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))$('#sheet').classList.remove('open')});
 
 // ---------- 시작 ----------
