@@ -184,6 +184,10 @@ function sauPlay(aid,n,btn){const a=album(aid),t=a&&(a.tracks||[]).find(x=>Strin
 function sauSync(){document.querySelectorAll('[data-splay]').forEach(b=>{const on=b.dataset.splay===sauKey&&!SAU.paused;b.textContent=on?'■ 멈춤':'▶ 듣기';b.classList.toggle('on',on)})}
 ['play','pause','ended'].forEach(ev=>SAU.addEventListener(ev,sauSync));
 const hasScore=t=>!!(t.album&&t.album.media&&(t.album.scores===true||t.sc));
+function songSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t){toast('곡을 찾지 못했습니다');return}const T={...t,album:a},k=aid+'|'+n;
+ sheet(`<h3>${esc(label(T))}</h3><p class="wsoft">${esc(a.title||'')}${t.info?' · '+esc(t.info):''}</p>
+ <div class="bar"><button class="pill" data-splay="${esc(k)}">${sauKey===k&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>${hasScore(T)?`<button class="ghost" data-sscore="${esc(k)}">악보</button>`:'<span class="wsoft">이 곡은 아직 악보가 없습니다</span>'}<button class="ghost" data-sownadd="${esc(a.title+' · '+(t.title||''))}">순서지에 넣기</button></div>
+ <div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`)}
 async function scoreSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t||!hasScore({...t,album:a}))return;const nn=String(t.n).padStart(2,'0'),base=`${a.media}/score/${nn}/`;
  const head=`<h3>${esc(label({...t,album:a}))}</h3><p class="wsoft">${esc(a.title||'')} · 악보</p>`;sheet(head+'<p class="empty">악보를 불러오는 중…</p>');
  // 주찬양 플레이어와 같은 방식: s.json 의 마디 위치로 악보 줄(단)만 잘라 차례로 보여 줌 (페이지 아래 남는 부분은 안 보임)
@@ -196,7 +200,7 @@ async function scoreSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>
  sheet(head+`<div class="sscore">${body}</div><div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`);$('#sheetIn').scrollTop=0}
 function ownHtml(d){const L=ownSongs(d);
  return `<div class="sown"><p class="wsoft"><b>내 찬송가 (조재원)</b> — 주찬양 플레이어에 있는 곡 가운데 이 날·이 본문과 이어지는 곡입니다. 들어 보고 악보도 볼 수 있습니다.</p>
- ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><span class="sownb">${(t.src||t.album.media)?`<button class="ghost" data-splay="${esc(t.album.id)}|${esc(t.n)}">${sauKey===t.album.id+'|'+t.n&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>`:''}${hasScore(t)?`<button class="ghost" data-sscore="${esc(t.album.id)}|${esc(t.n)}">악보</button>`:''}<button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></span></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
+ ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><span class="sownb">${(t.src||t.album.media)?`<button class="ghost" data-splay="${esc(t.album.id)}|${esc(t.n)}">${sauKey===t.album.id+'|'+t.n&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>`:''}${hasScore(t)?`<button class="ghost" data-sscore="${esc(t.album.id)}|${esc(t.n)}">악보</button>`:'<small class="wsoft snosc">악보 준비 중</small>'}<button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></span></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
 
 // ---------- AI가 덧붙이는 말 걸러 내기 (2026-12-16 목사님 요청: 이런 말은 사용자에게 보이지 않게) ----------
 const AIMETA=/(기억에\s*(의존|기대|의지)|대조해\s*(주|보)|한\s*번\s*더\s*(확인|대조)해|확인해\s*주(세요|시기)|확인하시기\s*바랍|참고하시기\s*바랍|도움이\s*되(셨|시|었)으면|더\s*필요하시면|말씀해\s*주시면|AI(로서|인\s*저)|정확하지\s*않을\s*수\s*있)/;
@@ -431,7 +435,7 @@ document.addEventListener('click',async e=>{let b;
  if(e.target.closest('[data-sconn1]')){LS.set('sIntro',1);worConnSheet('gemini');return}
  if(b=e.target.closest('[data-bref]')){bShow(b.dataset.bref,b.dataset.btitle);return}
  if(b=e.target.closest('[data-bread]')){const [i,c]=b.dataset.bread.split('|').map(Number);bpos={i,c};LS.set('bpos',bpos);$('#sheet').classList.remove('open');goTab('bible');return}
- if(b=e.target.closest('[data-rclplay]')){window.open('../','_blank');toast('주찬양 플레이어에서 들으세요');return}
+ if(b=e.target.closest('[data-rclplay]')){const [a,n]=b.dataset.rclplay.split('|');songSheet(a,n);return}
  // 성경
  if(e.target.closest('[data-sbgo]')){const q=($('#sbQ')||{}).value||'';if(await bibleFind(q))bibleTabLoad();else toast('찾지 못했습니다. 예: 요 3:16');return}
  if(b=e.target.closest('[data-sbstep]')){const X=await bIndex();if(!X)return;let {i,c}=bpos;c+=+b.dataset.sbstep;if(c<1){i=Math.max(0,i-1);c=X.books[i][2]}else if(c>X.books[i][2]){i=Math.min(65,i+1);c=1}bpos={i,c};LS.set('bpos',bpos);bibleTabLoad();scrollTo(0,0);return}
