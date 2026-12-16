@@ -360,8 +360,8 @@ function worEvalPrompt(){const d=worDate(),k=wKey(d),ms=String(LS.get('worMs_'+k
  return `[설교 평가] ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${I.head}
 예배: ${I.kind} · 목표 분량 ${I.len}
 아래는 은퇴한 장로교 목사가 직접 완성한 설교 원고입니다. 원고를 평가해 주세요.
-${E.text?'설교 본문: '+E.text+'\n':''}${E.title?'설교 제목: '+E.title+'\n':''}${f?'방법론: 「'+f[1]+'」 — '+f[3]+'\n':''}${t?'구조: 「'+t[1]+'」 — '+t[3]+'\n':''}${ol.length?'준비한 개요:\n'+ol.map(x=>'· '+x).join('\n')+'\n':''}
-평가 기준 ${I.crit?9:8}가지: 본문 충실도 / 구조(${t?'「'+t[1]+'」가 뼈대로 서 있는가':'원고 스스로의 구조가 분명한가'}) / 방법론(${f?'「'+f[1]+'」의 흐름을 따랐는가':'일관된 방식이 있는가'}) / 아하·반전 / 인사이트·감동 / 적용 / 고백 / 문장·전달(쉬운 말, 숨 쉬는 자리, 군더더기)${I.crit?' / '+I.kind+' 예배에 맞음('+I.crit+', 분량 '+I.len+')':''}.
+${E.text?'설교 본문: '+E.text+'\n':''}${E.title?'설교 제목: '+E.title+'\n':''}${f?'방법론: 「'+f[1]+'」 — '+f[3]+'\n':''}${t?'구조: 「'+t[1]+'」 — '+t[3]+'\n':''}${audLine()}${ol.length?'준비한 개요:\n'+ol.map(x=>'· '+x).join('\n')+'\n':''}
+평가 기준 ${(I.crit?9:8)+(audList().length?1:0)}가지: 본문 충실도 / 구조(${t?'「'+t[1]+'」가 뼈대로 서 있는가':'원고 스스로의 구조가 분명한가'}) / 방법론(${f?'「'+f[1]+'」의 흐름을 따랐는가':'일관된 방식이 있는가'}) / 아하·반전 / 인사이트·감동 / 적용 / 고백 / 문장·전달(쉬운 말, 숨 쉬는 자리, 군더더기)${audCrit()}${I.crit?' / '+I.kind+' 예배에 맞음('+I.crit+', 분량 '+I.len+')':''}.
 표로: 기준 | 평점(10점) | 장점 | 단점 | 개선 방안.
 표 아래에 다음 제목을 한 줄에 하나씩 단독으로 쓰고 그 아래에 내용을 쓰세요(앱이 읽어 평점과 장단점을 채웁니다): 전체 평점 (이 제목 줄 바로 다음 줄에 8.5/10 같은 숫자 하나) / 장점 (이 설교 전체의 장점 두세 가지) / 단점 (단점 두세 가지) / 먼저 고칠 한 가지.
 조건: 9점 이상을 목표로 솔직하게 점수를 매기고, 칭찬만 하지 말고 약한 곳을 구체적으로 짚어 주세요. 원고를 대신 고쳐 써서 돌려주지 말고 점검과 제안만 해 주세요. 제안은 목사의 문장 느낌과 뜻을 바꾸지 말고 「원래 → 제안」으로 보여 주세요. 성경 근거가 약한 곳이 있으면 짚어 주세요. 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」로 씁니다. 한국어로.
@@ -480,7 +480,7 @@ function worShell(){const d=worDate(),k0=rclKey(d)||{y:'?',key:'',name:'평일'}
   <p class="wsel">${esc(txt||'(본문을 정해 주세요)')}${v!=='sun'?` <small class="wsoft">· ${esc(I.kind)} · ${esc(I.len)}</small>`:''}</p>
   <label>강조하고 싶은 점 (있으면)<textarea data-wf="focus" rows="2" placeholder="예: 기다림이 아니라 오심 — 강림의 기쁨">${esc(s.focus||'')}</textarea></label>
   <p class="wsoft" style="margin:.6rem 0 .3rem">설교 설계 <small>(고르면 AI 질문과 평가에 반영됩니다)</small></p>
-  <div class="wdesign">${worPickRow('방법론',WFORM,worForm(),'data-wform',[[0,'형식'],[10,'이름 있는 방법']])}${worPickRow('구조',WSTR,worStr(),'data-wstr')}</div>
+  <div class="wdesign">${worPickRow('방법론',WFORM,worForm(),'data-wform',[[0,'형식'],[10,'이름 있는 방법']])}${worPickRow('구조',WSTR,worStr(),'data-wstr')}${audRow()}</div>
   ${worConnected(worAI())&&!LS.get('worAIOpen',0)?'':`<p class="wsoft" style="margin:.6rem 0 .3rem">사용할 AI 연결 <small>(한 번만 연결하면 됩니다)</small></p>
   <div class="wpick">${WAI.filter(a=>WAPI[a.id]).map(a=>`<button class="${a.id===worAI()?'on':''}" data-wai="${a.id}">${a.n}${worConnected(a.id)?' ✓':''}</button>`).join('')}</div>`}
   ${worAIStatus()}
@@ -506,7 +506,7 @@ ${rd.length?'함께 읽는 본문: '+rd.map(x=>(x[1].startsWith(x[0].replace(/ [
 - 아하·반전·인사이트·감동·적용·고백 여섯 단계로 전개: 아하(본문에서 새롭게 보이는 점), 반전(뜻밖에 뒤집히는 장면), 인사이트(함께 읽는 본문과 만나는 깊은 뜻, 성경 근거 구절과 함께), 감동(듣는 이의 삶에 닿는 자리), 적용(이번 주 실천 세 가지), 고백(짧은 기도)
 - 예화 2~3개: 실화만 쓰고 출처를 밝히기 (지어낸 예화는 쓰지 않음, 사실인지 확실하지 않으면 「확인 필요」라고 표시)
 - 여러 견해를 다 늘어놓지 말고, 구분이 필요하면 성경 근거로 분명하게
-${I.tie?'- 절기('+I.tie+')와 이어지는 점\n':''}${worFormOf()?'- 설교 방법론: '+worFormOf()[3]+'으로 구성\n':''}${worStrOf()?'- 설교 구조: '+worStrOf()[3]+'\n':''}- 설교 제목 후보 세 가지
+${I.tie?'- 절기('+I.tie+')와 이어지는 점\n':''}${worFormOf()?'- 설교 방법론: '+worFormOf()[3]+'으로 구성\n':''}${worStrOf()?'- 설교 구조: '+worStrOf()[3]+'\n':''}${audAsk()}- 설교 제목 후보 세 가지
 ${(()=>{const pk=worPas(txt),cur=wKey(d),o=pk?worArchive().find(x=>x.k!==cur&&worPas(x.text)===pk):null;return o?'- 같은 본문으로 한 지난 설교 「'+(o.title||'제목 없음')+'」('+o.k+')와 겹치지 않는 새 각도로\n':''})()}- 표현: 구원은 '받는' 것, 성경 인용 밖에서는 '떡' 대신 '빵', 「대림절」 대신 「대강절」
 은퇴한 장로교 목사의 설교 준비를 돕는 형식으로, 한국어로.
 ${worOutlineAsk()}형식: 아래 제목을 한 줄에 하나씩 단독으로 쓰고 그 아래에 내용을 써 주세요(앱이 제목을 보고 칸에 나눕니다): 제목 후보 / 설교 개요 / 문맥과 흐름 / 아하 / 반전 / 인사이트 / 감동 / 적용 / 고백 / 예화${I.tie?' / 절기와 이어지는 점':''}. 적용은 1. 2. 3. 번호로.`}

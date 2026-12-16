@@ -43,7 +43,7 @@ function prepHtml(){let h=worShell();const d=worDate(),k=wKey(d);
 function hymnPrompt(){const d=worDate(),I=wSvcInfo(d),s=worState(),k=rclKey(d)||{name:''},t=s.title||LS.get('worPlanT_'+wKey(d),'');
  return `[찬송 추천] ${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 · ${I.head||k.name||''}
 설교 본문: ${I.txt||'(미정)'}
-${t?'설교 제목: '+t+'\n':''}${s.focus?'강조하고 싶은 점: '+s.focus+'\n':''}
+${t?'설교 제목: '+t+'\n':''}${s.focus?'강조하고 싶은 점: '+s.focus+'\n':''}${audLine()}
 한국 교회 「새찬송가」(2006년판, 1~645장)에서 이 ${I.kind} 예배에 맞는 찬송 5곡을 골라 주세요.
 자리: 예배 시작 / 설교 전 / 설교 후(결단) / 봉헌 / 마침
 형식(한 줄에 한 곡): 자리 — 000장 「제목」 — 고른 이유 한 줄
@@ -71,6 +71,18 @@ function step5Html(d){const k=wKey(d),p=postOf(k);
  <label>듣는 이들의 반응<textarea data-spost="resp" rows="3" placeholder="예: 반전 부분에서 고개를 끄덕임, 예화가 길었다는 말">${esc(p.resp||'')}</textarea></label>
  <label>다음에 고칠 점<textarea data-spost="fix" rows="3">${esc(p.fix||'')}</textarea></label>
  ${p.at?`<p class="wsoft">마지막 저장 ${esc(p.at)}</p>`:''}</div></div>`}
+
+
+// ---------- 설교 대상 (2026-12-16 목사님 요청): 여러 개 고르기 + 직접 쓰기 ----------
+const WAUD=[['adult','장년','일반 회중','삶의 자리(가정·일터)에 닿는 적용, 성숙한 신앙의 언어'],['senior','노년','인생 후반의 성도','인생 회고와 소망, 천천히 분명한 말, 익숙한 찬송·성구와 잇기'],['young','청년','대학·직장 초년','진로·관계·정체성의 질문, 솔직한 언어, 오늘의 문화와 잇기'],['teen','청소년','중·고등부','짧고 분명한 요점, 또래 이야기, 질문으로 시작'],['child','어린이','초등부 이하','쉬운 낱말, 짧은 이야기, 하나의 핵심, 따라 말하기'],['new','새신자·구도자','처음 온 분','교회 용어를 풀어 쓰고, 복음의 기초를 분명히, 부담 없는 초대'],['en2','영어권 2세','한국어가 약한 세대','쉬운 한국어, 어려운 한자어 줄이기, 필요하면 영어 낱말 곁들이기'],['multi','연합(여러 세대)','온 가족 예배','세대마다 한 가지씩 닿는 예화, 어른과 아이가 함께 이해하는 말']];
+const audList=(k)=>{k=k||wKey(worDate());const a=(LS.get('worAud_'+k,[])||[]).map(id=>WAUD.find(x=>x[0]===id)).filter(Boolean).map(x=>x[1]),x=String(LS.get('worAudX_'+k,'')||'').trim();if(x)a.push(x);return a};
+function audRow(){const k=wKey(worDate()),cur=LS.get('worAud_'+k,[])||[],L=audList(k);
+ return `<details class="wrow"${LS.get('sAudOpen',0)?' open':''}><summary><span class="wrl">대상</span><span class="wrv${L.length?'':' none'}">${L.length?esc(L.join(' · ')):'정하지 않음'}</span></summary><div class="wopts"><p class="wogrp">여러 개 고를 수 있습니다</p>${WAUD.map(f=>`<button class="wopt${cur.includes(f[0])?' on':''}" data-saud="${f[0]}"><b>${esc(f[1])}</b><small>${esc(f[2])}</small></button>`).join('')}
+ <label class="saudx">직접 쓰기<input data-saudx value="${esc(LS.get('worAudX_'+k,'')||'')}" placeholder="예: 장례 유가족, 군인, 병원 환우"></label></div></details>`}
+function audAsk(){const k=wKey(worDate()),ids=LS.get('worAud_'+k,[])||[],L=audList(k);if(!L.length)return '';const g=ids.map(id=>(WAUD.find(x=>x[0]===id)||[])[3]).filter(Boolean);
+ return `- 설교 대상: ${L.join(', ')} — 낱말 수준, 예화 종류, 적용을 이 대상에 맞추기${g.length?' ('+g.join('; ')+')':''}\n`}
+const audLine=()=>{const L=audList();return L.length?'설교 대상: '+L.join(', ')+'\n':''};
+const audCrit=()=>audList().length?' / 대상에 맞는가(낱말·예화·적용이 '+audList().join(', ')+'에게 닿는가)':'';
 
 // ---------- 원고 내보내기 ----------
 function msData(){const d=worDate(),k=wKey(d),I=wSvcInfo(d),E=sermOf(d),s=worState();
@@ -147,7 +159,7 @@ function planDates(){const v=wSvc(),n=+LS.get('sPlanN',13),base=new Date();let d
 function planRow(d){const k=wKey(d),I=wSvcInfo(d),rk=rclKey(d)||{key:'',name:''},[,cc]=litColor(rk.key),E=sermOf(d),ms=String(LS.get('worMs_'+k,'')||'').trim(),ev=worEvalParse(LS.get('worEval_'+k,'')),p=postOf(k),t=LS.get('worPlanT_'+k,'')||(E&&E.title)||'';
  const badge=(on,txt)=>`<span class="pbadge${on?' on':''}">${txt}</span>`;
  return `<div class="plrow" style="--lc:${cc}"><button class="pldate" data-splgo="${isoOf(d)}"><b>${dLabel(d)}</b><small>${esc(I.v==='sun'?rk.name:I.head||I.kind)}</small></button>
- <div class="plmain"><input data-splant="${k}" value="${esc(t)}" placeholder="설교 제목 (미정)"><small>${esc(I.txt||'본문 미정')}</small>
+ <div class="plmain"><input data-splant="${k}" value="${esc(t)}" placeholder="설교 제목 (미정)"><small>${esc(I.txt||'본문 미정')}${audList(k).length?' · 대상 '+esc(audList(k).join(', ')):''}</small>
  <div>${badge(!!(E&&(E.outline||E.title)),'개요')}${badge(!!ms,'원고')}${badge(!!ev.score,ev.score?'평점 '+ev.score:'평가')}${badge(!!(p.resp||p.place),'기록')}</div></div></div>`}
 function planHtml(){const v=wSvc(),n=+LS.get('sPlanN',13);
  return `<section class="wor splan"><h2 class="wh">설교 계획표</h2><div class="rcl wcard">
@@ -214,6 +226,7 @@ function introSheet(i=0){const [h,b]=INTRO2[i],last=i===INTRO2.length-1;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wk52go]');if(b&&tab!=='prep'){tab='prep';LS.set('sTab','prep');setTimeout(()=>scrollTo(0,0),0)}},true);
 document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-stab]')){goTab(b.dataset.stab);return}
+ if(b=e.target.closest('[data-saud]')){const k='worAud_'+wKey(worDate()),a=LS.get(k,[])||[],id=b.dataset.saud;LS.set(k,a.includes(id)?a.filter(x=>x!==id):[...a,id]);LS.set('sAudOpen',1);render();return}
  if(e.target.closest('[data-sset]')){setSheet();return}
  if(b=e.target.closest('[data-sth]')){LS.set('theme',b.dataset.sth);themeApply();setSheet();return}
  if(e.target.closest('[data-sexport]')){exportData();return}
@@ -265,6 +278,7 @@ document.addEventListener('click',async e=>{let b;
 });
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset&&t.dataset.spost){const k=wKey(worDate()),p=postOf(k);p[t.dataset.spost]=t.value;p.at=new Date().toLocaleString('ko-KR');LS.set('worPost_'+k,p);return}
+ if(t.dataset&&t.dataset.saudx!==undefined){LS.set('worAudX_'+wKey(worDate()),t.value);return}
  if(t.dataset&&t.dataset.splant!==undefined){LS.set('worPlanT_'+t.dataset.splant,t.value.trim());return}
  if(t.matches&&t.matches('[data-sillq]')){LS.set('sIllQ',t.value);const f=t.value.trim().toLowerCase(),l=document.getElementById('sillist');if(l)l.innerHTML=illList(ILL().filter(x=>!f||[x.t,x.x,x.tags,x.src].join(' ').toLowerCase().includes(f)));return}});
 document.addEventListener('change',async e=>{const t=e.target;
