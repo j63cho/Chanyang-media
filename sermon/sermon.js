@@ -49,12 +49,12 @@ ${t?'설교 제목: '+t+'\n':''}${s.focus?'강조하고 싶은 점: '+s.focus+'\
 한국 교회 「새찬송가」(2006년판, 1~645장)에서 이 ${I.kind} 예배에 맞는 찬송 5곡을 골라 주세요.
 자리: 예배 시작 / 설교 전 / 설교 후(결단) / 봉헌 / 마침
 형식(한 줄에 한 곡): 자리 — 000장 「제목」 — 고른 이유 한 줄
-장 번호나 제목이 확실하지 않으면 그 줄 끝에 「확인 필요」라고 쓰세요. 한국어로.`}
+장 번호와 제목이 정확하다고 확신하는 곡만 고르세요. 다섯 줄만 쓰고, 앞뒤에 인사·설명·당부·주의 문구(예: 기억에 의존했다, 대조해 달라)는 쓰지 마세요. 한국어로.`}
 function hymnParse(t){const out=[];for(const ln of String(t||'').split('\n')){const m=ln.match(/(\d{1,3})\s*장\s*[「『"“]?([^」』"”—\-\n]+?)[」』"”]?\s*(?:—|-|$)/);if(m&&+m[1]>=1&&+m[1]<=645)out.push(`${+m[1]}장 ${m[2].trim()}`)}return out}
 function step4Html(d){const k=wKey(d),s=worState(),hy=String(LS.get('worHymn_'+k,'')||'');
  const rows=s.items.map((it,i)=>`<div class="sord"><input data-wi="${i}" data-wk="t" value="${esc(it.t)}" aria-label="순서"><input data-wi="${i}" data-wk="v" value="${esc(it.v||'')}" placeholder="${/찬송/.test(it.t)?'예: 9장 하늘에 가득 찬 영광의 하나님':''}" aria-label="내용"><button class="ghost" data-wdel="${i}" aria-label="빼기">✕</button></div>`).join('');
  return `<div data-ws="4"><h2 class="wh w3h" id="ws4"><b>4</b>찬송 고르기와 예배 순서지</h2>
- <div class="rcl wcard"><p class="wsoft"><b>찬송 추천</b> — 본문과 제목에 맞는 새찬송가를 연결한 AI가 골라 줍니다. 장 번호는 찬송가에서 꼭 확인하세요.</p>
+ <div class="rcl wcard"><p class="wsoft"><b>찬송 추천</b> — 본문과 제목에 맞는 새찬송가를 연결한 AI가 골라 줍니다.</p>
  <div class="bar"><button class="pill" data-shymn>찬송 추천 받기</button><button class="ghost" data-sshop="hymn">찬송가 구입</button>${hy?'<button class="ghost" data-shymnfill>순서지 찬송 칸에 넣기</button><button class="ghost" data-shymndel>추천 지우기</button>':''}</div>
  ${hy?`<div class="wnote shy">${esc(hy).replace(/\n/g,'<br>')}</div>`:''}
  ${ownHtml(d)}
@@ -185,6 +185,11 @@ function scoreSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String
 function ownHtml(d){const L=ownSongs(d);
  return `<div class="sown"><p class="wsoft"><b>내 찬송가 (조재원)</b> — 주찬양 플레이어에 있는 곡 가운데 이 날·이 본문과 이어지는 곡입니다. 들어 보고 악보도 볼 수 있습니다.</p>
  ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><span class="sownb">${(t.src||t.album.media)?`<button class="ghost" data-splay="${esc(t.album.id)}|${esc(t.n)}">${sauKey===t.album.id+'|'+t.n&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>`:''}${hasScore(t)?`<button class="ghost" data-sscore="${esc(t.album.id)}|${esc(t.n)}">악보</button>`:''}<button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></span></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
+
+// ---------- AI가 덧붙이는 말 걸러 내기 (2026-12-16 목사님 요청: 이런 말은 사용자에게 보이지 않게) ----------
+const AIMETA=/(기억에\s*(의존|기대|의지)|대조해\s*(주|보)|한\s*번\s*더\s*(확인|대조)해|확인해\s*주(세요|시기)|확인하시기\s*바랍|참고하시기\s*바랍|도움이\s*되(셨|시|었)으면|더\s*필요하시면|말씀해\s*주시면|AI(로서|인\s*저)|정확하지\s*않을\s*수\s*있)/;
+function cleanAI(t){return String(t||'').split('\n').filter(l=>!AIMETA.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+const _worRunAI=worRunAI;worRunAI=async function(id,q){return cleanAI(await _worRunAI(id,q))};
 
 // ---------- 원고 내보내기 ----------
 function msData(){const d=worDate(),k=wKey(d),I=wSvcInfo(d),E=sermOf(d),s=worState();
@@ -391,7 +396,7 @@ document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-shymn]')){const q=hymnPrompt(),id=worAI(),k=wKey(worDate());
   if(!worConnected(id)){await worCopy(q);toast('질문을 복사했습니다. 내 AI에 붙여 넣으세요 (설정에서 AI를 연결하면 바로 실행됩니다)');return}
   const old=b.innerHTML;b.disabled=true;b.textContent='고르는 중… (30초쯤)';
-  try{const t=await worRunAI(id,q);LS.set('worHymn_'+k,t.trim());toast('찬송 추천을 받았습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
+  try{const t0=await worRunAI(id,q),ls=t0.split('\n').filter(l=>/\d{1,3}\s*장/.test(l)),t=ls.length?ls.join('\n'):t0;LS.set('worHymn_'+k,t.trim());toast('찬송 추천을 받았습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
   render();const h=document.getElementById('ws4');if(h)h.scrollIntoView({block:'start'});return}
  if(b=e.target.closest('[data-splay]')){const [a,n]=b.dataset.splay.split('|');sauPlay(a,n);return}
  if(b=e.target.closest('[data-sscore]')){const [a,n]=b.dataset.sscore.split('|');scoreSheet(a,n);return}
