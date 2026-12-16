@@ -231,20 +231,23 @@ const safeName=s=>String(s).replace(/[\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim
 const PUL={on:0,t0:0,acc:0,run:0,iv:null,wl:null};
 function pulTarget(){const I=wSvcInfo(worDate());if(I.min)return +I.min;const m=String(I.len||'').match(/(\d+)\s*~\s*(\d+)/);return +LS.get('worMin_'+wKey(worDate()),0)||(m?+m[2]:30)}
 const PFONT={sans:['고딕','system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'],serif:['명조','"Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang",serif'],round:['둥근 고딕','"Gowun Dodum","Nanum Square Round","Apple SD Gothic Neo",sans-serif']};
+const PBG={black:['검정','#111','#f4f1ea'],white:['흰색','#ffffff','#111111'],paper:['미색','#f6efdf','#2a2118'],navy:['남색','#0f1e3a','#f3f0e6'],gray:['회색','#2b2b2b','#ffffff'],green:['초록','#11291f','#eef5ea']};
 const PDEV={phone:['스마트폰',28,16,'100%',1.6],tablet:['태블릿',36,32,'900px',1.7],laptop:['노트북·컴퓨터',32,48,'1000px',1.75]};
 const pulDev=()=>{const v=LS.get('sPulDev','');if(PDEV[v])return v;const w=Math.max(screen.width||0,innerWidth||0);return w>=1100?'laptop':w>=700?'tablet':'phone'};
 function pulHtml(){const M=msData(),mode=LS.get('sPulMode','ms'),dv=pulDev(),D=PDEV[dv],fs=+LS.get('sPulFs_'+dv,D[1]),ff=PFONT[LS.get('sPulFont','sans')]||PFONT.sans,bold=LS.get('sPulBold',0),lh=+LS.get('sPulLh',D[4]);
  const body=mode==='ol'?(M.outline.length?`<ol>${M.outline.map(x=>`<li>${esc(x.replace(/^\d+\s*[.)]\s*/,''))}</li>`).join('')}</ol>`:'<p>(개요가 없습니다)</p>'):(paras(M.ms).map(x=>`<p>${esc(x)}</p>`).join('')||'<p>(원고가 비어 있습니다. 2단계에서 원고를 쓰세요)</p>');
- return `<div class="pbar"><button data-pulx>닫기</button><button data-pulmode>${mode==='ol'?'원고 보기':'개요만'}</button><button data-pulfs="-3">가-</button><button data-pulfs="3">가+</button><span class="ptime" id="ptime">0:00</span><button data-pulrun id="prun">▶</button><button data-pulreset>↺</button></div>
- <div class="pbar pbar2"><span>글꼴</span>${Object.entries(PFONT).map(([k,v])=>`<button class="${k===LS.get('sPulFont','sans')?'on':''}" data-pulfont="${k}" style="font-family:${v[1].replace(/"/g,"'")}">${v[0]}</button>`).join('')}<button class="${bold?'on':''}" data-pulbold>굵게</button><button data-pullh="-0.1">줄 좁게</button><button data-pullh="0.1">줄 넓게</button>
+ return `<div class="pbar"><button data-pulx>닫기</button><button data-pulmode>${mode==='ol'?'원고 보기':'개요만'}</button><button data-pulset class="${LS.get('sPulSet',0)?'on':''}">보기 설정</button><button data-pulfs="-3">가-</button><button data-pulfs="3">가+</button><span class="ptime" id="ptime">0:00</span><button data-pulrun id="prun">▶</button><button data-pulreset>↺</button></div>
+ <div class="pbar pbar2"${LS.get('sPulSet',0)?'':' hidden'}><span>글꼴</span>${Object.entries(PFONT).map(([k,v])=>`<button class="${k===LS.get('sPulFont','sans')?'on':''}" data-pulfont="${k}" style="font-family:${v[1].replace(/"/g,"'")}">${v[0]}</button>`).join('')}<button class="${bold?'on':''}" data-pulbold>굵게</button><button data-pullh="-0.1">줄 좁게</button><button data-pullh="0.1">줄 넓게</button>
+ <span>배경</span>${Object.entries(PBG).map(([k,v])=>`<button class="pbgb${k===LS.get('sPulBg','black')?' on':''}" data-pulbg="${k}" style="background:${v[1]};color:${v[2]}">${v[0]}</button>`).join('')}
  <span>기기</span>${Object.entries(PDEV).map(([k,v])=>`<button class="${k===dv?'on':''}" data-puldev="${k}">${v[0]}</button>`).join('')}</div>
  <div class="pbody" style="font-size:${fs}px;font-family:${ff[1].replace(/"/g,"'")};font-weight:${bold?700:400};line-height:${lh};padding:18px ${D[2]}px 60px"><div style="max-width:${D[3]};margin:0 auto"><h1>${esc(M.title)}</h1><p class="pm">${esc(M.text)} · 목표 ${pulTarget()}분</p>${body}</div></div>`}
 function pulTick(){const el=$('#ptime');if(!el)return;const s=Math.floor((PUL.acc+(PUL.run?Date.now()-PUL.t0:0))/1000),T=pulTarget()*60;
  el.textContent=`${Math.floor(s/60)}:${P2(s%60)} / ${pulTarget()}:00`;el.className='ptime'+(s>T?' over':s>T-120?' near':'');const r=$('#prun');if(r)r.textContent=PUL.run?'⏸':'▶'}
-async function pulOpen(){const p=$('#pulpit');p.innerHTML=pulHtml();p.hidden=false;document.body.classList.add('pulon');PUL.on=1;pulTick();clearInterval(PUL.iv);PUL.iv=setInterval(pulTick,500);
+async function pulOpen(){const p=$('#pulpit');p.innerHTML=pulHtml();pulBg();p.hidden=false;document.body.classList.add('pulon');PUL.on=1;pulTick();clearInterval(PUL.iv);PUL.iv=setInterval(pulTick,500);
  try{PUL.wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function pulClose(){const p=$('#pulpit');p.hidden=true;p.innerHTML='';document.body.classList.remove('pulon');PUL.on=0;clearInterval(PUL.iv);try{PUL.wl&&PUL.wl.release()}catch(e){}PUL.wl=null}
-function pulRedraw(){const p=$('#pulpit'),y=(p.querySelector('.pbody')||{}).scrollTop||0;p.innerHTML=pulHtml();const b=p.querySelector('.pbody');if(b)b.scrollTop=y;pulTick()}
+function pulBg(){const B=PBG[LS.get('sPulBg','black')]||PBG.black,p=$('#pulpit');if(p){p.style.background=B[1];p.style.color=B[2]}}
+function pulRedraw(){pulBg();const p=$('#pulpit'),y=(p.querySelector('.pbody')||{}).scrollTop||0;p.innerHTML=pulHtml();const b=p.querySelector('.pbody');if(b)b.scrollTop=y;pulTick()}
 document.addEventListener('visibilitychange',async()=>{if(PUL.on&&document.visibilityState==='visible'){try{PUL.wl=await navigator.wakeLock.request('screen')}catch(e){}}});
 
 // ---------- 성경 ----------
@@ -384,6 +387,8 @@ document.addEventListener('click',async e=>{let b;
  if(e.target.closest('[data-pulx]')){pulClose();return}
  if(e.target.closest('[data-pulmode]')){LS.set('sPulMode',LS.get('sPulMode','ms')==='ol'?'ms':'ol');pulRedraw();return}
  if(b=e.target.closest('[data-pulfs]')){const dv=pulDev();LS.set('sPulFs_'+dv,Math.max(16,Math.min(80,+LS.get('sPulFs_'+dv,PDEV[dv][1])+(+b.dataset.pulfs))));pulRedraw();return}
+ if(e.target.closest('[data-pulset]')){LS.set('sPulSet',LS.get('sPulSet',0)?0:1);pulRedraw();return}
+ if(b=e.target.closest('[data-pulbg]')){LS.set('sPulBg',b.dataset.pulbg);pulRedraw();return}
  if(b=e.target.closest('[data-pulfont]')){LS.set('sPulFont',b.dataset.pulfont);pulRedraw();return}
  if(e.target.closest('[data-pulbold]')){LS.set('sPulBold',LS.get('sPulBold',0)?0:1);pulRedraw();return}
  if(b=e.target.closest('[data-pullh]')){const dv=pulDev();LS.set('sPulLh',Math.max(1.2,Math.min(2.4,+(+LS.get('sPulLh',PDEV[dv][4])+(+b.dataset.pullh)).toFixed(2))));pulRedraw();return}
