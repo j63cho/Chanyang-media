@@ -79,7 +79,7 @@ function step5Html(d){const k=wKey(d),p=postOf(k);
 // ---------- 설교 대상 (2026-12-16 목사님 요청): 여러 개 고르기 + 직접 쓰기 ----------
 const WAUD=[['adult','장년','일반 회중','삶의 자리(가정·일터)에 닿는 적용, 성숙한 신앙의 언어'],['senior','노년','인생 후반의 성도','인생 회고와 소망, 천천히 분명한 말, 익숙한 찬송·성구와 잇기'],['young','청년','대학·직장 초년','진로·관계·정체성의 질문, 솔직한 언어, 오늘의 문화와 잇기'],['teen','청소년','중·고등부','짧고 분명한 요점, 또래 이야기, 질문으로 시작'],['child','어린이','초등부 이하','쉬운 낱말, 짧은 이야기, 하나의 핵심, 따라 말하기'],['new','새신자·구도자','처음 온 분','교회 용어를 풀어 쓰고, 복음의 기초를 분명히, 부담 없는 초대'],['en2','영어권 2세','한국어가 약한 세대','쉬운 한국어, 어려운 한자어 줄이기, 필요하면 영어 낱말 곁들이기'],['multi','연합(여러 세대)','온 가족 예배','세대마다 한 가지씩 닿는 예화, 어른과 아이가 함께 이해하는 말']];
 const audIds=k=>{const v=LS.get('worAud_'+k,null);return Array.isArray(v)?v:['adult']}; // 고른 적 없으면 장년 (12/16 목사님)
-let audOpenNow=0;
+let audOpenNow=0;try{localStorage.removeItem('sAudOpen')}catch(e){}
 const audList=(k)=>{k=k||wKey(worDate());const a=audIds(k).map(id=>WAUD.find(x=>x[0]===id)).filter(Boolean).map(x=>x[1]),x=String(LS.get('worAudX_'+k,'')||'').trim();if(x)a.push(x);return a};
 function audRow(){const k=wKey(worDate()),cur=audIds(k),L=audList(k);
  return `<details class="wrow"${audOpenNow?' open':''}><summary><span class="wrl">대상</span><span class="wrv${L.length?'':' none'}">${L.length?esc(L.join(' · ')):'정하지 않음'}</span></summary><div class="wopts"><p class="wogrp">여러 개 고를 수 있습니다</p>${WAUD.map(f=>`<button class="wopt${cur.includes(f[0])?' on':''}" data-saud="${f[0]}"><b>${esc(f[1])}</b><small>${esc(f[2])}</small></button>`).join('')}
