@@ -184,8 +184,16 @@ function sauPlay(aid,n,btn){const a=album(aid),t=a&&(a.tracks||[]).find(x=>Strin
 function sauSync(){document.querySelectorAll('[data-splay]').forEach(b=>{const on=b.dataset.splay===sauKey&&!SAU.paused;b.textContent=on?'■ 멈춤':'▶ 듣기';b.classList.toggle('on',on)})}
 ['play','pause','ended'].forEach(ev=>SAU.addEventListener(ev,sauSync));
 const hasScore=t=>!!(t.album&&t.album.media&&(t.album.scores===true||t.sc));
-function scoreSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t||!hasScore({...t,album:a}))return;const nn=String(t.n).padStart(2,'0'),base=`${a.media}/score/${nn}/`;
- sheet(`<h3>${esc(label({...t,album:a}))}</h3><p class="wsoft">${esc(a.title||'')} · 악보</p><div class="sscore">${Array.from({length:12},(_,i)=>`<img src="${base}p${i+1}.webp" alt="악보 ${i+1}쪽" loading="${i?'lazy':'eager'}" onerror="this.remove()">`).join('')}</div><div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`);$('#sheetIn').scrollTop=0}
+async function scoreSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t||!hasScore({...t,album:a}))return;const nn=String(t.n).padStart(2,'0'),base=`${a.media}/score/${nn}/`;
+ const head=`<h3>${esc(label({...t,album:a}))}</h3><p class="wsoft">${esc(a.title||'')} · 악보</p>`;sheet(head+'<p class="empty">악보를 불러오는 중…</p>');
+ // 주찬양 플레이어와 같은 방식: s.json 의 마디 위치로 악보 줄(단)만 잘라 차례로 보여 줌 (페이지 아래 남는 부분은 안 보임)
+ let S=null;try{const r=await fetch(base+'s.json',{cache:'no-store'});if(r.ok)S=await r.json()}catch(e){}
+ let body='';
+ if(S&&Array.isArray(S.m)&&S.m.length){const sys=[];for(const q of S.m){const L=sys[sys.length-1];if(L&&L.p===q[1]&&Math.abs(L.y-q[3])<0.01){L.x1=Math.max(L.x1,q[2]+q[4]);L.h=Math.max(L.h,q[5])}else sys.push({p:q[1],y:q[3],h:q[5],x0:q[2],x1:q[2]+q[4]})}
+  const v=S.v?'?v='+S.v:'';body=sys.map(L=>{const top=Math.max(0,L.y-(S.pt??0.07)),bot=Math.min(1,L.y+L.h+(S.pb??0.03)),l=Math.max(0,Math.min(L.x0-0.12,0.03)),r=Math.min(1,L.x1+0.01),cw=r-l,ch=bot-top;
+   return `<div class="ssys" style="aspect-ratio:${cw}/${(ch*(S.ratio||1.414)).toFixed(4)}"><img src="${base}p${L.p+1}.webp${v}" alt="" style="width:${100/cw}%;left:${-l/cw*100}%;top:${-top/ch*100}%"></div>`}).join('')}
+ else body=Array.from({length:12},(_,i)=>`<img class="spage" src="${base}p${i+1}.webp" alt="악보 ${i+1}쪽" onerror="this.remove()">`).join('');
+ sheet(head+`<div class="sscore">${body}</div><div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`);$('#sheetIn').scrollTop=0}
 function ownHtml(d){const L=ownSongs(d);
  return `<div class="sown"><p class="wsoft"><b>내 찬송가 (조재원)</b> — 주찬양 플레이어에 있는 곡 가운데 이 날·이 본문과 이어지는 곡입니다. 들어 보고 악보도 볼 수 있습니다.</p>
  ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><span class="sownb">${(t.src||t.album.media)?`<button class="ghost" data-splay="${esc(t.album.id)}|${esc(t.n)}">${sauKey===t.album.id+'|'+t.n&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>`:''}${hasScore(t)?`<button class="ghost" data-sscore="${esc(t.album.id)}|${esc(t.n)}">악보</button>`:''}<button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></span></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
