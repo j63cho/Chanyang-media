@@ -185,7 +185,7 @@ function sauPlay(aid,n,btn){const a=album(aid),t=a&&(a.tracks||[]).find(x=>Strin
  if(sauKey!==k){SAU.src=tSrc(T);sauKey=k}SAU.play().catch(()=>toast('재생하지 못했습니다'))}
 function sauSync(){document.querySelectorAll('[data-splay]').forEach(b=>{const on=b.dataset.splay===sauKey&&!SAU.paused;b.textContent=on?'■ 멈춤':'▶ 듣기';b.classList.toggle('on',on)})}
 ['play','pause','ended'].forEach(ev=>SAU.addEventListener(ev,sauSync));
-const hasScore0=t=>!!(t.album&&t.album.media&&(t.album.scores===true||t.sc));
+const hasScore0=t=>!!(t.album&&t.album.media&&(t.album.scores===true||t.sc||t.scp)); // scp: 맞춤(s.json) 없이 쪽 그림만 있는 악보 (52주 PDF 악보 2026-12-16)
 // 같은 음원을 쓰는 다른 앨범 곡에 악보가 있으면 그 악보를 씀 (예: 52주 찬송가 곡 = 새 성탄 찬양집 곡)
 function scoreTrack(t){if(hasScore0(t))return t;const k=String(t.src||'').split('?')[0];if(!k)return null;for(const a of CAT.albums)for(const x of a.tracks||[]){const y={...x,album:a};if(String(x.src||'').split('?')[0]===k&&hasScore0(y))return y}return null}
 const hasScore=t=>!!scoreTrack(t);
@@ -201,7 +201,7 @@ async function scoreSheet(aid,n){const a0=album(aid),t0=a0&&(a0.tracks||[]).find
  if(S&&Array.isArray(S.m)&&S.m.length){const sys=[];for(const q of S.m){const L=sys[sys.length-1];if(L&&L.p===q[1]&&Math.abs(L.y-q[3])<0.01){L.x1=Math.max(L.x1,q[2]+q[4]);L.h=Math.max(L.h,q[5])}else sys.push({p:q[1],y:q[3],h:q[5],x0:q[2],x1:q[2]+q[4]})}
   const v=S.v?'?v='+S.v:'';body=sys.map(L=>{const top=Math.max(0,L.y-(S.pt??0.07)),bot=Math.min(1,L.y+L.h+(S.pb??0.03)),l=Math.max(0,Math.min(L.x0-0.12,0.03)),r=Math.min(1,L.x1+0.01),cw=r-l,ch=bot-top;
    return `<div class="ssys" style="aspect-ratio:${cw}/${(ch*(S.ratio||1.414)).toFixed(4)}"><img src="${base}p${L.p+1}.webp${v}" alt="" style="width:${100/cw}%;left:${-l/cw*100}%;top:${-top/ch*100}%"></div>`}).join('')}
- else body=Array.from({length:12},(_,i)=>`<img class="spage" src="${base}p${i+1}.webp" alt="악보 ${i+1}쪽" onerror="this.remove()">`).join('');
+ else body=Array.from({length:t.scp||12},(_,i)=>`<img class="spage" src="${base}p${i+1}.webp" alt="악보 ${i+1}쪽" onerror="this.remove()">`).join('');
  sheet(head+`<div class="sscore">${body}</div><div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`);$('#sheetIn').scrollTop=0}
 function ownHtml(d){const L=ownSongs(d);
  return `<div class="sown"><p class="wsoft"><b>내 찬송가 (조재원)</b> — 주찬양 플레이어에 있는 곡 가운데 이 날·이 본문과 이어지는 곡입니다. 들어 보고 악보도 볼 수 있습니다.</p>
@@ -219,7 +219,7 @@ const fmtT=x=>{x=Math.max(0,x|0);return (x/60|0)+':'+String(x%60).padStart(2,'0'
 async function svOpen(aid,n,tab){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t)return;const T={...t,album:a},k=aid+'|'+n;
  SV.on=1;SV.k=k;SV.T=T;SV.S=null;SV.sys=null;SV.li=SV.si=SV.mi=-1;SV.tab=tab||(T.lyr&&T.lyr.length?'lyr':'sc');
  if(sauKey!==k){SAU.src=tSrc(T);sauKey=k}
- const ST=scoreTrack(T);if(ST){const nn=String(ST.n).padStart(2,'0'),base=`${ST.album.media}/score/${nn}/`;try{const r=await fetch(base+'s.json',{cache:'no-store'});if(r.ok){SV.S=await r.json();SV.S.base=base}}catch(e){}if(!SV.S)SV.S={base,pages:0}}
+ const ST=scoreTrack(T);if(ST){const nn=String(ST.n).padStart(2,'0'),base=`${ST.album.media}/score/${nn}/`;try{const r=await fetch(base+'s.json',{cache:'no-store'});if(r.ok){SV.S=await r.json();SV.S.base=base}}catch(e){}if(!SV.S)SV.S={base,pages:ST.scp||0}}
  svDraw();$('#songv').hidden=false;document.body.classList.add('pulon');clearInterval(SV.iv);SV.iv=setInterval(svTick,200);svTick()}
 function svClose(){SV.on=0;clearInterval(SV.iv);$('#songv').hidden=true;$('#songv').innerHTML='';document.body.classList.remove('pulon');sauSync()}
 function svLyrHtml(T){ // 주찬양 플레이어(폰) 가사 보기와 같은 모양
@@ -230,7 +230,7 @@ function svScHtml(){const S=SV.S;if(!S)return '<p class="empty">이 곡은 아�
  if(Array.isArray(S.m)&&S.m.length){if(!SV.sys){const sys=[];S.m.forEach((q,j)=>{const L=sys[sys.length-1];if(L&&L.p===q[1]&&Math.abs(L.y-q[3])<0.01){L.x1=Math.max(L.x1,q[2]+q[4]);L.h=Math.max(L.h,q[5])}else sys.push({p:q[1],y:q[3],h:q[5],x0:q[2],x1:q[2]+q[4],j})});
    for(const L of sys){L.top=Math.max(0,L.y-(S.pt??0.07));L.bot=Math.min(1,L.y+L.h+(S.pb??0.03));L.l=Math.max(0,Math.min(L.x0-0.12,0.03));L.r=Math.min(1,L.x1+0.01)}SV.sys=sys}
   const v=S.v?'?v='+S.v:'';return SV.sys.map((L,k)=>{const cw=L.r-L.l,ch=L.bot-L.top;return `<div class="ssys svsys" id="svs${k}" style="aspect-ratio:${cw}/${(ch*(S.ratio||1.414)).toFixed(4)}"><img src="${S.base}p${L.p+1}.webp${v}" alt="" style="width:${100/cw}%;left:${-L.l/cw*100}%;top:${-L.top/ch*100}%"></div>`}).join('')}
- return Array.from({length:12},(_,i)=>`<img class="spage" src="${S.base}p${i+1}.webp" alt="" onerror="this.remove()">`).join('')}
+ return Array.from({length:S.pages||12},(_,i)=>`<img class="spage" src="${S.base}p${i+1}.webp" alt="" onerror="this.remove()">`).join('')}
 function svDraw(){const T=SV.T,el=$('#songv'),hasSc=!!SV.S;
  el.innerHTML=`<div class="svbar"><button data-svx aria-label="닫기">✕</button><div class="svt"><b>${esc(label(T))}</b><small>${esc(T.album.title||'')}</small></div></div>
  <div class="svtabs"><button class="${SV.tab==='lyr'?'on':''}" data-svtab="lyr">가사</button><button class="${SV.tab==='sc'?'on':''}" data-svtab="sc"${hasSc?'':' disabled'}>악보${hasSc?'':' (준비 중)'}</button></div>

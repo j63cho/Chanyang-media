@@ -77,3 +77,6 @@ body.sapp{padding:0 0 calc(70px + env(safe-area-inset-bottom));margin:0;backgrou
 #songv .lyrin p.cur small.len{color:#2f5480!important}
 :root[data-theme=dark] #songv .lyrin p.cur{background:#1f3550!important;color:#eaf3ff!important;box-shadow:inset 0 0 0 1px #34557d}
 :root[data-theme=dark] #songv .lyrin p.cur small.len{color:#b9d2ee!important}
+
+/* 쪽 그림 악보 (맞춤 없는 곡) */
+#songv .spage{display:block;width:100%;height:auto;max-width:900px;margin:0 auto 10px;background:#fff;border-radius:6px}
