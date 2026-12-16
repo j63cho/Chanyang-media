@@ -183,12 +183,15 @@ function sauPlay(aid,n,btn){const a=album(aid),t=a&&(a.tracks||[]).find(x=>Strin
  if(sauKey!==k){SAU.src=tSrc(T);sauKey=k}SAU.play().catch(()=>toast('재생하지 못했습니다'))}
 function sauSync(){document.querySelectorAll('[data-splay]').forEach(b=>{const on=b.dataset.splay===sauKey&&!SAU.paused;b.textContent=on?'■ 멈춤':'▶ 듣기';b.classList.toggle('on',on)})}
 ['play','pause','ended'].forEach(ev=>SAU.addEventListener(ev,sauSync));
-const hasScore=t=>!!(t.album&&t.album.media&&(t.album.scores===true||t.sc));
+const hasScore0=t=>!!(t.album&&t.album.media&&(t.album.scores===true||t.sc));
+// 같은 음원을 쓰는 다른 앨범 곡에 악보가 있으면 그 악보를 씀 (예: 52주 찬송가 곡 = 새 성탄 찬양집 곡)
+function scoreTrack(t){if(hasScore0(t))return t;const k=String(t.src||'').split('?')[0];if(!k)return null;for(const a of CAT.albums)for(const x of a.tracks||[]){const y={...x,album:a};if(String(x.src||'').split('?')[0]===k&&hasScore0(y))return y}return null}
+const hasScore=t=>!!scoreTrack(t);
 function songSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t){toast('곡을 찾지 못했습니다');return}const T={...t,album:a},k=aid+'|'+n;
  sheet(`<h3>${esc(label(T))}</h3><p class="wsoft">${esc(a.title||'')}${t.info?' · '+esc(t.info):''}</p>
  <div class="bar"><button class="pill" data-splay="${esc(k)}">${sauKey===k&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>${hasScore(T)?`<button class="ghost" data-sscore="${esc(k)}">악보</button>`:'<span class="wsoft">이 곡은 아직 악보가 없습니다</span>'}<button class="ghost" data-sownadd="${esc(a.title+' · '+(t.title||''))}">순서지에 넣기</button></div>
  <div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`)}
-async function scoreSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t||!hasScore({...t,album:a}))return;const nn=String(t.n).padStart(2,'0'),base=`${a.media}/score/${nn}/`;
+async function scoreSheet(aid,n){const a0=album(aid),t0=a0&&(a0.tracks||[]).find(x=>String(x.n)===String(n));if(!t0)return;const T=scoreTrack({...t0,album:a0});if(!T)return;const a=T.album,t=T,nn=String(t.n).padStart(2,'0'),base=`${a.media}/score/${nn}/`;
  const head=`<h3>${esc(label({...t,album:a}))}</h3><p class="wsoft">${esc(a.title||'')} · 악보</p>`;sheet(head+'<p class="empty">악보를 불러오는 중…</p>');
  // 주찬양 플레이어와 같은 방식: s.json 의 마디 위치로 악보 줄(단)만 잘라 차례로 보여 줌 (페이지 아래 남는 부분은 안 보임)
  let S=null;try{const r=await fetch(base+'s.json',{cache:'no-store'});if(r.ok)S=await r.json()}catch(e){}
