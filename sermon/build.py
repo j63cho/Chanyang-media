@@ -32,6 +32,9 @@ P=[("tab!=='bible'||LS.get('bmode','bible')!=='wor'","tab!=='prep'"),
    # 주일에도 「본문 직접 적기」(시리즈 설교 본문) — 설교 동역자만
    ("I.tie=rk.name||'';I.rcl=1;return I}","I.tie=rk.name||'';I.rcl=1;if(cust)I.txt=cust;return I}"),
    (" if(v==='sun')return rclRow();"," if(v==='sun')return rclRow()+cust;"),
+   # 분량 점검도 내 속도로 (sermon.js 의 myCPM)
+   ("mn=Math.max(1,Math.round(ch/350))","mn=Math.max(1,Math.round(ch/(typeof myCPM==='function'?myCPM():350)))"),
+   ("(분당 350자로 어림)","(분당 '+(typeof myCPM==='function'?myCPM():350)+'자로 어림)"),
    # 설교 대상 (2026-12-16 목사님 요청) — 함수는 sermon.js 에 있음
    ("${worPickRow('구조',WSTR,worStr(),'data-wstr')}</div>","${worPickRow('구조',WSTR,worStr(),'data-wstr')}${audRow()}</div>"),
    ("'\\n':''}- 설교 제목 후보 세 가지","'\\n':''}${audAsk()}- 설교 제목 후보 세 가지"),

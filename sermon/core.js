@@ -341,7 +341,7 @@ function worEvalRes(t){const r=worEvalParse(t);return {avg:r.score?'평점 '+r.s
  html:(r.pro||r.con)?`${r.pro?`<div class="wnote"><b>장점</b><p>${esc(r.pro).replace(/\n/g,'<br>')}</p></div>`:''}${r.con?`<div class="wnote"><b>단점</b><p>${esc(r.con).replace(/\n/g,'<br>')}</p></div>`:''}`:''}}
 function worMsCheck(d,ms){ms=String(ms||'');if(!ms.trim())return '<p class="wsoft">원고를 붙여 넣으면 분량과 개요 반영을 점검합니다.</p>';
  const E=sermOf(d)||{},ch=ms.replace(/\s/g,'').length,rows=[];
- {const I=wSvcInfo(d),mm=String(I.len).match(/(\d+)(?:~(\d+))?/),lo=mm?+mm[1]:0,hi=mm?+(mm[2]||mm[1]):0,mn=Math.max(1,Math.round(ch/350)),okk=!lo||(mn>=lo*0.8&&mn<=hi*1.2);rows.push(['분량',ch.toLocaleString()+'자(공백 뺀 수) · 말로 약 '+mn+'분 (분당 350자로 어림) · 목표 '+I.len,okk?'ok':'warn'])}
+ {const I=wSvcInfo(d),mm=String(I.len).match(/(\d+)(?:~(\d+))?/),lo=mm?+mm[1]:0,hi=mm?+(mm[2]||mm[1]):0,mn=Math.max(1,Math.round(ch/(typeof myCPM==='function'?myCPM():350))),okk=!lo||(mn>=lo*0.8&&mn<=hi*1.2);rows.push(['분량',ch.toLocaleString()+'자(공백 뺀 수) · 말로 약 '+mn+'분 (분당 '+(typeof myCPM==='function'?myCPM():350)+'자로 어림) · 목표 '+I.len,okk?'ok':'warn'])}
  const bk=String(E.text||'').match(/^[가-힣]+/);if(bk)rows.push(['본문 언급',ms.includes(bk[0])?'본문 책 이름이 원고에 나옵니다':'원고에 본문 책 이름이 없습니다 (「'+bk[0]+'」)',ms.includes(bk[0])?'ok':'warn']);
  const ol=wnArr(E.outline).map(x=>x.replace(/^\d+\s*[.)]\s*/,'').split(/\s*[—–-]\s*/)[0].trim()).filter(x=>x.length>=2);
  if(ol.length){const n=ol.filter(x=>ms.includes(x)).length;rows.push(['개요 반영','개요 단계 이름 '+n+'/'+ol.length+'개가 원고에 나옵니다 (이름을 바꿨다면 괜찮습니다)',n===ol.length?'ok':'warn'])}

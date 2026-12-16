@@ -149,15 +149,20 @@ function serPrintHtml(S){return `<!doctype html><html lang="ko"><meta charset="u
 
 
 // ---------- 설교 시간·분량 고르기 (2026-12-16 목사님 요청) — 모든 예배 종류에 ----------
-const CPM=350,CPP=1300; // 말로 1분에 약 350자, A4 한 쪽(11pt)에 약 1,300자(공백 뺀 수) — 어림
+const CPM0=350,CPP=1300;
+// 나의 리듬·템포 (2026-12-16 목사님 요청): 강단용 보기에서 시간을 잰 설교마다 실제 속도를 기록 → 최근 5번의 가운데값을 내 속도로
+const PACE=()=>LS.get('sPace',[])||[];
+function myCPM(){const L=PACE().filter(x=>x.cpm>=120&&x.cpm<=700).slice(-5).map(x=>x.cpm).sort((a,b)=>a-b);return L.length?L[Math.floor(L.length/2)]:CPM0}
+const paceN=()=>PACE().filter(x=>x.cpm>=120&&x.cpm<=700).length;
+ // 말로 1분에 약 350자, A4 한 쪽(11pt)에 약 1,300자(공백 뺀 수) — 어림
 const _wSvcInfo=wSvcInfo;
 wSvcInfo=function(d){const I=_wSvcInfo(d),m=+LS.get('worLen_'+wKey(d),0);if(m){I.len=m+'분';I.min=m}return I};
-function lenRow(){const d=worDate(),k=wKey(d),m=+LS.get('worLen_'+k,0),I=_wSvcInfo(d),mm=String(I.len).match(/(\d+)(?:~(\d+))?/),def=mm?+(mm[2]||mm[1]):30,cur=m||def,ch=cur*CPM,pg=ch/CPP;
+function lenRow(){const d=worDate(),k=wKey(d),m=+LS.get('worLen_'+k,0),I=_wSvcInfo(d),mm=String(I.len).match(/(\d+)(?:~(\d+))?/),def=mm?+(mm[2]||mm[1]):30,cur=m||def,ch=cur*myCPM(),pg=ch/CPP;
  return `<div class="slen"><p class="wsoft" style="margin:.6rem 0 .3rem">설교 시간 <small>(기본: ${esc(I.len)})</small></p>
  <div class="wpick">${[0,10,15,20,25,30,35,40,45,50].map(x=>`<button class="${(x===0?!m:x===m)?'on':''}" data-slen="${x}">${x?x+'분':'기본'}</button>`).join('')}<label class="slenx">직접<input type="number" min="3" max="120" data-slenx value="${m&&![10,15,20,25,30,35,40,45,50].includes(m)?m:''}" placeholder="분"></label></div>
  <p class="wsoft" style="margin:.6rem 0 .3rem">원고 분량 <small>(A4 쪽수로 고르면 시간이 맞춰집니다)</small></p>
- <div class="wpick">${[1,2,3,4,5,6,8].map(x=>`<button class="${m&&Math.round(m*CPM/CPP)===x?'on':''}" data-slenp="${x}">${x}쪽</button>`).join('')}</div>
- <p class="wsoft slenv">목표 <b>${cur}분</b> · 원고 약 <b>${(Math.round(ch/100)*100).toLocaleString()}자</b>(공백 뺀 수) · A4 약 <b>${pg.toFixed(1)}쪽</b> <small>(말로 1분에 약 ${CPM}자, A4 한 쪽 11pt에 약 ${CPP.toLocaleString()}자로 어림)</small></p></div>`}
+ <div class="wpick">${[1,2,3,4,5,6,8].map(x=>`<button class="${m&&Math.round(m*myCPM()/CPP)===x?'on':''}" data-slenp="${x}">${x}쪽</button>`).join('')}</div>
+ <p class="wsoft slenv">목표 <b>${cur}분</b> · 원고 약 <b>${(Math.round(ch/100)*100).toLocaleString()}자</b>(공백 뺀 수) · A4 약 <b>${pg.toFixed(1)}쪽</b> <small>(${paceN()?`말 속도는 목사님이 강단용 보기로 설교한 ${paceN()}번의 실제 속도, 분당 약 ${myCPM()}자`:`말로 1분에 약 ${CPM0}자로 어림 — 강단용 보기로 설교하면 내 속도로 바뀝니다`} · A4 한 쪽 11pt에 약 ${CPP.toLocaleString()}자)</small></p></div>`}
 
 
 // ---------- 내 찬송가(조재원) — 찬송 추천 끝에 (2026-12-16 목사님 요청): 주찬양 플레이어 곡 목록에서 자동으로 ----------
@@ -238,6 +243,7 @@ function pulHtml(){const M=msData(),mode=LS.get('sPulMode','ms'),dv=pulDev(),D=P
  const body=mode==='ol'?(M.outline.length?`<ol>${M.outline.map(x=>`<li>${esc(x.replace(/^\d+\s*[.)]\s*/,''))}</li>`).join('')}</ol>`:'<p>(개요가 없습니다)</p>'):(paras(M.ms).map(x=>`<p>${esc(x)}</p>`).join('')||'<p>(원고가 비어 있습니다. 2단계에서 원고를 쓰세요)</p>');
  return `<div class="pbar"><button data-pulx>닫기</button><button data-pulmode>${mode==='ol'?'원고 보기':'개요만'}</button><button data-pulset class="${LS.get('sPulSet',0)?'on':''}">보기 설정</button><button data-pulfs="-3">가-</button><button data-pulfs="3">가+</button><span class="ptime" id="ptime">0:00</span><button data-pulrun id="prun">▶</button><button data-pulauto class="${LS.get('sPulAuto',1)?'on':''}">자동 스크롤</button><button data-pulspd="-0.1">느리게</button><span class="pspd" id="pspd">×${(+LS.get('sPulSpd',1)).toFixed(1)}</span><button data-pulspd="0.1">빠르게</button><button data-pulreset>↺</button></div>
  <div class="pbar pbar2"${LS.get('sPulSet',0)?'':' hidden'}><span>글꼴</span>${Object.entries(PFONT).map(([k,v])=>`<button class="${k===LS.get('sPulFont','sans')?'on':''}" data-pulfont="${k}" style="font-family:${v[1].replace(/"/g,"'")}">${v[0]}</button>`).join('')}<button class="${bold?'on':''}" data-pulbold>굵게</button><button data-pullh="-0.1">줄 좁게</button><button data-pullh="0.1">줄 넓게</button>
+ <span>스크롤</span><button class="${LS.get('sPulBase','time')==='time'?'on':''}" data-pulbase="time">설교 시간에 맞춰</button><button class="${LS.get('sPulBase','time')==='mine'?'on':''}" data-pulbase="mine">내 속도로${paceN()?' (분당 '+myCPM()+'자)':''}</button>
  <span>배경</span>${Object.entries(PBG).map(([k,v])=>`<button class="pbgb${k===LS.get('sPulBg','black')?' on':''}" data-pulbg="${k}" style="background:${v[1]};color:${v[2]}">${v[0]}</button>`).join('')}
  <span>기기</span>${Object.entries(PDEV).map(([k,v])=>`<button class="${k===dv?'on':''}" data-puldev="${k}">${v[0]}</button>`).join('')}</div>
  <div class="pbody" style="font-size:${fs}px;font-family:${ff[1].replace(/"/g,"'")};font-weight:${bold?700:400};line-height:${lh};padding:18px ${D[2]}px 60px"><div style="max-width:${D[3]};margin:0 auto"><h1>${esc(M.title)}</h1><p class="pm">${esc(M.text)} · 목표 ${pulTarget()}분</p>${body}</div></div>`}
@@ -247,10 +253,15 @@ function pulTick(){const el=$('#ptime');if(!el)return;const s=Math.floor((PUL.ac
 let pulRaf=0,pulLast=0,pulAcc=0;
 function pulLoop(ts){pulRaf=requestAnimationFrame(pulLoop);const b=document.querySelector('#pulpit .pbody');if(!b||!PUL.run||!LS.get('sPulAuto',1)){pulLast=ts;return}
  const dt=pulLast?Math.min(0.2,(ts-pulLast)/1000):0;pulLast=ts;const T=pulTarget()*60,max=b.scrollHeight-b.clientHeight;if(max<=0)return;
- const v=max/Math.max(60,T)*(+LS.get('sPulSpd',1));pulAcc+=v*dt;if(pulAcc>=1){const n=Math.floor(pulAcc);pulAcc-=n;b.scrollTop=Math.min(max,b.scrollTop+n)}}
+ const ch=Math.max(1,msData().ms.replace(/\s/g,'').length),v=(LS.get('sPulBase','time')==='mine'&&paceN()&&LS.get('sPulMode','ms')!=='ol'?max/(ch/myCPM()*60):max/Math.max(60,T))*(+LS.get('sPulSpd',1));pulAcc+=v*dt;if(pulAcc>=1){const n=Math.floor(pulAcc);pulAcc-=n;b.scrollTop=Math.min(max,b.scrollTop+n)}}
 async function pulOpen(){cancelAnimationFrame(pulRaf);pulLast=0;pulRaf=requestAnimationFrame(pulLoop);const p=$('#pulpit');p.innerHTML=pulHtml();pulBg();p.hidden=false;document.body.classList.add('pulon');PUL.on=1;pulTick();clearInterval(PUL.iv);PUL.iv=setInterval(pulTick,500);
  try{PUL.wl=await navigator.wakeLock.request('screen')}catch(e){}}
-function pulClose(){cancelAnimationFrame(pulRaf);const p=$('#pulpit');p.hidden=true;p.innerHTML='';document.body.classList.remove('pulon');PUL.on=0;clearInterval(PUL.iv);try{PUL.wl&&PUL.wl.release()}catch(e){}PUL.wl=null}
+function paceSave(){const secs=Math.floor((PUL.acc+(PUL.run?Date.now()-PUL.t0:0))/1000);if(secs<60)return;const M=msData(),ch=M.ms.replace(/\s/g,'').length;if(ch<300)return;
+ const b=document.querySelector('#pulpit .pbody'),max=b?b.scrollHeight-b.clientHeight:0,fr=LS.get('sPulMode','ms')==='ol'?1:(max>0?Math.min(1,Math.max(0.05,(b.scrollTop+b.clientHeight*0.5)/(max+b.clientHeight))):1),cpm=Math.round(ch*fr/(secs/60));
+ const L=PACE();L.push({k:M.k,at:new Date().toLocaleDateString('ko-KR'),secs,ch:Math.round(ch*fr),cpm,spd:+LS.get('sPulSpd',1),mode:LS.get('sPulMode','ms')});LS.set('sPace',L.slice(-50));
+ const p=postOf(M.k);if(!p.min){p.min=Math.round(secs/60);p.at=new Date().toLocaleString('ko-KR');LS.set('worPost_'+M.k,p)}
+ toast(`이번 설교: ${Math.round(secs/60)}분 · 분당 약 ${cpm}자 — 기록했습니다`)}
+function pulClose(){paceSave();PUL.acc=0;PUL.run=0;cancelAnimationFrame(pulRaf);const p=$('#pulpit');p.hidden=true;p.innerHTML='';document.body.classList.remove('pulon');PUL.on=0;clearInterval(PUL.iv);try{PUL.wl&&PUL.wl.release()}catch(e){}PUL.wl=null}
 function pulBg(){const B=PBG[LS.get('sPulBg','black')]||PBG.black,p=$('#pulpit');if(p){p.style.background=B[1];p.style.color=B[2]}}
 function pulRedraw(){pulBg();const p=$('#pulpit'),y=(p.querySelector('.pbody')||{}).scrollTop||0;p.innerHTML=pulHtml();const b=p.querySelector('.pbody');if(b)b.scrollTop=y;pulTick()}
 document.addEventListener('visibilitychange',async()=>{if(PUL.on&&document.visibilityState==='visible'){try{PUL.wl=await navigator.wakeLock.request('screen')}catch(e){}}});
@@ -318,8 +329,13 @@ function recHtml(){const d=worDate(),posts=[];
  try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i),m=key.match(/^worPost_(.+)$/);if(m){const p=LS.get(key,{});if(p&&(p.resp||p.place||p.fix))posts.push([m[1],p])}}}catch(e){}
  posts.sort((a,b)=>a[0].slice(-10)<b[0].slice(-10)?1:-1);
  return `<section class="wor">${worArcHtml(d)}
+ ${paceHtml()}
  <h2 class="wh">설교 후 기록</h2>${posts.length?posts.map(([k,p])=>{const n=LS.get('worNote_'+k,null)||{};return `<div class="rcl wcard"><button class="wk52row" data-wk52go="${esc(k)}"><small>${esc(p.date||k.slice(-10))}</small> ${esc(n.title||LS.get('worPlanT_'+k,'')||k)}${p.place?' · '+esc(p.place):''}${p.min?' · '+esc(p.min)+'분':''}</button>${p.resp?`<p class="wsoft"><b>반응</b> ${esc(p.resp)}</p>`:''}${p.fix?`<p class="wsoft"><b>고칠 점</b> ${esc(p.fix)}</p>`:''}</div>`}).join(''):'<div class="rcl wcard"><p class="wsoft">아직 없습니다. 설교 준비 화면 5단계에서 남깁니다.</p></div>'}</section>`}
 
+function paceHtml(){const L=PACE().slice().reverse(),n=paceN();
+ return `<h2 class="wh">나의 리듬과 템포</h2><div class="rcl wcard"><p class="wsoft">강단용 보기에서 시간을 재며 설교하면(1분 넘게) 실제 속도가 저절로 쌓입니다. 최근 5번의 가운데값이 「내 속도」가 되어 원고 분량 계산과 자동 스크롤(내 속도로)에 쓰입니다.</p>
+ <p class="slenv">${n?`내 속도: <b>분당 약 ${myCPM()}자</b> (기록 ${n}번) · 30분 설교 원고 약 <b>${(Math.round(myCPM()*30/100)*100).toLocaleString()}자</b>, A4 약 <b>${(myCPM()*30/CPP).toFixed(1)}쪽</b>`:'아직 기록이 없습니다. 지금은 분당 350자로 어림합니다.'}</p>
+ ${L.length?`<table class="wevt"><tbody>${L.slice(0,12).map(x=>`<tr><th>${esc(x.at)}</th><td>${Math.round(x.secs/60)}분 · ${x.ch.toLocaleString()}자 · <b>분당 ${x.cpm}자</b>${x.mode==='ol'?' · 개요만':''} · 스크롤 ×${(+x.spd).toFixed(1)}</td></tr>`).join('')}</tbody></table><div class="bar"><button class="ghost" data-spaceclr>속도 기록 지우기</button></div>`:''}</div>`}
 // ---------- 설정·백업·처음 안내 ----------
 function setSheet(){const th=LS.get('theme','light'),own=!!LS.get('owner',0);
  sheet(`<h3>설정</h3><div class="wor">
@@ -331,7 +347,7 @@ function setSheet(){const th=LS.get('theme','light'),own=!!LS.get('owner',0);
  <p class="wsoft"><b>도움말</b></p><div class="bar"><button class="ghost" data-sintro>처음 안내 다시 보기</button>${own?'<span class="chip soft">목사님 ✓</span>':'<button class="ghost" data-wowner>목사님 코드</button>'}</div>
  <p class="wsoft">주찬양 플레이어와 같은 기기·같은 브라우저에서 쓰면 설교 노트를 함께 씁니다. <a href="../" target="_blank" rel="noopener">주찬양 플레이어 열기</a></p></div>
  <div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`)}
-const BKEY=k=>/^(wor|sIllus|sPlan|bpos|theme$|sPul)/.test(k)&&!/^wapiK_/.test(k);
+const BKEY=k=>/^(wor|sIllus|sPlan|sSeries|sPace|sSer|bpos|theme$|sPul|sAud|sLen)/.test(k)&&!/^wapiK_/.test(k);
 function exportData(){const data={};let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BKEY(k)){data[k]=localStorage.getItem(k);n++}}}catch(e){}
  const j={app:'설교 동역자',v:1,at:new Date().toISOString(),n,data};download(new Blob([JSON.stringify(j)],{type:'application/json'}),`설교동역자-백업-${isoOf(new Date())}.json`);LS.set('sBackupAt',isoOf(new Date()));toast(`${n}개 항목을 내보냈습니다`)}
 async function importData(f){let j=null;try{j=JSON.parse(await f.text())}catch(e){}if(!j||j.app!=='설교 동역자'||!j.data){toast('설교 동역자 백업 파일이 아닙니다');return}
@@ -389,9 +405,11 @@ document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-sprint]')){if(!msData().ms.trim()){toast('먼저 2단계에 원고를 쓰세요');return}openPrint(msPrintHtml(b.dataset.sprint==='big'));toast('인쇄 창에서 「PDF로 저장」을 고르면 PDF가 됩니다');return}
  if(e.target.closest('[data-sword]')){const M=msData();if(!M.ms.trim()){toast('먼저 2단계에 원고를 쓰세요');return}download(msDocx(),`${safeName(M.title)} ${isoOf(M.d)}.docx`);toast('워드 파일을 만들었습니다');return}
  if(e.target.closest('[data-spulpit]')){pulOpen();return}
- if(e.target.closest('[data-pulx]')){pulClose();return}
+ if(e.target.closest('[data-pulx]')){const y=scrollY;pulClose();if(tab==='prep'){render();scrollTo(0,y)}return}
  if(e.target.closest('[data-pulmode]')){LS.set('sPulMode',LS.get('sPulMode','ms')==='ol'?'ms':'ol');pulRedraw();return}
  if(b=e.target.closest('[data-pulfs]')){const dv=pulDev();LS.set('sPulFs_'+dv,Math.max(16,Math.min(80,+LS.get('sPulFs_'+dv,PDEV[dv][1])+(+b.dataset.pulfs))));pulRedraw();return}
+ if(e.target.closest('[data-spaceclr]')){if(!(await askYes('속도 기록을 모두 지울까요? 되돌릴 수 없습니다.')))return;LS.set('sPace',[]);render();return}
+ if(b=e.target.closest('[data-pulbase]')){if(b.dataset.pulbase==='mine'&&!paceN()){toast('아직 기록이 없습니다. 강단용 보기에서 시간을 재며 한 번 설교하면 내 속도가 생깁니다');return}LS.set('sPulBase',b.dataset.pulbase);pulRedraw();return}
  if(e.target.closest('[data-pulauto]')){LS.set('sPulAuto',LS.get('sPulAuto',1)?0:1);pulRedraw();return}
  if(b=e.target.closest('[data-pulspd]')){LS.set('sPulSpd',Math.max(0.3,Math.min(3,+(+LS.get('sPulSpd',1)+(+b.dataset.pulspd)).toFixed(1))));const x=$('#pspd');if(x)x.textContent='×'+(+LS.get('sPulSpd',1)).toFixed(1);return}
  if(e.target.closest('[data-pulset]')){LS.set('sPulSet',LS.get('sPulSet',0)?0:1);pulRedraw();return}
@@ -401,7 +419,7 @@ document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-pullh]')){const dv=pulDev();LS.set('sPulLh',Math.max(1.2,Math.min(2.4,+(+LS.get('sPulLh',PDEV[dv][4])+(+b.dataset.pullh)).toFixed(2))));pulRedraw();return}
  if(b=e.target.closest('[data-puldev]')){LS.set('sPulDev',b.dataset.puldev);LS.set('sPulLh',PDEV[b.dataset.puldev][4]);pulRedraw();return}
  if(b=e.target.closest('[data-slen]')){LS.set('worLen_'+wKey(worDate()),+b.dataset.slen);render();return}
- if(b=e.target.closest('[data-slenp]')){LS.set('worLen_'+wKey(worDate()),Math.max(3,Math.round(+b.dataset.slenp*CPP/CPM)));render();return}
+ if(b=e.target.closest('[data-slenp]')){LS.set('worLen_'+wKey(worDate()),Math.max(3,Math.round(+b.dataset.slenp*CPP/myCPM())));render();return}
  if(e.target.closest('[data-pulrun]')){if(PUL.run){PUL.acc+=Date.now()-PUL.t0;PUL.run=0}else{PUL.t0=Date.now();PUL.run=1}pulTick();return}
  if(e.target.closest('[data-pulreset]')){PUL.acc=0;PUL.run=0;pulTick();const bb=document.querySelector('#pulpit .pbody');if(bb)bb.scrollTop=0;return}
  // 찬송
