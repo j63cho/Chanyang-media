@@ -244,10 +244,11 @@ function pulHtml(){const M=msData(),mode=LS.get('sPulMode','ms'),dv=pulDev(),D=P
  return `<div class="pbar"><button data-pulx>닫기</button><button data-pulmode>${mode==='ol'?'원고 보기':'개요만'}</button><button data-pulset class="${LS.get('sPulSet',0)?'on':''}">보기 설정</button><button data-pulfs="-3">가-</button><button data-pulfs="3">가+</button><span class="ptime" id="ptime">0:00</span><button data-pulrun id="prun">▶</button><button data-pultts>🔊 읽어 주기</button><button data-pulauto class="${LS.get('sPulAuto',1)?'on':''}">자동 스크롤</button><button data-pulspd="-0.1">느리게</button><span class="pspd" id="pspd">×${(+LS.get('sPulSpd',1)).toFixed(1)}</span><button data-pulspd="0.1">빠르게</button><button data-pulreset>↺</button></div>
  <div class="pbar pbar2"${LS.get('sPulSet',0)?'':' hidden'}><span>글꼴</span>${Object.entries(PFONT).map(([k,v])=>`<button class="${k===LS.get('sPulFont','sans')?'on':''}" data-pulfont="${k}" style="font-family:${v[1].replace(/"/g,"'")}">${v[0]}</button>`).join('')}<button class="${bold?'on':''}" data-pulbold>굵게</button><button data-pullh="-0.1">줄 좁게</button><button data-pullh="0.1">줄 넓게</button>
  <span>읽기</span><button data-ttsrate="-0.1">천천히</button><span class="pspd" id="ttsr">×${(+LS.get('sTtsRate',1)).toFixed(1)}</span><button data-ttsrate="0.1">빨리</button>${ttsVoices().length>1?`<select data-ttsvoice class="pvsel">${ttsVoices().map(v=>`<option${v.name===(ttsVoice()||{}).name?' selected':''}>${esc(v.name)}</option>`).join('')}</select>`:''}
+ <span>표시</span>${[['bar','밑줄 바'],['bg','색칠'],['both','바+색']].map(([k,n])=>`<button class="${LS.get('sTtsMark','bar')===k?'on':''}" data-ttsmark="${k}">${n}</button>`).join('')}
  <span>스크롤</span><button class="${LS.get('sPulBase','time')==='time'?'on':''}" data-pulbase="time">설교 시간에 맞춰</button><button class="${LS.get('sPulBase','time')==='mine'?'on':''}" data-pulbase="mine">내 속도로${paceN()?' (분당 '+myCPM()+'자)':''}</button>
  <span>배경</span>${Object.entries(PBG).map(([k,v])=>`<button class="pbgb${k===LS.get('sPulBg','black')?' on':''}" data-pulbg="${k}" style="background:${v[1]};color:${v[2]}">${v[0]}</button>`).join('')}
  <span>기기</span>${Object.entries(PDEV).map(([k,v])=>`<button class="${k===dv?'on':''}" data-puldev="${k}">${v[0]}</button>`).join('')}</div>
- <div class="pbody" style="font-size:${fs}px;font-family:${ff[1].replace(/"/g,"'")};font-weight:${bold?700:400};line-height:${lh};padding:18px ${D[2]}px 60px"><div style="max-width:${D[3]};margin:0 auto"><h1>${esc(M.title)}</h1><p class="pm">${esc(M.text)} · 목표 ${pulTarget()}분</p>${body}</div></div>`}
+ <div class="pbody mk-${LS.get('sTtsMark','bar')}" style="font-size:${fs}px;font-family:${ff[1].replace(/"/g,"'")};font-weight:${bold?700:400};line-height:${lh};padding:18px ${D[2]}px 60px"><div style="max-width:${D[3]};margin:0 auto"><h1>${esc(M.title)}</h1><p class="pm">${esc(M.text)} · 목표 ${pulTarget()}분</p>${body}</div></div>`}
 function pulTick(){const el=$('#ptime');if(!el)return;const s=Math.floor((PUL.acc+(PUL.run?Date.now()-PUL.t0:0))/1000),T=pulTarget()*60;
  el.textContent=`${Math.floor(s/60)}:${P2(s%60)} / ${pulTarget()}:00`;el.className='ptime'+(s>T?' over':s>T-120?' near':'');const r=$('#prun');if(r)r.textContent=PUL.run?'⏸':'▶'}
 // 자동 스크롤: 시간을 재는 동안, 목표 시간에 원고 끝에 닿는 속도로 (느리게·빠르게로 조절)
@@ -264,11 +265,21 @@ function ttsBtn(){const b=$('[data-pultts]');if(b){b.textContent=TTS.on?'■ 그
 function ttsStart(){if(!ttsOK()){toast('이 기기에서는 읽어 주기를 쓸 수 없습니다');return}
  const body=document.querySelector('#pulpit .pbody');TTS.ps=[...document.querySelectorAll('#pulpit .pbody p:not(.pm), #pulpit .pbody li')].filter(p=>p.textContent.trim());if(!TTS.ps.length)return;
  const top=body.getBoundingClientRect().top;let i=TTS.ps.findIndex(p=>p.getBoundingClientRect().bottom>top+10);TTS.i=Math.max(0,i);TTS.on=1;speechSynthesis.cancel();ttsBtn();ttsNext()}
-function ttsNext(){if(!TTS.on)return;TTS.ps.forEach(p=>p.classList.remove('reading'));const p=TTS.ps[TTS.i];if(!p){ttsStop();return}
- p.classList.add('reading');p.scrollIntoView({block:'center',behavior:'smooth'});
- const u=new SpeechSynthesisUtterance(p.textContent.trim());u.lang='ko-KR';const v=ttsVoice();if(v)u.voice=v;u.rate=+LS.get('sTtsRate',1);
- u.onend=()=>{if(!TTS.on)return;TTS.i++;ttsNext()};u.onerror=()=>{if(TTS.on){TTS.i++;ttsNext()}};speechSynthesis.speak(u)}
-function ttsStop(){TTS.on=0;if(ttsOK())speechSynthesis.cancel();document.querySelectorAll('#pulpit .reading').forEach(p=>p.classList.remove('reading'));ttsBtn()}
+// 낱말 표시: 읽는 낱말에 바(밑줄) 또는 색이 따라 움직임 — 기기가 낱말 위치를 알려 주면 그대로, 안 알려 주면 시간으로 어림
+function ttsWrap(p){if(p.dataset.tw)return [...p.querySelectorAll('.tw')];const t=p.textContent;let h='',pos=0;const re=/\S+/g;let m;
+ while((m=re.exec(t))){h+=esc(t.slice(pos,m.index))+`<span class="tw" data-i="${m.index}" data-n="${m[0].length}">${esc(m[0])}</span>`;pos=m.index+m[0].length}h+=esc(t.slice(pos));p.innerHTML=h;p.dataset.tw=1;return [...p.querySelectorAll('.tw')]}
+function ttsMark(ws,k){ws.forEach((w,j)=>w.classList.toggle('rw',j===k));const w=ws[k];if(w){const b=document.querySelector('#pulpit .pbody'),r=w.getBoundingClientRect(),br=b.getBoundingClientRect();if(r.bottom>br.bottom-60||r.top<br.top+40)b.scrollTop+=r.top-br.top-br.height*0.4}}
+function ttsNext(){if(!TTS.on)return;TTS.ps.forEach(p=>p.classList.remove('reading'));document.querySelectorAll('#pulpit .rw').forEach(w=>w.classList.remove('rw'));clearInterval(TTS.iv);
+ const p=TTS.ps[TTS.i];if(!p){ttsStop();return}
+ p.classList.add('reading');const ws=ttsWrap(p),text=p.textContent;p.scrollIntoView({block:'center',behavior:'smooth'});
+ const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';const v=ttsVoice();if(v)u.voice=v;const rate=+LS.get('sTtsRate',1);u.rate=rate;
+ let real=0,k=0,t0=0;
+ const at=ci=>{let j=ws.findIndex(w=>+w.dataset.i+ +w.dataset.n>ci);return j<0?ws.length-1:j};
+ u.onboundary=e=>{if(e.name&&e.name!=='word')return;real=1;clearInterval(TTS.iv);k=at(e.charIndex);ttsMark(ws,k)};
+ u.onstart=()=>{t0=Date.now();ttsMark(ws,0);const cps=myCPM()/60*rate; // 어림: 내 속도(없으면 분당 350자) × 읽기 속도
+  TTS.iv=setInterval(()=>{if(real){clearInterval(TTS.iv);return}const ci=Math.floor((Date.now()-t0)/1000*cps*1.15);ttsMark(ws,at(Math.min(text.length-1,ci)))},120)};
+ u.onend=()=>{clearInterval(TTS.iv);if(!TTS.on)return;TTS.i++;ttsNext()};u.onerror=()=>{clearInterval(TTS.iv);if(TTS.on){TTS.i++;ttsNext()}};speechSynthesis.speak(u)}
+function ttsStop(){TTS.on=0;clearInterval(TTS.iv);document.querySelectorAll('#pulpit .rw').forEach(w=>w.classList.remove('rw'));if(ttsOK())speechSynthesis.cancel();document.querySelectorAll('#pulpit .reading').forEach(p=>p.classList.remove('reading'));ttsBtn()}
 if(ttsOK()&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{if(PUL.on&&LS.get('sPulSet',0)&&!TTS.on)pulRedraw()};
 async function pulOpen(){cancelAnimationFrame(pulRaf);pulLast=0;pulRaf=requestAnimationFrame(pulLoop);const p=$('#pulpit');p.innerHTML=pulHtml();pulBg();p.hidden=false;document.body.classList.add('pulon');PUL.on=1;pulTick();clearInterval(PUL.iv);PUL.iv=setInterval(pulTick,500);
  try{PUL.wl=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -426,6 +437,7 @@ document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-pulfs]')){const dv=pulDev();LS.set('sPulFs_'+dv,Math.max(16,Math.min(80,+LS.get('sPulFs_'+dv,PDEV[dv][1])+(+b.dataset.pulfs))));pulRedraw();return}
  if(e.target.closest('[data-spaceclr]')){if(!(await askYes('속도 기록을 모두 지울까요? 되돌릴 수 없습니다.')))return;LS.set('sPace',[]);render();return}
  if(b=e.target.closest('[data-pulbase]')){if(b.dataset.pulbase==='mine'&&!paceN()){toast('아직 기록이 없습니다. 강단용 보기에서 시간을 재며 한 번 설교하면 내 속도가 생깁니다');return}LS.set('sPulBase',b.dataset.pulbase);pulRedraw();return}
+ if(b=e.target.closest('[data-ttsmark]')){LS.set('sTtsMark',b.dataset.ttsmark);const pb=document.querySelector('#pulpit .pbody');if(pb){pb.classList.remove('mk-bar','mk-bg','mk-both');pb.classList.add('mk-'+b.dataset.ttsmark)}document.querySelectorAll('[data-ttsmark]').forEach(x=>x.classList.toggle('on',x===b));return}
  if(e.target.closest('[data-pultts]')){TTS.on?ttsStop():ttsStart();return}
  if(b=e.target.closest('[data-ttsrate]')){LS.set('sTtsRate',Math.max(0.5,Math.min(2,+(+LS.get('sTtsRate',1)+(+b.dataset.ttsrate)).toFixed(1))));const x=$('#ttsr');if(x)x.textContent='×'+(+LS.get('sTtsRate',1)).toFixed(1);if(TTS.on){const i=TTS.i;speechSynthesis.cancel();TTS.on=1;TTS.i=i;setTimeout(ttsNext,50)}return}
  if(e.target.closest('[data-pulauto]')){LS.set('sPulAuto',LS.get('sPulAuto',1)?0:1);pulRedraw();return}
