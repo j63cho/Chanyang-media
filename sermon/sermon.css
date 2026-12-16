@@ -46,3 +46,14 @@ body.sapp{padding:0 0 calc(70px + env(safe-area-inset-bottom));margin:0;backgrou
 .sscore .ssys{position:relative;overflow:hidden;background:#fff;border-radius:6px;margin:0 0 8px}.sscore .ssys img{position:absolute;max-width:none;height:auto;display:block}
 .sscore .spage{display:block;width:100%;height:auto;background:#fff;border-radius:6px;margin:0 0 10px}
 .snosc{align-self:center;white-space:nowrap}
+/* 강단용 보기 — 폰에서 메뉴가 화면을 덜 차지하게 (12/16) */
+#pulpit{position:fixed}
+#pulpit .pbar1{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px;padding:6px 8px;padding-top:calc(6px + env(safe-area-inset-top))}
+#pulpit .pbar1::-webkit-scrollbar{display:none}
+#pulpit .pbar1 button{flex:0 0 auto;min-height:38px;padding:6px 10px;font-size:15px;white-space:nowrap}
+#pulpit .pbar1 .ptime{margin-left:4px;font-size:18px;flex:0 0 auto;white-space:nowrap}
+#pulpit .pbar2{position:absolute;left:0;right:0;top:calc(52px + env(safe-area-inset-top));z-index:3;max-height:55vh;overflow-y:auto;background:rgba(0,0,0,.93);border-bottom:1px solid #444;padding:8px 10px 12px;gap:6px}
+#pulpit .pbar2 > span.plab{flex-basis:100%;margin:6px 0 0;color:#aaa;font-size:13px}
+#pulpit .p2h{flex-basis:100%;display:flex;justify-content:space-between;align-items:center;color:#fff}
+#pulpit .pshow{display:none;position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:4;background:rgba(40,40,40,.7);color:#fff;border:1px solid #555;border-radius:50%;width:42px;height:42px;font-size:18px}
+#pulpit.pulhide .pbar{display:none}#pulpit.pulhide .pshow{display:block}
