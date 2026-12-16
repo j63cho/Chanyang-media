@@ -37,3 +37,4 @@ body.sapp{padding:0 0 calc(70px + env(safe-area-inset-bottom));margin:0;backgrou
 .sownb{display:flex;gap:6px}.sscore img{display:block;width:100%;height:auto;background:#fff;border-radius:6px;margin:0 0 10px}
 .pbar2 .pbgb{border:1px solid #666}.pbar2 .pbgb.on{outline:3px solid #ffd76a;outline-offset:1px}.pbody .pm{opacity:.7;color:inherit}
 .pbar[hidden]{display:none}
+.pspd{color:#ccc;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}

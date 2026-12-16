@@ -236,16 +236,21 @@ const PDEV={phone:['스마트폰',28,16,'100%',1.6],tablet:['태블릿',36,32,'9
 const pulDev=()=>{const v=LS.get('sPulDev','');if(PDEV[v])return v;const w=Math.max(screen.width||0,innerWidth||0);return w>=1100?'laptop':w>=700?'tablet':'phone'};
 function pulHtml(){const M=msData(),mode=LS.get('sPulMode','ms'),dv=pulDev(),D=PDEV[dv],fs=+LS.get('sPulFs_'+dv,D[1]),ff=PFONT[LS.get('sPulFont','sans')]||PFONT.sans,bold=LS.get('sPulBold',0),lh=+LS.get('sPulLh',D[4]);
  const body=mode==='ol'?(M.outline.length?`<ol>${M.outline.map(x=>`<li>${esc(x.replace(/^\d+\s*[.)]\s*/,''))}</li>`).join('')}</ol>`:'<p>(개요가 없습니다)</p>'):(paras(M.ms).map(x=>`<p>${esc(x)}</p>`).join('')||'<p>(원고가 비어 있습니다. 2단계에서 원고를 쓰세요)</p>');
- return `<div class="pbar"><button data-pulx>닫기</button><button data-pulmode>${mode==='ol'?'원고 보기':'개요만'}</button><button data-pulset class="${LS.get('sPulSet',0)?'on':''}">보기 설정</button><button data-pulfs="-3">가-</button><button data-pulfs="3">가+</button><span class="ptime" id="ptime">0:00</span><button data-pulrun id="prun">▶</button><button data-pulreset>↺</button></div>
+ return `<div class="pbar"><button data-pulx>닫기</button><button data-pulmode>${mode==='ol'?'원고 보기':'개요만'}</button><button data-pulset class="${LS.get('sPulSet',0)?'on':''}">보기 설정</button><button data-pulfs="-3">가-</button><button data-pulfs="3">가+</button><span class="ptime" id="ptime">0:00</span><button data-pulrun id="prun">▶</button><button data-pulauto class="${LS.get('sPulAuto',1)?'on':''}">자동 스크롤</button><button data-pulspd="-0.1">느리게</button><span class="pspd" id="pspd">×${(+LS.get('sPulSpd',1)).toFixed(1)}</span><button data-pulspd="0.1">빠르게</button><button data-pulreset>↺</button></div>
  <div class="pbar pbar2"${LS.get('sPulSet',0)?'':' hidden'}><span>글꼴</span>${Object.entries(PFONT).map(([k,v])=>`<button class="${k===LS.get('sPulFont','sans')?'on':''}" data-pulfont="${k}" style="font-family:${v[1].replace(/"/g,"'")}">${v[0]}</button>`).join('')}<button class="${bold?'on':''}" data-pulbold>굵게</button><button data-pullh="-0.1">줄 좁게</button><button data-pullh="0.1">줄 넓게</button>
  <span>배경</span>${Object.entries(PBG).map(([k,v])=>`<button class="pbgb${k===LS.get('sPulBg','black')?' on':''}" data-pulbg="${k}" style="background:${v[1]};color:${v[2]}">${v[0]}</button>`).join('')}
  <span>기기</span>${Object.entries(PDEV).map(([k,v])=>`<button class="${k===dv?'on':''}" data-puldev="${k}">${v[0]}</button>`).join('')}</div>
  <div class="pbody" style="font-size:${fs}px;font-family:${ff[1].replace(/"/g,"'")};font-weight:${bold?700:400};line-height:${lh};padding:18px ${D[2]}px 60px"><div style="max-width:${D[3]};margin:0 auto"><h1>${esc(M.title)}</h1><p class="pm">${esc(M.text)} · 목표 ${pulTarget()}분</p>${body}</div></div>`}
 function pulTick(){const el=$('#ptime');if(!el)return;const s=Math.floor((PUL.acc+(PUL.run?Date.now()-PUL.t0:0))/1000),T=pulTarget()*60;
  el.textContent=`${Math.floor(s/60)}:${P2(s%60)} / ${pulTarget()}:00`;el.className='ptime'+(s>T?' over':s>T-120?' near':'');const r=$('#prun');if(r)r.textContent=PUL.run?'⏸':'▶'}
-async function pulOpen(){const p=$('#pulpit');p.innerHTML=pulHtml();pulBg();p.hidden=false;document.body.classList.add('pulon');PUL.on=1;pulTick();clearInterval(PUL.iv);PUL.iv=setInterval(pulTick,500);
+// 자동 스크롤: 시간을 재는 동안, 목표 시간에 원고 끝에 닿는 속도로 (느리게·빠르게로 조절)
+let pulRaf=0,pulLast=0,pulAcc=0;
+function pulLoop(ts){pulRaf=requestAnimationFrame(pulLoop);const b=document.querySelector('#pulpit .pbody');if(!b||!PUL.run||!LS.get('sPulAuto',1)){pulLast=ts;return}
+ const dt=pulLast?Math.min(0.2,(ts-pulLast)/1000):0;pulLast=ts;const T=pulTarget()*60,max=b.scrollHeight-b.clientHeight;if(max<=0)return;
+ const v=max/Math.max(60,T)*(+LS.get('sPulSpd',1));pulAcc+=v*dt;if(pulAcc>=1){const n=Math.floor(pulAcc);pulAcc-=n;b.scrollTop=Math.min(max,b.scrollTop+n)}}
+async function pulOpen(){cancelAnimationFrame(pulRaf);pulLast=0;pulRaf=requestAnimationFrame(pulLoop);const p=$('#pulpit');p.innerHTML=pulHtml();pulBg();p.hidden=false;document.body.classList.add('pulon');PUL.on=1;pulTick();clearInterval(PUL.iv);PUL.iv=setInterval(pulTick,500);
  try{PUL.wl=await navigator.wakeLock.request('screen')}catch(e){}}
-function pulClose(){const p=$('#pulpit');p.hidden=true;p.innerHTML='';document.body.classList.remove('pulon');PUL.on=0;clearInterval(PUL.iv);try{PUL.wl&&PUL.wl.release()}catch(e){}PUL.wl=null}
+function pulClose(){cancelAnimationFrame(pulRaf);const p=$('#pulpit');p.hidden=true;p.innerHTML='';document.body.classList.remove('pulon');PUL.on=0;clearInterval(PUL.iv);try{PUL.wl&&PUL.wl.release()}catch(e){}PUL.wl=null}
 function pulBg(){const B=PBG[LS.get('sPulBg','black')]||PBG.black,p=$('#pulpit');if(p){p.style.background=B[1];p.style.color=B[2]}}
 function pulRedraw(){pulBg();const p=$('#pulpit'),y=(p.querySelector('.pbody')||{}).scrollTop||0;p.innerHTML=pulHtml();const b=p.querySelector('.pbody');if(b)b.scrollTop=y;pulTick()}
 document.addEventListener('visibilitychange',async()=>{if(PUL.on&&document.visibilityState==='visible'){try{PUL.wl=await navigator.wakeLock.request('screen')}catch(e){}}});
@@ -387,6 +392,8 @@ document.addEventListener('click',async e=>{let b;
  if(e.target.closest('[data-pulx]')){pulClose();return}
  if(e.target.closest('[data-pulmode]')){LS.set('sPulMode',LS.get('sPulMode','ms')==='ol'?'ms':'ol');pulRedraw();return}
  if(b=e.target.closest('[data-pulfs]')){const dv=pulDev();LS.set('sPulFs_'+dv,Math.max(16,Math.min(80,+LS.get('sPulFs_'+dv,PDEV[dv][1])+(+b.dataset.pulfs))));pulRedraw();return}
+ if(e.target.closest('[data-pulauto]')){LS.set('sPulAuto',LS.get('sPulAuto',1)?0:1);pulRedraw();return}
+ if(b=e.target.closest('[data-pulspd]')){LS.set('sPulSpd',Math.max(0.3,Math.min(3,+(+LS.get('sPulSpd',1)+(+b.dataset.pulspd)).toFixed(1))));const x=$('#pspd');if(x)x.textContent='×'+(+LS.get('sPulSpd',1)).toFixed(1);return}
  if(e.target.closest('[data-pulset]')){LS.set('sPulSet',LS.get('sPulSet',0)?0:1);pulRedraw();return}
  if(b=e.target.closest('[data-pulbg]')){LS.set('sPulBg',b.dataset.pulbg);pulRedraw();return}
  if(b=e.target.closest('[data-pulfont]')){LS.set('sPulFont',b.dataset.pulfont);pulRedraw();return}
@@ -396,7 +403,7 @@ document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-slen]')){LS.set('worLen_'+wKey(worDate()),+b.dataset.slen);render();return}
  if(b=e.target.closest('[data-slenp]')){LS.set('worLen_'+wKey(worDate()),Math.max(3,Math.round(+b.dataset.slenp*CPP/CPM)));render();return}
  if(e.target.closest('[data-pulrun]')){if(PUL.run){PUL.acc+=Date.now()-PUL.t0;PUL.run=0}else{PUL.t0=Date.now();PUL.run=1}pulTick();return}
- if(e.target.closest('[data-pulreset]')){PUL.acc=0;PUL.run=0;pulTick();return}
+ if(e.target.closest('[data-pulreset]')){PUL.acc=0;PUL.run=0;pulTick();const bb=document.querySelector('#pulpit .pbody');if(bb)bb.scrollTop=0;return}
  // 찬송
  if(b=e.target.closest('[data-shymn]')){const q=hymnPrompt(),id=worAI(),k=wKey(worDate());
   if(!worConnected(id)){await worCopy(q);toast('질문을 복사했습니다. 내 AI에 붙여 넣으세요 (설정에서 AI를 연결하면 바로 실행됩니다)');return}
