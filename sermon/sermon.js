@@ -162,7 +162,7 @@ function lenRow(){const d=worDate(),k=wKey(d),m=+LS.get('worLen_'+k,0),I=_wSvcIn
  <div class="wpick">${[0,10,15,20,25,30,35,40,45,50].map(x=>`<button class="${(x===0?!m:x===m)?'on':''}" data-slen="${x}">${x?x+'분':'기본'}</button>`).join('')}<label class="slenx">직접<input type="number" min="3" max="120" data-slenx value="${m&&![10,15,20,25,30,35,40,45,50].includes(m)?m:''}" placeholder="분"></label></div>
  <p class="wsoft" style="margin:.6rem 0 .3rem">원고 분량 <small>(A4 쪽수로 고르면 시간이 맞춰집니다)</small></p>
  <div class="wpick">${[1,2,3,4,5,6,8].map(x=>`<button class="${m&&Math.round(m*myCPM()/CPP)===x?'on':''}" data-slenp="${x}">${x}쪽</button>`).join('')}</div>
- <p class="wsoft slenv">목표 <b>${cur}분</b> · 원고 약 <b>${(Math.round(ch/100)*100).toLocaleString()}자</b>(공백 뺀 수) · A4 약 <b>${pg.toFixed(1)}쪽</b> <small>(${paceN()?`말 속도는 목사님이 강단용 보기로 설교한 ${paceN()}번의 실제 속도, 분당 약 ${myCPM()}자`:`말로 1분에 약 ${CPM0}자로 어림 — 강단용 보기로 설교하면 내 속도로 바뀝니다`} · A4 한 쪽 11pt에 약 ${CPP.toLocaleString()}자)</small></p></div>`}
+ <p class="wsoft slenv">목표 <b>${cur}분</b> · 원고 약 <b>${(Math.round(ch/100)*100).toLocaleString()}자</b>(공백 뺀 수) · A4 약 <b>${pg.toFixed(1)}쪽</b> <small>(${paceN()?`말 속도는 강단용 보기로 설교한 ${paceN()}번의 실제 속도, 분당 약 ${myCPM()}자`:`말로 1분에 약 ${CPM0}자로 어림 — 강단용 보기로 설교하면 내 속도로 바뀝니다`} · A4 한 쪽 11pt에 약 ${CPP.toLocaleString()}자)</small></p></div>`}
 
 
 // ---------- 내 찬송가(조재원) — 찬송 추천 끝에 (2026-12-16 목사님 요청): 주찬양 플레이어 곡 목록에서 자동으로 ----------
