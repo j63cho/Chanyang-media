@@ -307,14 +307,14 @@ function pulLoop(ts){pulRaf=requestAnimationFrame(pulLoop);const b=document.quer
  const dt=pulLast?Math.min(0.2,(ts-pulLast)/1000):0;pulLast=ts;const T=pulTarget()*60,max=b.scrollHeight-b.clientHeight;if(max<=0)return;
  const ch=Math.max(1,msData().ms.replace(/\s/g,'').length),v=(LS.get('sPulBase','time')==='mine'&&paceN()&&LS.get('sPulMode','ms')!=='ol'?max/(ch/myCPM()*60):max/Math.max(60,T))*(+LS.get('sPulSpd',1));pulAcc+=v*dt;if(pulAcc>=1){const n=Math.floor(pulAcc);pulAcc-=n;b.scrollTop=Math.min(max,b.scrollTop+n)}}
 // 읽어 주기 (2026-12-16): 기기의 한국어 목소리로 문단마다 읽고, 읽는 문단을 표시하며 따라 내려감
-const TTS={on:0,i:0,ps:[]};
+const TTS={on:0,i:0,ps:[],fail:0};
 const ttsOK=()=>'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 const ttsVoices=()=>ttsOK()?speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)):[];
 const ttsVoice=()=>{const vs=ttsVoices(),n=LS.get('sTtsVoice','');return vs.find(v=>v.name===n)||vs[0]||null};
 function ttsBtn(){const b=$('[data-pultts]');if(b){b.textContent=TTS.on?'■ 그만 읽기':'🔊 읽어 주기';b.classList.toggle('on',!!TTS.on)}}
 function ttsStart(){if(!ttsOK()){toast('이 기기에서는 읽어 주기를 쓸 수 없습니다');return}
  const body=document.querySelector('#pulpit .pbody');TTS.ps=[...document.querySelectorAll('#pulpit .pbody p:not(.pm), #pulpit .pbody li')].filter(p=>p.textContent.trim());if(!TTS.ps.length)return;
- const top=body.getBoundingClientRect().top;let i=TTS.ps.findIndex(p=>p.getBoundingClientRect().bottom>top+10);TTS.i=Math.max(0,i);TTS.on=1;speechSynthesis.cancel();ttsBtn();ttsNext()}
+ const top=body.getBoundingClientRect().top;let i=TTS.ps.findIndex(p=>p.getBoundingClientRect().bottom>top+10);TTS.i=Math.max(0,i);TTS.on=1;TTS.fail=0;speechSynthesis.cancel();ttsBtn();ttsNext()}
 // 낱말 표시: 읽는 낱말에 바(밑줄) 또는 색이 따라 움직임 — 기기가 낱말 위치를 알려 주면 그대로, 안 알려 주면 시간으로 어림
 function ttsWrap(p){if(p.dataset.tw)return [...p.querySelectorAll('.tw')];const t=p.textContent;let h='',pos=0;const re=/\S+/g;let m;
  while((m=re.exec(t))){h+=esc(t.slice(pos,m.index))+`<span class="tw" data-i="${m.index}" data-n="${m[0].length}">${esc(m[0])}</span>`;pos=m.index+m[0].length}h+=esc(t.slice(pos));p.innerHTML=h;p.dataset.tw=1;return [...p.querySelectorAll('.tw')]}
@@ -328,7 +328,11 @@ function ttsNext(){if(!TTS.on)return;TTS.ps.forEach(p=>p.classList.remove('readi
  u.onboundary=e=>{if(e.name&&e.name!=='word')return;real=1;clearInterval(TTS.iv);k=at(e.charIndex);ttsMark(ws,k)};
  u.onstart=()=>{t0=Date.now();ttsMark(ws,0);const cps=myCPM()/60*rate; // 어림: 내 속도(없으면 분당 350자) × 읽기 속도
   TTS.iv=setInterval(()=>{if(real){clearInterval(TTS.iv);return}const ci=Math.floor((Date.now()-t0)/1000*cps*1.15);ttsMark(ws,at(Math.min(text.length-1,ci)))},120)};
- u.onend=()=>{clearInterval(TTS.iv);if(!TTS.on)return;TTS.i++;ttsNext()};u.onerror=()=>{clearInterval(TTS.iv);if(TTS.on){TTS.i++;ttsNext()}};speechSynthesis.speak(u)}
+ const ts=Date.now(); // 소리가 시작도 안 하고 바로 끝나면(컴퓨터 음성이 막힌 경우) 문단을 조용히 건너뛰지 말고 멈추고 알려 줌 (2026-12-16)
+ const dead=()=>!t0&&Date.now()-ts<400;
+ u.onend=()=>{clearInterval(TTS.iv);if(!TTS.on)return;if(dead()){if(++TTS.fail>=2){ttsStop();ttsFailMsg();return}}else TTS.fail=0;TTS.i++;ttsNext()};
+ u.onerror=e=>{clearInterval(TTS.iv);if(!TTS.on)return;if(dead()||e.error==='not-allowed'||e.error==='synthesis-failed'||e.error==='audio-busy'){if(++TTS.fail>=2){ttsStop();ttsFailMsg();return}}TTS.i++;ttsNext()};speechSynthesis.speak(u)}
+function ttsFailMsg(){const m=((window.__lang&&window.__lang())==='en')?'Read-aloud has no sound in this browser. Open the web address in Chrome or Edge, or check the Windows voice settings.':'이 화면에서는 읽어 주기 소리가 나지 않습니다. 크롬이나 엣지에서 웹 주소로 열어 보시거나, 윈도우 음성 설정을 확인해 주세요.';const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),7000)}
 function ttsStop(){TTS.on=0;clearInterval(TTS.iv);document.querySelectorAll('#pulpit .rw').forEach(w=>w.classList.remove('rw'));if(ttsOK())speechSynthesis.cancel();document.querySelectorAll('#pulpit .reading').forEach(p=>p.classList.remove('reading'));ttsBtn()}
 if(ttsOK()&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{if(PUL.on&&LS.get('sPulSet',0)&&!TTS.on)pulRedraw()};
 async function pulOpen(){$('#pulpit').classList.remove('pulhide');cancelAnimationFrame(pulRaf);pulLast=0;pulRaf=requestAnimationFrame(pulLoop);const p=$('#pulpit');p.innerHTML=pulHtml();pulBg();p.hidden=false;document.body.classList.add('pulon');PUL.on=1;pulTick();clearInterval(PUL.iv);PUL.iv=setInterval(pulTick,500);
