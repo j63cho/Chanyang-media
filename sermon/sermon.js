@@ -169,9 +169,22 @@ function ownSongs(d){const out=[],add=t=>{if(t&&!out.some(o=>o.album.id===t.albu
    if(a.book===b){const v=String(t.verse||'').match(/\((\d+):/);if(v&&+v[1]===c)add({...t,album:a})}
    if(b==='시편'&&a.id==='psalms-150'&&String(t.n)===String(c))add({...t,album:a})}}
  return out.slice(0,6)}
+// 내 찬송가 듣기 — 잠긴 곡(앞 몇 곡만 무료)은 목사님 기기나 열쇠 코드를 넣은 기기에서만
+const SAU=new Audio();SAU.preload='none';let sauKey='';
+const tLocked=t=>{const a=t.album,L=a&&a.lock;if(!L||LS.get('owner',0)||LS.get('albkey_'+a.id,''))return false;return (a.tracks||[]).findIndex(x=>String(x.n)===String(t.n))>=L.free};
+const tSrc=t=>{const s=String(t.src||'');return /^https?:/.test(s)?s:s?'../'+s:''};
+function sauPlay(aid,n,btn){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t)return;const T={...t,album:a},k=aid+'|'+n;
+ if(tLocked(T)){toast('잠긴 곡입니다 — 주찬양 플레이어에서 열쇠 코드를 넣으면 들을 수 있습니다');return}
+ if(sauKey===k&&!SAU.paused){SAU.pause();return}
+ if(sauKey!==k){SAU.src=tSrc(T);sauKey=k}SAU.play().catch(()=>toast('재생하지 못했습니다'))}
+function sauSync(){document.querySelectorAll('[data-splay]').forEach(b=>{const on=b.dataset.splay===sauKey&&!SAU.paused;b.textContent=on?'■ 멈춤':'▶ 듣기';b.classList.toggle('on',on)})}
+['play','pause','ended'].forEach(ev=>SAU.addEventListener(ev,sauSync));
+const hasScore=t=>!!(t.album&&t.album.media&&(t.album.scores===true||t.sc));
+function scoreSheet(aid,n){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t||!hasScore({...t,album:a}))return;const nn=String(t.n).padStart(2,'0'),base=`${a.media}/score/${nn}/`;
+ sheet(`<h3>${esc(label({...t,album:a}))}</h3><p class="wsoft">${esc(a.title||'')} · 악보</p><div class="sscore">${Array.from({length:12},(_,i)=>`<img src="${base}p${i+1}.webp" alt="악보 ${i+1}쪽" loading="${i?'lazy':'eager'}" onerror="this.remove()">`).join('')}</div><div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`);$('#sheetIn').scrollTop=0}
 function ownHtml(d){const L=ownSongs(d);
- return `<div class="sown"><p class="wsoft"><b>내 찬송가 (조재원)</b> — 주찬양 플레이어에 있는 곡 가운데 이 날·이 본문과 이어지는 곡입니다.</p>
- ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
+ return `<div class="sown"><p class="wsoft"><b>내 찬송가 (조재원)</b> — 주찬양 플레이어에 있는 곡 가운데 이 날·이 본문과 이어지는 곡입니다. 들어 보고 악보도 볼 수 있습니다.</p>
+ ${L.length?`<ul class="sownl">${L.map(t=>`<li><span>${esc(t.album.title||'')} · ${esc(label(t))}</span><span class="sownb">${(t.src||t.album.media)?`<button class="ghost" data-splay="${esc(t.album.id)}|${esc(t.n)}">${sauKey===t.album.id+'|'+t.n&&!SAU.paused?'■ 멈춤':'▶ 듣기'}</button>`:''}${hasScore(t)?`<button class="ghost" data-sscore="${esc(t.album.id)}|${esc(t.n)}">악보</button>`:''}<button class="ghost" data-sownadd="${esc(t.album.title+' · '+(t.title||''))}">순서지에 넣기</button></span></li>`).join('')}</ul>`:'<p class="wsoft">이 날·본문과 이어지는 내 곡을 찾지 못했습니다.</p>'}</div>`}
 
 // ---------- 원고 내보내기 ----------
 function msData(){const d=worDate(),k=wKey(d),I=wSvcInfo(d),E=sermOf(d),s=worState();
@@ -380,6 +393,8 @@ document.addEventListener('click',async e=>{let b;
   const old=b.innerHTML;b.disabled=true;b.textContent='고르는 중… (30초쯤)';
   try{const t=await worRunAI(id,q);LS.set('worHymn_'+k,t.trim());toast('찬송 추천을 받았습니다')}catch(x){toast(x.message);b.disabled=false;b.innerHTML=old;return}
   render();const h=document.getElementById('ws4');if(h)h.scrollIntoView({block:'start'});return}
+ if(b=e.target.closest('[data-splay]')){const [a,n]=b.dataset.splay.split('|');sauPlay(a,n);return}
+ if(b=e.target.closest('[data-sscore]')){const [a,n]=b.dataset.sscore.split('|');scoreSheet(a,n);return}
  if(b=e.target.closest('[data-sownadd]')){const s=worState(),v=b.dataset.sownadd;let it=s.items.find(x=>/찬양/.test(x.t)&&!String(x.v||'').trim())||s.items.find(x=>/찬송/.test(x.t)&&!String(x.v||'').trim());if(!it){toast('비어 있는 찬양·찬송 칸이 없습니다');return}it.v=v;worSave(s);render();toast('「'+it.t+'」 칸에 넣었습니다');const h=document.getElementById('ws4');if(h)h.scrollIntoView({block:'start'});return}
  if(e.target.closest('[data-shymndel]')){LS.set('worHymn_'+wKey(worDate()),'');render();return}
  if(e.target.closest('[data-shymnfill]')){const l=hymnParse(LS.get('worHymn_'+wKey(worDate()),''));if(!l.length){toast('장 번호를 찾지 못했습니다');return}
