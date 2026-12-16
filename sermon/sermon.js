@@ -174,12 +174,11 @@ function ownSongs(d){const out=[],add=t=>{if(t&&!out.some(o=>o.album.id===t.albu
    if(a.book===b){const v=String(t.verse||'').match(/\((\d+):/);if(v&&+v[1]===c)add({...t,album:a})}
    if(b==='시편'&&a.id==='psalms-150'&&String(t.n)===String(c))add({...t,album:a})}}
  return out.slice(0,6)}
-// 내 찬송가 듣기 — 잠긴 곡(앞 몇 곡만 무료)은 목사님 기기나 열쇠 코드를 넣은 기기에서만
+// 내 찬송가 듣기 — 설교 동역자에서 추천된 곡은 잠금 없이 누구나 들을 수 있음 (2026-12-16 목사님 결정)
 const SAU=new Audio();SAU.preload='none';let sauKey='';
 const tLocked=t=>{const a=t.album,L=a&&a.lock;if(!L||LS.get('owner',0)||LS.get('albkey_'+a.id,''))return false;return (a.tracks||[]).findIndex(x=>String(x.n)===String(t.n))>=L.free};
 const tSrc=t=>{const s=String(t.src||'');return /^https?:/.test(s)?s:s?'../'+s:''};
 function sauPlay(aid,n,btn){const a=album(aid),t=a&&(a.tracks||[]).find(x=>String(x.n)===String(n));if(!t)return;const T={...t,album:a},k=aid+'|'+n;
- if(tLocked(T)){toast('잠긴 곡입니다 — 주찬양 플레이어에서 열쇠 코드를 넣으면 들을 수 있습니다');return}
  if(sauKey===k&&!SAU.paused){SAU.pause();return}
  if(sauKey!==k){SAU.src=tSrc(T);sauKey=k}SAU.play().catch(()=>toast('재생하지 못했습니다'))}
 function sauSync(){document.querySelectorAll('[data-splay]').forEach(b=>{const on=b.dataset.splay===sauKey&&!SAU.paused;b.textContent=on?'■ 멈춤':'▶ 듣기';b.classList.toggle('on',on)})}
