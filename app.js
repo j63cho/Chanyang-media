@@ -217,7 +217,7 @@ function descHtml(t){
 
 // ---------- 재생 ----------
 // ---------- 앨범 잠금: 앞 몇 곡만 듣기 (라디오는 잠그지 않음) ----------
-function albOpen(id){return !!LS.get('albkey_'+id,'')||!!LS.get('owner',0)}
+function albOpen(id){return window.BUILD==='웹'||!!LS.get('albkey_'+id,'')||!!LS.get('owner',0)} // 2026-12-19 웹판은 모든 앨범 잠금 없음(목사님 결정)
 function tLock(t){const a=t&&t.album;const L=a&&a.lock;if(!L||albOpen(a.id))return false;const k=(a.tracks||[]).findIndex(x=>x.id===t.id);return k>=L.free}
 // 옆 화면(아티팩트)에서는 prompt·confirm 창이 막혀 있어 앱 안 창으로 묻기
 function askYes(msg,yes='예',no='아니요'){return new Promise(res=>{sheet(`<p style="line-height:1.6;margin:.4rem 0 1rem">${esc(msg)}</p><div class="bar"><button class="pill" data-askyes>${esc(yes)}</button><button class="ghost" data-askno>${esc(no)}</button></div>`);
