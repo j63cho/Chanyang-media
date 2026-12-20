@@ -93,56 +93,97 @@ async function callClaude(k, prompt, signal) {
   if (r.stop_reason === 'refusal') throw err('refused');
   return r.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
 }
+/* 모델 이름은 때때로 바뀌고 끝남(2026-12: gpt-5-mini 12/11 종료, gemini-2.5-flash 404).
+   먼저 아래 후보를 차례로 쓰고, 모두 「모델 없음」이면 그 키로 쓸 수 있는 모델 목록에서 골라 씀 */
+const isModelErr = (st, msg, code) => st === 404 || code === 'model_not_found' || (st === 400 && /model/i.test(msg) && !/api.?key/i.test(msg));
 /* 제미나이 (무료 키) */
-const GEM_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
-async function callGemini(k, prompt, signal, json) {
-  for (const m of GEM_MODELS) {
-    let r;
-    try {
-      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
-        method: 'POST', signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: json ? { responseMimeType: 'application/json' } : {} })
-      });
-    } catch (e) { if (signal && signal.aborted) throw err('cancelled'); throw err('failed'); }
-    if (r.status === 404) continue;
-    if (!r.ok) {
-      const e = await readErr(r), msg = String(e.message || '') + ' ' + String(e.status || '');
-      if (r.status === 429) throw err('rate_limited');
-      if (r.status === 401 || r.status === 403 || /API.?key|API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)) throw err('bad_key');
-      throw err('failed');
-    }
+const GEM_MODELS = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+async function gemList(k, signal) {
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': k }, signal });
+    if (!r.ok) return [];
     const j = await r.json();
-    const c = j && j.candidates && j.candidates[0];
-    const t = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.map(p => p.text || '').join('').trim() : '';
-    if (!t) throw err('refused');
-    return t;
+    return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /flash/i.test(m.name) && !/(image|tts|audio|live|embed|preview)/i.test(m.name))
+      .map(m => String(m.name).replace(/^models\//, ''));
+  } catch (e) { return []; }
+}
+async function gemOnce(k, m, prompt, signal, json) {
+  let r;
+  try {
+    r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: json ? { responseMimeType: 'application/json' } : {} })
+    });
+  } catch (e) { if (signal && signal.aborted) throw err('cancelled'); throw err('failed'); }
+  if (!r.ok) {
+    const e = await readErr(r), msg = String(e.message || '') + ' ' + String(e.status || '');
+    if (r.status === 429) throw err('rate_limited');
+    if (r.status === 401 || r.status === 403 || /API.?key|API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)) throw err('bad_key');
+    if (isModelErr(r.status, msg, '')) return null;
+    throw err('failed');
+  }
+  const j = await r.json();
+  const c = j && j.candidates && j.candidates[0];
+  const t = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.map(p => p.text || '').join('').trim() : '';
+  if (!t) throw err('refused');
+  return t;
+}
+let gemOk = null;
+async function callGemini(k, prompt, signal, json) {
+  const tried = [];
+  for (const m of (gemOk ? [gemOk] : []).concat(GEM_MODELS)) {
+    if (tried.includes(m)) continue; tried.push(m);
+    const t = await gemOnce(k, m, prompt, signal, json); if (t != null) { gemOk = m; return t; }
+  }
+  for (const m of (await gemList(k, signal)).filter(x => !tried.includes(x)).slice(0, 3)) {
+    const t = await gemOnce(k, m, prompt, signal, json); if (t != null) { gemOk = m; return t; }
   }
   throw err('failed');
 }
-/* 챗GPT */
-const GPT_MODELS = ['gpt-5-mini', 'gpt-4o-mini'];
-async function callGpt(k, prompt, signal, json) {
-  for (const m of GPT_MODELS) {
-    let r;
-    try {
-      r = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST', signal,
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k },
-        body: JSON.stringify(Object.assign({ model: m, messages: [{ role: 'user', content: prompt }] }, json ? { response_format: { type: 'json_object' } } : {}))
-      });
-    } catch (e) { if (signal && signal.aborted) throw err('cancelled'); throw err('failed'); }
-    if (!r.ok) {
-      const e = await readErr(r), code = String(e.code || ''), msg = String(e.message || '');
-      if (r.status === 404 || code === 'model_not_found' || /model/i.test(msg) && r.status === 400) continue;
-      if (r.status === 401 || r.status === 403) throw err('bad_key');
-      if (r.status === 429) throw err(code === 'insufficient_quota' ? 'no_credit' : 'rate_limited');
-      throw err('failed');
-    }
+/* 챗GPT: Responses API (새 모델은 이쪽) */
+const GPT_MODELS = ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-4o-mini'];
+async function gptList(k, signal) {
+  try {
+    const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + k }, signal });
+    if (!r.ok) return [];
     const j = await r.json();
-    const t = j && j.choices && j.choices[0] && j.choices[0].message ? String(j.choices[0].message.content || '').trim() : '';
-    if (!t) throw err('refused');
-    return t;
+    const ids = (j.data || []).map(m => String(m.id)).filter(id => /^gpt-/.test(id) && !/(audio|realtime|transcribe|tts|image|search|codex|instruct|\d{4}-\d\d-\d\d)/.test(id));
+    return ids.sort((a, b) => (/mini|luna|nano/.test(b) - /mini|luna|nano/.test(a)) || b.localeCompare(a));
+  } catch (e) { return []; }
+}
+async function gptOnce(k, m, prompt, signal) {
+  let r;
+  try {
+    r = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k },
+      body: JSON.stringify({ model: m, input: prompt })
+    });
+  } catch (e) { if (signal && signal.aborted) throw err('cancelled'); throw err('failed'); }
+  if (!r.ok) {
+    const e = await readErr(r), code = String(e.code || ''), msg = String(e.message || '');
+    if (r.status === 401 || r.status === 403) throw err('bad_key');
+    if (r.status === 429) throw err(code === 'insufficient_quota' ? 'no_credit' : 'rate_limited');
+    if (isModelErr(r.status, msg, code)) return null;
+    throw err('failed');
+  }
+  const j = await r.json();
+  let t = typeof j.output_text === 'string' ? j.output_text : '';
+  if (!t && Array.isArray(j.output)) t = j.output.filter(o => o && o.type === 'message').flatMap(o => o.content || []).filter(c => c && (c.type === 'output_text' || c.type === 'text')).map(c => c.text || '').join('');
+  t = String(t || '').trim();
+  if (!t) throw err('refused');
+  return t;
+}
+let gptOk = null;
+async function callGpt(k, prompt, signal) {
+  const tried = [];
+  for (const m of (gptOk ? [gptOk] : []).concat(GPT_MODELS)) {
+    if (tried.includes(m)) continue; tried.push(m);
+    const t = await gptOnce(k, m, prompt, signal); if (t != null) { gptOk = m; return t; }
+  }
+  for (const m of (await gptList(k, signal)).filter(x => !tried.includes(x)).slice(0, 3)) {
+    const t = await gptOnce(k, m, prompt, signal); if (t != null) { gptOk = m; return t; }
   }
   throw err('failed');
 }
