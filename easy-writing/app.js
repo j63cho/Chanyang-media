@@ -574,17 +574,17 @@ async function runAsk() {
 const AI_URL = { claude: 'https://claude.ai/new', gemini: 'https://gemini.google.com/app', chatgpt: 'https://chatgpt.com/' };
 function copyFlow(prompt, ai, onText) {
   const name = aiName(ai);
-  const ta = h('textarea', { rows: 6, placeholder: t('cf_paste'), class: 'paste' });
+  const take = () => { const v = ta.value.trim(); if (!v) { ta.focus(); return; } closeSheet(); onText(v); };
+  const ta = h('textarea', { rows: 7, placeholder: t('cf_paste'), class: 'paste big' });
+  ta.addEventListener('paste', () => setTimeout(take, 80));
   const body = h('div', { class: 'cf' },
     h('p', { class: 'note' }, t('cf_note').replace('{ai}', name)),
     ai === 'claude' && sampleOff ? h('p', { class: 'note' }, t('ai_off')) : null,
     h('div', { class: 'cfstep' }, h('b', { class: 'num' }, '1'),
-      h('button', { type: 'button', class: 'pill', onclick: async () => { toast((await copyText(prompt)) ? t('copied') : t('ai_fail')); } }, t('cf_1'))),
+      h('a', { class: 'pill big link', href: AI_URL[ai] || AI_URL.claude, target: '_blank', rel: 'noopener noreferrer', onclick: () => { copyText(prompt).then(ok => toast(ok ? t('copied') : t('ai_fail'))); } }, t('cf_12').replace('{ai}', name))),
     h('details', null, h('summary', null, t('cf_see')), (() => { const p = h('textarea', { rows: 6, readonly: true }); p.value = prompt; return p; })()),
-    h('div', { class: 'cfstep' }, h('b', { class: 'num' }, '2'),
-      h('a', { class: 'pill link', href: AI_URL[ai] || AI_URL.claude, target: '_blank', rel: 'noopener noreferrer' }, t('cf_2').replace('{ai}', name))),
-    h('div', { class: 'cfstep col' }, h('div', null, h('b', { class: 'num' }, '3'), ' ', t('cf_3').replace('{ai}', name)), ta,
-      h('button', { type: 'button', class: 'pill', onclick: () => { const v = ta.value.trim(); if (!v) { ta.focus(); return; } closeSheet(); onText(v); } }, t('cf_take')))
+    h('div', { class: 'cfstep col' }, h('div', null, h('b', { class: 'num' }, '2'), ' ', t('cf_3b').replace('{ai}', name)), ta,
+      h('button', { type: 'button', class: 'pill big wide', onclick: take }, t('cf_take')))
   );
   openSheet(t('cf_title').replace('{ai}', name), body);
 }
@@ -640,8 +640,9 @@ function renderNav() {
   const nav = document.getElementById('nav'); nav.textContent = ''; nav.setAttribute('aria-label', t('nav_label'));
   [[1, 'nav1'], [2, 'nav2'], [3, 'nav3']].forEach(([n, key]) => {
     const on = S.tab === 'write' && S.step === n;
-    nav.append(h('button', { type: 'button', class: 'navstep' + (on ? ' on' : ''), 'aria-current': on ? 'page' : null,
-      onclick: () => { S.tab = 'write'; S.step = n; save(); renderAll(); toTop(); } },
+    const off = n === 2 && !S.drafts.length && !on;
+    nav.append(h('button', { type: 'button', class: 'navstep' + (on ? ' on' : '') + (off ? ' off' : ''), 'aria-current': on ? 'page' : null, 'aria-disabled': off ? 'true' : null,
+      onclick: () => { if (off) { toast(t('step_lock')); return; } S.tab = 'write'; S.step = n; save(); renderAll(); toTop(); } },
       h('span', { class: 'num' }, String(n)), h('span', null, t(key) + (n === 2 && S.drafts.length ? ' (' + S.drafts.length + ')' : ''))));
   });
 }
@@ -766,13 +767,11 @@ function openMenu() {
   const item = (label, fn, cur) => h('button', { type: 'button', class: 'menuitem' + (cur ? ' on' : ''), onclick: fn }, label);
   openSheet(t('menu'), h('div', { class: 'menulist' },
     clr,
-    item(t('rs_reload'), reloadApp),
     item(t('m_card'), () => { closeSheet(); setTimeout(openCard, 220); }),
     item(t('m_kinds'), () => go('kinds'), S.tab === 'kinds'),
     item(t('tab_phr'), () => go('phr'), S.tab === 'phr'),
     item(t('tab_ppl'), () => go('ppl'), S.tab === 'ppl'),
     item(t('tab_rec'), () => go('rec'), S.tab === 'rec'),
-    item(t('m_lang') + ' · ' + lcode(pairOf()[0]) + '/' + lcode(pairOf()[1]), () => { closeSheet(); setTimeout(openLangs, 220); }),
     item(t('set'), () => { closeSheet(); setTimeout(openSettings, 220); })), true);
 }
 function openRestart() {
@@ -796,10 +795,9 @@ function renderMain() {
 /* ---------- 글쓰기 ---------- */
 function stepHead(n, label) { return h('h2', { class: 'stephead' }, h('span', { class: 'num' }, String(n)), h('span', null, label)); }
 function guideCard() {
-  return h('div', { class: 'card guide' }, h('b', null, t('guide_t')),
-    h('p', null, t('guide1')), h('p', null, t('guide2')), h('p', null, t('guide3')),
-    h('p', { class: 'small soft' }, t('guide_font')),
-    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'pill', onclick: () => { setSet('seen', true); renderMain(); } }, t('guide_ok'))));
+  return h('div', { class: 'card guide mini' },
+    h('p', null, t('guide_short')),
+    h('button', { type: 'button', class: 'pill sm', onclick: () => { setSet('seen', true); renderMain(); } }, t('guide_ok')));
 }
 function openEditor() {
   S.ed.open = true; S.step = 3; save(); renderMain(); toTop();
@@ -808,8 +806,8 @@ function openEditor() {
 function stepBar() {
   const n2 = S.drafts.length;
   const items = [[1, t('st1')], [2, t('st2') + (n2 ? ' (' + n2 + ')' : '')], [3, t('st3')]];
-  return h('div', { class: 'stepbar', role: 'tablist' }, items.map(([n, lab]) => h('button', { type: 'button', role: 'tab', class: 'stepbtn' + (S.step === n ? ' on' : ''), 'aria-selected': String(S.step === n),
-    onclick: () => { S.step = n; save(); renderMain(); toTop(); } }, h('span', { class: 'num' }, String(n)), h('span', { class: 'slab' }, lab))));
+  return h('div', { class: 'stepbar', role: 'tablist' }, items.map(([n, lab]) => { const off = n === 2 && !n2 && S.step !== 2; return h('button', { type: 'button', role: 'tab', class: 'stepbtn' + (S.step === n ? ' on' : '') + (off ? ' off' : ''), 'aria-selected': String(S.step === n), 'aria-disabled': off ? 'true' : null,
+    onclick: () => { if (off) { toast(t('step_lock')); return; } S.step = n; save(); renderMain(); toTop(); } }, h('span', { class: 'num' }, String(n)), h('span', { class: 'slab' }, lab)); }));
 }
 function stepNav(prev, next, nextLabel) {
   return h('div', { class: 'stepnav' },
@@ -818,7 +816,7 @@ function stepNav(prev, next, nextLabel) {
 }
 function rWrite(m) {
   if (![1, 2, 3].includes(S.step)) S.step = 1;
-  if (!S.set.seen) m.append(guideCard());
+  if (!S.set.seen && S.step === 1 && S.mode === 'line') m.append(guideCard());
   if (S.step === 1) {
     if (S.mode === 'line') {
       m.append(stepHead(1, t('st1')));
@@ -916,7 +914,7 @@ function wFull(m) {
     k.vars.length > 3 ? chips(varItems, k.vr.id, pickVar) : seg(varItems, k.vr.id, pickVar),
     h('p', { class: 'small' }, nm(k.vr.desc))) : null;
   if (S.fsub !== 'fill') {
-    m.append(h('div', { class: 'card' }, h('div', { class: 'flab' }, t('pick_kind')), lvTabs(S.pickLv, lv => { S.pickLv = lv; save(); renderMain(); }), kindRows, varBox));
+    m.append(h('div', { class: 'card' }, h('div', { class: 'flab' }, t('pick_lv')), lvTabs(S.pickLv, lv => { S.pickLv = lv; save(); renderMain(); }), h('div', { class: 'flab flab2' }, t('pick_kind')), kindRows, varBox));
     m.append(h('div', { class: 'btns' }, h('button', { type: 'button', class: 'pill big wide', onclick: () => { S.fsub = 'fill'; save(); renderMain(); toTop(); } }, t('fs_next'))));
     return;
   }
@@ -1389,6 +1387,7 @@ function openKeyGuide(ai) {
   openSheet(t('key_how') + ' · ' + aiName(ai), body);
 }
 function setSet(k, v) { S.set[k] = v; S.set.u = Date.now(); save(); putSettings(); }
+let moreOpen = false;
 function openSettings() {
   const body = h('div');
   const draw = () => {
@@ -1400,14 +1399,19 @@ function openSettings() {
       field(t('st_faith'), seg([{ id: true, label: t('on') }, { id: false, label: t('off') }], S.set.faith, v => { setSet('faith', v); draw(); renderMain(); })),
       ...(S.set.faith ? bibleNotes() : []),
       field(t('st_font'), seg([{ id: 1, label: t('f1') }, { id: 2, label: t('f2') }, { id: 3, label: t('f3') }], S.set.font, v => { setSet('font', v); renderHead(); draw(); })),
-      field(t('st_ui'), chips(Object.keys(LANGS).map(id => ({ id, label: langName(id) })), S.set.ui, v => { setSet('ui', v); renderAll(); openSettings(); })),
-      field(t('st_lang'), chips(langItems(), S.set.outLang, v => { setSet('outLang', v); draw(); renderAll(); })),
-      field(t('st_tone'), chips(E.TONES.map(x => ({ id: x.id, label: nm(x) })), S.set.tone, v => { setSet('tone', v); draw(); renderMain(); })),
       field(t('st_ai'), seg([{ id: 'claude', label: t('ai_claude') }, { id: 'gemini', label: t('ai_gemini') }, { id: 'chatgpt', label: t('ai_gpt') }], S.set.ai, v => { setSet('ai', v); draw(); renderMain(); })),
       ...(WEB ? [keyField(draw)] : []),
-      h('div', { class: 'field' }, h('button', { type: 'button', class: 'ghost sm', onclick: () => { setSet('seen', false); closeSheet(); S.tab = 'write'; renderAll(); window.scrollTo(0, 0); } }, t('guide_again'))),
-      h('div', { class: 'field' }, h('span', { class: 'flab' }, t('st_store')), h('p', { class: 'small', id: 'storeinfo' }, DB.ok ? t('store_db') : t('store_local'))),
-      h('div', { class: 'btns' }, h('button', { type: 'button', class: 'ghost sm', onclick: exportJson }, t('rc_export')), importBtn()));
+      (() => { const dt = h('details', { class: 'more' }, h('summary', null, t('st_more')),
+        field(t('st_ui'), chips(Object.keys(LANGS).map(id => ({ id, label: langName(id) })), S.set.ui, v => { setSet('ui', v); renderAll(); openSettings(); })),
+        field(t('st_lang'), chips(langItems(), S.set.outLang, v => { setSet('outLang', v); draw(); renderAll(); })),
+        field(t('st_tone'), chips(E.TONES.map(x => ({ id: x.id, label: nm(x) })), S.set.tone, v => { setSet('tone', v); draw(); renderMain(); })),
+        h('div', { class: 'btns' },
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => { closeSheet(); setTimeout(openLangs, 220); } }, t('m_lang') + ' · ' + lcode(pairOf()[0]) + '/' + lcode(pairOf()[1])),
+          h('button', { type: 'button', class: 'ghost sm', onclick: reloadApp }, t('rs_reload')),
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => { setSet('seen', false); closeSheet(); S.tab = 'write'; renderAll(); window.scrollTo(0, 0); } }, t('guide_again'))),
+        h('div', { class: 'field' }, h('span', { class: 'flab' }, t('st_store')), h('p', { class: 'small', id: 'storeinfo' }, DB.ok ? t('store_db') : t('store_local'))),
+        h('div', { class: 'btns' }, h('button', { type: 'button', class: 'ghost sm', onclick: exportJson }, t('rc_export')), importBtn()));
+        if (moreOpen) dt.open = true; dt.addEventListener('toggle', () => { moreOpen = dt.open; }); return dt; })());
   };
   draw();
   openSheet(t('set'), body);
