@@ -260,6 +260,8 @@ async function spRun(id,q){const key=wapiKey(id);if(!key)throw new Error('키가
 {const _r=worRunAI;worRunAI=async function(id,q){return ART?_r(id,q):spRun(id,q)}}
 document.addEventListener('click',async e=>{let b;
  if(b=e.target.closest('[data-spai]')){worConnSheet(b.dataset.spai);return}
+ // 설정 창(시트) 안의 Claude·Gemini·ChatGPT 단추 — core 는 #view 안만 들어서 여기서 받음
+ if((b=e.target.closest('[data-wconn]'))&&b.closest('#sheet')){worConnSheet(b.dataset.wconn);return}
  if(b=e.target.closest('[data-spstep]')){const [id,s]=b.dataset.spstep.split('|');worConnSheet(id,+s);return}
  if(b=e.target.closest('[data-spsave]')){const id=b.dataset.spsave,kv=(($('#wkey')||{}).value||'').trim(),mv=(($('#wmodel')||{}).value||'').trim(),msg=$('#spmsg');
   if(kv)LS.set('wapiK_'+id,kv.replace(/\s+/g,''));LS.set('wapiM_'+id,mv&&mv!==WAPI[id].model?mv:'');
