@@ -69,7 +69,7 @@ const D={
 '설교 기록':'Sermon records','설교 목록 인쇄·PDF':'Print / PDF list','찾는 설교가 없습니다.':'No matching sermons.','예: 누가복음, 인자, 12/20':'e.g. 누가복음, 12/20','아직 없습니다. 설교 준비 화면 5단계에서 남깁니다.':'None yet. Add them in step 5 of Prepare.','반응':'Response','고칠 점':'To improve',
 // 설정
 '화면':'Display','밝게':'Light','어둡게':'Dark','기기 따라':'Follow device','내 AI 연결':'My AI connection','— 키는 이 기기 안에만 저장됩니다.':'— keys are stored only on this device.','내 자료 보관':'My data','— 설교 노트·원고·평가·계획표·예화·기록을 파일 하나로 내보내고, 다른 기기에서 가져옵니다. (AI 키는 넣지 않습니다)':'— export notes, manuscripts, evaluations, planner, illustrations and records into one file, and import them on another device. (AI keys are not included)',
-'내보내기 (백업 파일)':'Export (backup file)','도움말':'Help','처음 안내 다시 보기':'Show the intro again','목사님 코드':'Owner code','목사님 ✓':'Owner ✓','주찬양 플레이어와 같은 기기·같은 브라우저에서 쓰면 설교 노트를 함께 씁니다.':'On the same device and browser as My Hymns, the two apps share sermon notes.','주찬양 플레이어 열기':'Open My Hymns',
+'내보내기 (백업 파일)':'Export (backup file)','도움말':'Help','처음 안내 다시 보기':'Show the intro again','목사님 코드':'Owner code','목사님 ✓':'Owner ✓','쓰신 자료는 이 기기·이 브라우저 안에만 있습니다. 다른 기기에서 쓰려면 내보내기·가져오기를 쓰세요.':'Your data stays only in this browser on this device. To use another device, export and import a backup.','주찬양 플레이어 열기':'Open My Hymns',
 '코드를 넣어 주세요':'Enter the code',
 // AI 연결 창
 '키 만드는 곳 열기':'Open the key page','키 붙여 넣기':'Paste key','여기에 붙여 넣기':'Paste here','이미 저장되어 있습니다 (바꾸려면 새로 붙여 넣기)':'Already saved (paste a new one to change)','모델 이름 (보통 그대로 두세요)':'Model name (usually leave as is)','연결 끊기':'Disconnect',
@@ -81,7 +81,7 @@ const D={
 '다섯 걸음':'Five steps','내 AI 연결':'Connect your AI','자료는 이 기기에':'Your data stays on this device','AI 연결하기':'Connect an AI',
 '이 앱은 설교를 대신 써 주지 않습니다. 본문을 깊이 보고, 뼈대를 세우고, 원고를 다듬는 일을 곁에서 돕는':'This app does not write your sermon. It is a','동역자':'partner','입니다.':'who walks beside you as you study the text, build the frame and polish the manuscript.',
 '본문과 설교 설계(방법론·구조)를 고르면 AI가 개요와 자료 후보를 만듭니다.':'Choose the text and sermon design (method, structure); the AI drafts outline and material options.','그것을 바탕으로 원고를 직접 씁니다.':'You write the manuscript yourself from them.','AI가 원고를 평가하고 평점을 줍니다.':'The AI evaluates the manuscript and gives a score.','찬송을 고르고 순서지를 만듭니다.':'Choose hymns and make the bulletin.','설교 후 기록을 남깁니다.':'Keep notes after preaching.',
-'Claude·ChatGPT·Gemini 중 하나의 키를 한 번 넣으면 버튼 한 번으로 실행됩니다. AI가 처음이면 Gemini가 시작하기 쉽습니다(무료 한도). 연결하지 않아도 「질문만 복사」로 쓸 수 있습니다.':'Enter a key for Claude, ChatGPT or Gemini once and everything runs with one tap. New to AI? Gemini is easiest (free limit). You can also use "Copy request only" without connecting.',
+'Claude·Gemini·ChatGPT 중 하나의 키를 한 번 넣으면 버튼 한 번으로 실행됩니다. AI가 처음이면 Gemini가 시작하기 쉽습니다(무료, 카드 필요 없음). 연결하지 않아도 「질문만 복사」로 쓸 수 있습니다.':'Enter a key for Claude, Gemini or ChatGPT once and everything runs with one tap. New to AI? Gemini is easiest (free, no card). You can also use "Copy request only" without connecting.',
 '쓰신 것은 모두 이 기기 안에 저장됩니다. 기기를 바꾸거나 함께 쓰려면':'Everything you write is saved on this device. To switch or share devices, make a backup file with','설정 → 내보내기':'Settings → Export','로 백업 파일을 만들어 두세요.':'.',
 // 알림
 '복사했습니다':'Copied','복사하지 못했습니다':'Could not copy','저장했습니다':'Saved','삭제했습니다':'Deleted','지웠습니다':'Cleared','가져왔습니다':'Imported','불러왔습니다':'Loaded','평가를 받았습니다':'Evaluation received','찬송 추천을 받았습니다':'Hymn suggestions received','워드 파일을 만들었습니다':'Word file created','설교 노트에 넣었습니다':'Added to the sermon note',
@@ -98,7 +98,22 @@ const D={
 '「계획표에 넣기」는 날짜마다 제목과 본문을 넣습니다. 주일 시리즈는 그날 교회력 본문 대신 시리즈 본문을 씁니다.':'"Add to planner" puts the title and text on each date. A Sunday series uses the series text instead of the lectionary text.','본문 직접 적기':'Type the text yourself',
 '성경 구입':'Buy a Bible','찬송가 구입':'Buy a hymnal','성경 구입·다른 번역':'Buy a Bible · other versions','성경·찬송가 구입':'Buy Bibles & hymnals','이 장을 개역개정으로 보기 ↗':'Open this chapter in 개역개정 ↗','앱 안의 성경은 개역한글입니다. 개역개정·새번역은 대한성서공회 홈페이지에서 열립니다.':'The Bible in the app is 개역한글. 개역개정 and 새번역 open on the Korean Bible Society website.',
 '미국에서 — 아이북파크 (미주 한국 서점) ↗':'In the US — iBookPark (Korean bookstore) ↗','미국에서 — 아마존 ↗':'In the US — Amazon ↗','한국에서 — 알라딘 ↗':'In Korea — Aladin ↗','한국에서 — 예스24 ↗':'In Korea — YES24 ↗','대한성서공회 성경 목록 (판·크기 보기) ↗':'Korean Bible Society catalogue (editions, sizes) ↗','개역개정으로 읽기 (대한성서공회, 무료) ↗':'Read in 개역개정 (Korean Bible Society, free) ↗','디지털 성경 안내 (대한성서공회) ↗':'Digital Bibles (Korean Bible Society) ↗',
-'다른 번역을 앱에서 쓰려면':'Using other versions in the app'
+'다른 번역을 앱에서 쓰려면':'Using other versions in the app',
+// 내 AI 키 안내 (2026-12-20)
+'카드 등록 · 쓴 만큼 요금':'Card required · pay as you go','무료 (구글 계정만 있으면 됨)':'Free (just a Google account)','무료 (구글 계정만 있으면 됨) — AI가 처음이면 이것을 권합니다':'Free (just a Google account) — recommended if you are new to AI',
+'키 만드는 곳 열기 ↗':'Open the key page ↗','◀ 이전':'◀ Back','다음 ▶':'Next ▶','저장하고 시험':'Save and test','시험하는 중…':'Testing…','연결됨 ✓':'Connected ✓','여기에 키 붙여 넣기':'Paste your key here','연결 끊기':'Disconnect','키를 붙여 넣어 주세요':'Please paste your key',
+'✓ 연결되었습니다. 이제 버튼 한 번으로 AI가 답합니다.':'✓ Connected. The AI now answers with one tap.',
+'「키 만드는 곳 열기」를 눌러 Anthropic 콘솔에 로그인합니다. Claude 구독과는 따로입니다.':'Tap "Open the key page" and sign in to the Anthropic Console. This is separate from a Claude subscription.',
+'「Create Key」를 누르고 이름을 아무거나 적습니다.':'Tap "Create Key" and give it any name.',
+'결제(Billing)에서 카드를 등록하고 크레딧을 조금(예: 5달러) 넣습니다. 쓴 만큼만 빠집니다.':'Under Billing, add a card and a little credit (e.g. $5). You pay only for what you use.',
+'나온 긴 글자(키)를 복사해 아래 칸에 붙여 넣고 「저장하고 시험」을 누릅니다.':'Copy the long key, paste it below and tap "Save and test".',
+'「키 만드는 곳 열기」를 눌러 구글 계정으로 로그인합니다. 카드는 필요 없습니다.':'Tap "Open the key page" and sign in with your Google account. No card needed.',
+'「API 키 만들기(Create API key)」를 누릅니다. 처음이면 약관 동의 창이 나옵니다.':'Tap "Create API key". The first time, a terms screen appears.',
+'나온 긴 글자(키) 옆의 복사 단추를 누릅니다.':'Tap the copy button next to the long key.',
+'아래 칸에 붙여 넣고 「저장하고 시험」을 누릅니다.':'Paste it below and tap "Save and test".',
+'「키 만드는 곳 열기」를 눌러 OpenAI 플랫폼에 로그인합니다. ChatGPT 구독과는 따로입니다.':'Tap "Open the key page" and sign in to the OpenAI platform. This is separate from a ChatGPT subscription.',
+'「Create new secret key」를 누릅니다. 키는 이때 한 번만 보입니다.':'Tap "Create new secret key". The key is shown only once.',
+
 };
 const BK={'창세기':'Genesis','출애굽기':'Exodus','레위기':'Leviticus','민수기':'Numbers','신명기':'Deuteronomy','여호수아':'Joshua','사사기':'Judges','룻기':'Ruth','사무엘상':'1 Samuel','사무엘하':'2 Samuel','열왕기상':'1 Kings','열왕기하':'2 Kings','역대상':'1 Chronicles','역대하':'2 Chronicles','에스라':'Ezra','느헤미야':'Nehemiah','에스더':'Esther','욥기':'Job','시편':'Psalms','잠언':'Proverbs','전도서':'Ecclesiastes','아가':'Song of Songs','이사야':'Isaiah','예레미야':'Jeremiah','예레미야애가':'Lamentations','에스겔':'Ezekiel','다니엘':'Daniel','호세아':'Hosea','요엘':'Joel','아모스':'Amos','오바댜':'Obadiah','요나':'Jonah','미가':'Micah','나훔':'Nahum','하박국':'Habakkuk','스바냐':'Zephaniah','학개':'Haggai','스가랴':'Zechariah','말라기':'Malachi','마태복음':'Matthew','마가복음':'Mark','누가복음':'Luke','요한복음':'John','사도행전':'Acts','로마서':'Romans','고린도전서':'1 Corinthians','고린도후서':'2 Corinthians','갈라디아서':'Galatians','에베소서':'Ephesians','빌립보서':'Philippians','골로새서':'Colossians','데살로니가전서':'1 Thessalonians','데살로니가후서':'2 Thessalonians','디모데전서':'1 Timothy','디모데후서':'2 Timothy','디도서':'Titus','빌레몬서':'Philemon','히브리서':'Hebrews','야고보서':'James','베드로전서':'1 Peter','베드로후서':'2 Peter','요한일서':'1 John','요한이서':'2 John','요한삼서':'3 John','유다서':'Jude','요한계시록':'Revelation'};
 const AB={'창':'Gen','출':'Exod','레':'Lev','민':'Num','신':'Deut','수':'Josh','삿':'Judg','룻':'Ruth','삼상':'1 Sam','삼하':'2 Sam','왕상':'1 Kgs','왕하':'2 Kgs','대상':'1 Chr','대하':'2 Chr','스':'Ezra','느':'Neh','에':'Esth','욥':'Job','시':'Ps','잠':'Prov','전':'Eccl','아':'Song','사':'Isa','렘':'Jer','애':'Lam','겔':'Ezek','단':'Dan','호':'Hos','욜':'Joel','암':'Amos','옵':'Obad','욘':'Jonah','미':'Mic','나':'Nah','합':'Hab','습':'Zeph','학':'Hag','슥':'Zech','말':'Mal','마':'Matt','막':'Mark','눅':'Luke','요':'John','행':'Acts','롬':'Rom','고전':'1 Cor','고후':'2 Cor','갈':'Gal','엡':'Eph','빌':'Phil','골':'Col','살전':'1 Thess','살후':'2 Thess','딤전':'1 Tim','딤후':'2 Tim','딛':'Titus','몬':'Phlm','히':'Heb','약':'Jas','벧전':'1 Pet','벧후':'2 Pet','요일':'1 John','요이':'2 John','요삼':'3 John','유':'Jude','계':'Rev'};
@@ -117,12 +132,12 @@ const P=[
 [/^설교 노트 (\d+)편$/,'$1 sermon notes'],[/^제목, 본문, 날짜로 찾습니다\. 누르면 그 주일로 갑니다\.$/,'Search by title, text or date. Tap to open that day.'],
 [/^시작 (\d+\/\d+)$/,'From $1'],[/^한 주에 한 장씩 이어집니다\.$/,'One chapter a week.'],[/^하루에 한 장씩 이어집니다\.$/,'One chapter a day.'],
 [/^([^·]+?) 강해 (\d+)강$/,(m,b,n)=>(BK[b]||b)+' series, lesson '+n],[/^(.+) 말씀 묵상$/,(m,a)=>'Meditation: '+(tr0(a)||a)],[/^(.+) 설교 준비 — 개요·자료 만들기$/,(m,a)=>(tr0(a)||a)+' sermon prep — outline & materials'],
-[/^(.+)는 아직 연결되지 않았습니다\.$/,'$1 is not connected yet.'],[/^(.+) 연결하기$/,'Connect $1'],[/^(.+) 연결됨 ✓$/,'$1 connected ✓'],[/^(.+) 연결됨 ✓$/,'$1 connected ✓'],
+[/^(.+)는 아직 연결되지 않았습니다\.$/,'$1 is not connected yet.'],[/^(.+) 연결하기$/,'Connect $1'],[/^(\d) \/ (\d) 단계$/,'Step $1 of $2'],[/^키는 이 기기 안에만 저장되고 앱 만든 사람이나 다른 곳으로 가지 않습니다\. 질문은 (.+)로 바로 갑니다\. 키를 남에게 보이지 마세요\.$/,'Your key stays only on this device and is never sent to anyone else. Questions go straight to $1. Do not show your key to others.'],[/^(.+) 연결됨 ✓$/,'$1 connected ✓'],[/^(.+) 연결됨 ✓$/,'$1 connected ✓'],
 [/^찬송 (\d+)곡을 넣었습니다$/,'$1 hymns added'],[/^예화 (\d+)개를 담았습니다 \(확인 필요 표시\)$/,'$1 illustrations added (marked "needs checking")'],[/^(\d+)개 항목을 내보냈습니다$/,'$1 items exported'],[/^마지막 저장 (.+)$/,'Last saved $1'],[/^대상 (.+)$/,'Audience: $1'],[/^내 속도로 \(분당 (\d+)자\)$/,'My pace ($1 chars/min)'],[/^\(기본: (.+)\)$/,(m,a)=>'(default: '+(tr0(a)||a)+')'],[/^(\d+)쪽$/,'$1 pp.'],[/^시리즈 「(.+)」 (\d+) \/ (\d+)편$/,'Series "$1" $2 / $3'],[/^(\d+)편 · (.+)$/,(m,n,d)=>'Part '+n+' · '+(tr0(d)||d)],[/^(\d+)편을 계획표에 넣었습니다$/,'$1 parts added to the planner'],
 [new RegExp('^('+BKR+')(?: ([\\d:,()\\-–a-c.; ]+?)(장|편)?)?$'),(m,b,r)=>BK[b]+(r?' '+r:'')],[/^(.+) 또는 (.+)$/,(m,a,b)=>(tr0(a)||a)+' or '+(tr0(b)||b)],[new RegExp('^('+ABR+') (\\d.*)$'),(m,b,r)=>AB[b]+' '+r]
 ];
 const KEY='lang';let LANG='ko';
-try{const s=JSON.parse(localStorage.getItem(KEY));LANG=(s==='en'||s==='ko')?s:(/^ko/i.test(navigator.language||'ko')?'ko':'en')}catch(e){LANG=/^ko/i.test(navigator.language||'ko')?'ko':'en'}
+try{const s=JSON.parse(SPS.getItem(KEY));LANG=(s==='en'||s==='ko')?s:(/^ko/i.test(navigator.language||'ko')?'ko':'en')}catch(e){LANG=/^ko/i.test(navigator.language||'ko')?'ko':'en'}
 const ATTR=['aria-label','title','placeholder'];const OT=new WeakMap();let busy=false;
 const LONG=Object.keys(D).filter(k=>k.length>=14).sort((a,b)=>b.length-a.length);
 function tr1(t){if(Object.prototype.hasOwnProperty.call(D,t))return D[t];for(const [re,rep] of P){if(re.test(t))return t.replace(re,rep)}return null}
@@ -148,7 +163,7 @@ let q=[],tm=0;
 const mo=new MutationObserver(ms=>{if(busy)return;for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(n=>q.push(n));else q.push(m.target)}
  if(!tm)tm=setTimeout(()=>{tm=0;const l=q;q=[];busy=true;try{l.forEach(n=>{if(n.isConnected!==false)walk(n)})}finally{busy=false}},40)});
 function btn(){const b=document.getElementById('blang');if(!b)return;b.textContent=LANG==='en'?'한':'EN';const l=LANG==='en'?'한국어로 보기':'View in English';b.setAttribute('aria-label',l);b.title=l;b.__t_title=null;b['__t_aria-label']=null}
-function setLang(l){LANG=l;try{localStorage.setItem(KEY,JSON.stringify(l))}catch(e){}document.documentElement.lang=l;pass(document.body);btn()}
+function setLang(l){LANG=l;try{SPS.setItem(KEY,JSON.stringify(l))}catch(e){}document.documentElement.lang=l;pass(document.body);btn()}
 window.__setLang=setLang;window.__lang=()=>LANG;
 function start(){const b=document.getElementById('blang');if(b)b.onclick=()=>setLang(LANG==='en'?'ko':'en');document.documentElement.lang=LANG;btn();
  mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR});if(LANG==='en')pass(document.body)}

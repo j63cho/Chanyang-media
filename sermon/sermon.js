@@ -79,7 +79,7 @@ function step5Html(d){const k=wKey(d),p=postOf(k);
 // ---------- 설교 대상 (2026-12-16 목사님 요청): 여러 개 고르기 + 직접 쓰기 ----------
 const WAUD=[['adult','장년','일반 회중','삶의 자리(가정·일터)에 닿는 적용, 성숙한 신앙의 언어'],['senior','노년','인생 후반의 성도','인생 회고와 소망, 천천히 분명한 말, 익숙한 찬송·성구와 잇기'],['young','청년','대학·직장 초년','진로·관계·정체성의 질문, 솔직한 언어, 오늘의 문화와 잇기'],['teen','청소년','중·고등부','짧고 분명한 요점, 또래 이야기, 질문으로 시작'],['child','어린이','초등부 이하','쉬운 낱말, 짧은 이야기, 하나의 핵심, 따라 말하기'],['new','새신자·구도자','처음 온 분','교회 용어를 풀어 쓰고, 복음의 기초를 분명히, 부담 없는 초대'],['en2','영어권 2세','한국어가 약한 세대','쉬운 한국어, 어려운 한자어 줄이기, 필요하면 영어 낱말 곁들이기'],['multi','연합(여러 세대)','온 가족 예배','세대마다 한 가지씩 닿는 예화, 어른과 아이가 함께 이해하는 말']];
 const audIds=k=>{const v=LS.get('worAud_'+k,null);return Array.isArray(v)?v:['adult']}; // 고른 적 없으면 장년 (12/16 목사님)
-let audOpenNow=0;try{localStorage.removeItem('sAudOpen')}catch(e){}
+let audOpenNow=0;try{SPS.removeItem('sAudOpen')}catch(e){}
 const audList=(k)=>{k=k||wKey(worDate());const a=audIds(k).map(id=>WAUD.find(x=>x[0]===id)).filter(Boolean).map(x=>x[1]),x=String(LS.get('worAudX_'+k,'')||'').trim();if(x)a.push(x);return a};
 function audRow(){const k=wKey(worDate()),cur=audIds(k),L=audList(k);
  return `<details class="wrow"${audOpenNow?' open':''}><summary><span class="wrl">대상</span><span class="wrv${L.length?'':' none'}">${L.length?esc(L.join(' · ')):'정하지 않음'}</span></summary><div class="wopts"><p class="wogrp">여러 개 고를 수 있습니다</p>${WAUD.map(f=>`<button class="wopt${cur.includes(f[0])?' on':''}" data-saud="${f[0]}"><b>${esc(f[1])}</b><small>${esc(f[2])}</small></button>`).join('')}
@@ -210,6 +210,66 @@ function ownHtml(d){const L=ownSongs(d);
 // ---------- AI가 덧붙이는 말 걸러 내기 (2026-12-16 목사님 요청: 이런 말은 사용자에게 보이지 않게) ----------
 const AIMETA=/(기억에\s*(의존|기대|의지)|대조해\s*(주|보)|한\s*번\s*더\s*(확인|대조)해|확인해\s*주(세요|시기)|확인하시기\s*바랍|참고하시기\s*바랍|도움이\s*되(셨|시|었)으면|더\s*필요하시면|말씀해\s*주시면|AI(로서|인\s*저)|정확하지\s*않을\s*수\s*있)/;
 function cleanAI(t){return String(t||'').split('\n').filter(l=>!AIMETA.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+// ---------- 웹판 내 AI 키 (2026-12-20 목사님 요청: 클로드 / 제미나이 / 챗GPT, 키 받는 안내 한 단계씩) ----------
+// 순서: Claude → Gemini → ChatGPT (설정·AI 고르기·복사해서 붙여 넣기 목록 모두)
+{const O=['claude','gemini','chatgpt'];WAI.sort((a,b)=>{const x=O.indexOf(a.id),y=O.indexOf(b.id);return (x<0?9:x)-(y<0?9:y)})}
+// 기본 모델: 2026-12 확인 — gemini-2.5-flash 는 끝남(404), gpt-4o 는 2027-01-14 끝남. 안 되면 아래 후보·모델 목록에서 저절로 고름
+WAPI.gemini.model='gemini-flash-latest';WAPI.chatgpt.model='gpt-6-luna';
+const SPM={claude:['claude-sonnet-5-5','claude-opus-5-5','claude-sonnet-4-5'],gemini:['gemini-flash-latest','gemini-3.8-flash','gemini-3.6-flash','gemini-pro-latest'],chatgpt:['gpt-6-luna','gpt-6.1-terra','gpt-5.6-luna','gpt-4.1']};
+WAPI.claude.steps=['「키 만드는 곳 열기」를 눌러 Anthropic 콘솔에 로그인합니다. Claude 구독과는 따로입니다.','「Create Key」를 누르고 이름을 아무거나 적습니다.','결제(Billing)에서 카드를 등록하고 크레딧을 조금(예: 5달러) 넣습니다. 쓴 만큼만 빠집니다.','나온 긴 글자(키)를 복사해 아래 칸에 붙여 넣고 「저장하고 시험」을 누릅니다.'];
+WAPI.gemini.steps=['「키 만드는 곳 열기」를 눌러 구글 계정으로 로그인합니다. 카드는 필요 없습니다.','「API 키 만들기(Create API key)」를 누릅니다. 처음이면 약관 동의 창이 나옵니다.','나온 긴 글자(키) 옆의 복사 단추를 누릅니다.','아래 칸에 붙여 넣고 「저장하고 시험」을 누릅니다.'];
+WAPI.chatgpt.steps=['「키 만드는 곳 열기」를 눌러 OpenAI 플랫폼에 로그인합니다. ChatGPT 구독과는 따로입니다.','결제(Billing)에서 카드를 등록하고 크레딧을 조금(예: 5달러) 넣습니다. 쓴 만큼만 빠집니다.','「Create new secret key」를 누릅니다. 키는 이때 한 번만 보입니다.','나온 긴 글자(키)를 복사해 아래 칸에 붙여 넣고 「저장하고 시험」을 누릅니다.'];
+const SPC={claude:'카드 등록 · 쓴 만큼 요금',gemini:'무료 (구글 계정만 있으면 됨)',chatgpt:'카드 등록 · 쓴 만큼 요금'};
+let spStep=0;
+// 키 받는 방법 안내 — 한 화면, 큰 글씨, 한 단계씩
+worConnSheet=function(id,step){const a=WAPI[id];if(!a)return;const has=!!wapiKey(id),n=a.steps.length;spStep=Math.max(0,Math.min(n-1,step==null?(has?n-1:0):step));const last=spStep===n-1;
+ sheet(`<div class="spk"><div class="wpick spkai">${['claude','gemini','chatgpt'].map(x=>`<button class="${x===id?'on':''}" data-spai="${x}">${WAPI[x].n}${wapiKey(x)?' ✓':''}</button>`).join('')}</div>
+ <h3>${a.n} 연결하기</h3><p class="spcost">${SPC[id]}${id==='gemini'?' — AI가 처음이면 이것을 권합니다':''}</p>
+ <p class="spn">${spStep+1} / ${n} 단계</p><p class="spt">${esc(a.steps[spStep])}</p>
+ ${spStep===0?`<p><a class="pill spbig" href="${a.url}" target="_blank" rel="noopener">키 만드는 곳 열기 ↗</a></p>`:''}
+ ${last?`<input id="wkey" class="spin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has?'이미 저장되어 있습니다 (바꾸려면 새로 붙여 넣기)':'여기에 키 붙여 넣기'}">
+  <details class="spadv"><summary>모델 이름 (보통 그대로 두세요)</summary><input id="wmodel" value="${esc(wapiModel(id))}"></details>
+  <p id="spmsg" class="spmsg"></p>`:''}
+ <div class="bar spnav">${spStep>0?`<button class="ghost spbig" data-spstep="${id}|${spStep-1}">◀ 이전</button>`:''}${last?`<button class="pill spbig" data-spsave="${id}">저장하고 시험</button>`:`<button class="pill spbig" data-spstep="${id}|${spStep+1}">다음 ▶</button>`}</div>
+ <p class="spsm">키는 이 기기 안에만 저장되고 앱 만든 사람이나 다른 곳으로 가지 않습니다. 질문은 ${a.n}로 바로 갑니다. 키를 남에게 보이지 마세요.</p>
+ <div class="bar">${has?`<button class="ghost" data-wconnoff="${id}">연결 끊기</button>`:''}<button class="ghost" data-close>닫기</button></div></div>`)};
+// 키로 AI 부르기 — 모델이 없어졌으면(404 등) 다른 모델로 저절로 다시
+async function spCall(id,key,model,q,signal){let r;
+ if(id==='claude')r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:16000,messages:[{role:'user',content:q}]})});
+ else if(id==='chatgpt')r=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal,headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model,input:q})});
+ else r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:q}]}]})});
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){const m=String(j&&j.error?(j.error.message||j.error.type||JSON.stringify(j.error)):r.status);const e=new Error(m);e.status=r.status;e.model=r.status===404||/model/i.test(m)&&(r.status===400||r.status===403&&!/key|auth|permission_denied/i.test(m));throw e}
+ const txt=id==='claude'?(j.content||[]).filter(x=>x.type==='text').map(x=>x.text||'').join(''):id==='chatgpt'?(j.output_text||(j.output||[]).flatMap(o=>o.content||[]).filter(c=>c.type==='output_text').map(c=>c.text||'').join('')):((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
+ if(!txt){const why=id==='claude'?j.stop_reason:id==='chatgpt'?(j.status||(j.incomplete_details||{}).reason):((((j.candidates||[])[0]||{}).finishReason)||((j.promptFeedback||{}).blockReason));const e=new Error('AI가 빈 답을 보냈습니다 (이유: '+(why||'모름')+')');e.status=200;throw e}
+ return txt}
+// 그 키로 쓸 수 있는 모델 목록에서 알맞은 것 고르기
+async function spFind(id,key){try{let r,j,ids=[];
+ if(id==='claude'){r=await fetch('https://api.anthropic.com/v1/models?limit=100',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});j=await r.json();ids=(j.data||[]).map(x=>x.id);return ids.find(x=>/sonnet/.test(x))||ids.find(x=>/opus/.test(x))||ids[0]||''}
+ if(id==='chatgpt'){r=await fetch('https://api.openai.com/v1/models',{headers:{authorization:'Bearer '+key}});j=await r.json();ids=(j.data||[]).map(x=>x.id).filter(x=>/^gpt-\d/.test(x)&&!/(audio|realtime|search|image|transcribe|tts|codex|instruct|nano|\d{4}-\d\d-\d\d)/.test(x)).sort().reverse();return ids.find(x=>/(luna|mini|terra)/.test(x))||ids[0]||''}
+ r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});j=await r.json();ids=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>String(m.name).replace(/^models\//,'')).filter(x=>/flash/.test(x)&&!/(lite|image|live|tts|audio|preview|exp|transcribe)/.test(x)).sort().reverse();return ids[0]||''}catch(e){return ''}}
+async function spRun(id,q){const key=wapiKey(id);if(!key)throw new Error('키가 없습니다. 설정 → 내 AI 연결에서 키를 넣어 주세요');
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),150000);const tried=new Set();let list=[wapiModel(id),...SPM[id]],last=null;
+ try{for(let i=0;i<list.length;i++){const m=list[i];if(!m||tried.has(m))continue;tried.add(m);
+   try{const t=await spCall(id,key,m,q,ctl.signal);if(m!==wapiModel(id))LS.set('wapiM_'+id,m===WAPI[id].model?'':m);return t}
+   catch(e){last=e;if(e.name==='AbortError')throw new Error('시간이 너무 오래 걸렸습니다. 다시 눌러 주세요');if(e instanceof TypeError)throw new Error('AI에 닿지 못했습니다. 인터넷을 확인해 주세요');if(!e.model)break;
+    if(i===list.length-1){const f=await spFind(id,key);if(f&&!tried.has(f))list.push(f)}}}}
+ finally{clearTimeout(tm)}
+ const s=last&&last.status,m=String(last&&last.message||'');
+ throw new Error((s===401||s===403||/api key|invalid.*key|permission/i.test(m)?'키가 맞지 않습니다. 키를 다시 복사해 붙여 넣어 주세요. ':s===429||/quota|credit|balance|billing/i.test(m)?'사용 한도나 잔액을 확인해 주세요. ':last&&last.model?'쓸 수 있는 모델을 찾지 못했습니다. ':'')+m.slice(0,160))}
+{const _r=worRunAI;worRunAI=async function(id,q){return ART?_r(id,q):spRun(id,q)}}
+document.addEventListener('click',async e=>{let b;
+ if(b=e.target.closest('[data-spai]')){worConnSheet(b.dataset.spai);return}
+ if(b=e.target.closest('[data-spstep]')){const [id,s]=b.dataset.spstep.split('|');worConnSheet(id,+s);return}
+ if(b=e.target.closest('[data-spsave]')){const id=b.dataset.spsave,kv=(($('#wkey')||{}).value||'').trim(),mv=(($('#wmodel')||{}).value||'').trim(),msg=$('#spmsg');
+  if(kv)LS.set('wapiK_'+id,kv.replace(/\s+/g,''));LS.set('wapiM_'+id,mv&&mv!==WAPI[id].model?mv:'');
+  if(!wapiKey(id)){if(msg)msg.textContent='키를 붙여 넣어 주세요';return}
+  b.disabled=true;b.textContent='시험하는 중…';if(msg){msg.className='spmsg';msg.textContent=''}
+  try{await spRun(id,'한 낱말로만 답하세요: 좋음');LS.set('worAI',id);if(msg){msg.className='spmsg ok';msg.textContent='✓ 연결되었습니다. 이제 버튼 한 번으로 AI가 답합니다.'}b.textContent='연결됨 ✓';toast(WAPI[id].n+' 연결됨 ✓');try{render()}catch(x){}setTimeout(()=>{const s=$('#sheet');if(s&&s.querySelector('[data-spsave]'))s.classList.remove('open')},1600)}
+  catch(x){if(msg){msg.className='spmsg bad';msg.textContent='✗ '+x.message}b.disabled=false;b.textContent='저장하고 시험'}
+  return}
+});
+
 const _worRunAI=worRunAI;worRunAI=async function(id,q){return cleanAI(await _worRunAI(id,q))};
 
 
@@ -407,7 +467,7 @@ function illSheet(id){const x=ILL().find(y=>y.id===id)||{};
 
 // ---------- 기록 ----------
 function recHtml(){const d=worDate(),posts=[];
- try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i),m=key.match(/^worPost_(.+)$/);if(m){const p=LS.get(key,{});if(p&&(p.resp||p.place||p.fix))posts.push([m[1],p])}}}catch(e){}
+ try{for(let i=0;i<SPS.length;i++){const key=SPS.key(i),m=key.match(/^worPost_(.+)$/);if(m){const p=LS.get(key,{});if(p&&(p.resp||p.place||p.fix))posts.push([m[1],p])}}}catch(e){}
  posts.sort((a,b)=>a[0].slice(-10)<b[0].slice(-10)?1:-1);
  return `<section class="wor">${worArcHtml(d)}
  ${paceHtml()}
@@ -421,22 +481,22 @@ function paceHtml(){const L=PACE().slice().reverse(),n=paceN();
 function setSheet(){const th=LS.get('theme','light'),own=!!LS.get('owner',0);
  sheet(`<h3>설정</h3><div class="wor">
  <p class="wsoft"><b>화면</b></p><div class="wpick">${[['light','밝게'],['dark','어둡게'],['auto','기기 따라']].map(([v,n])=>`<button class="${v===th?'on':''}" data-sth="${v}">${n}</button>`).join('')}</div>
- <p class="wsoft"><b>내 AI 연결</b> — 키는 이 기기 안에만 저장됩니다.</p><div class="wpick">${['claude','chatgpt','gemini'].map(id=>`<button data-wconn="${id}">${WAPI[id].n}${wapiKey(id)?' ✓':''}</button>`).join('')}</div>
+ <p class="wsoft"><b>내 AI 연결</b> — 키는 이 기기 안에만 저장됩니다.</p><div class="wpick">${['claude','gemini','chatgpt'].map(id=>`<button data-wconn="${id}">${WAPI[id].n}${wapiKey(id)?' ✓':''}</button>`).join('')}</div>
  <p class="wsoft"><b>내 자료 보관</b> — 설교 노트·원고·평가·계획표·예화·기록을 파일 하나로 내보내고, 다른 기기에서 가져옵니다. (AI 키는 넣지 않습니다)</p>
  <div class="bar"><button class="pill" data-sexport>내보내기 (백업 파일)</button><button class="ghost" data-simport>가져오기</button></div>
  <p class="wsoft"><b>성경·찬송가 구입</b></p><div class="bar"><button class="ghost" data-sshop="bible">성경 구입</button><button class="ghost" data-sshop="hymn">찬송가 구입</button></div>
  <p class="wsoft"><b>도움말</b></p><div class="bar"><button class="ghost" data-sintro>처음 안내 다시 보기</button>${own?'<span class="chip soft">목사님 ✓</span>':'<button class="ghost" data-wowner>목사님 코드</button>'}</div>
- <p class="wsoft">주찬양 플레이어와 같은 기기·같은 브라우저에서 쓰면 설교 노트를 함께 씁니다. <a href="../" target="_blank" rel="noopener">주찬양 플레이어 열기</a></p></div>
+ <p class="wsoft">쓰신 자료는 이 기기·이 브라우저 안에만 있습니다. 다른 기기에서 쓰려면 내보내기·가져오기를 쓰세요. <a href="../" target="_blank" rel="noopener">주찬양 플레이어 열기</a></p></div>
  <div class="bar"><button class="ghost" data-sheetclose>닫기</button></div>`)}
 const BKEY=k=>/^(wor|sIllus|sPlan|sSeries|sPace|sSer|bpos|theme$|sPul|sAud|sLen)/.test(k)&&!/^wapiK_/.test(k);
-function exportData(){const data={};let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(BKEY(k)){data[k]=localStorage.getItem(k);n++}}}catch(e){}
+function exportData(){const data={};let n=0;try{for(let i=0;i<SPS.length;i++){const k=SPS.key(i);if(BKEY(k)){data[k]=SPS.getItem(k);n++}}}catch(e){}
  const j={app:'설교 동역자',v:1,at:new Date().toISOString(),n,data};download(new Blob([JSON.stringify(j)],{type:'application/json'}),`설교동역자-백업-${isoOf(new Date())}.json`);LS.set('sBackupAt',isoOf(new Date()));toast(`${n}개 항목을 내보냈습니다`)}
 async function importData(f){let j=null;try{j=JSON.parse(await f.text())}catch(e){}if(!j||j.app!=='설교 동역자'||!j.data){toast('설교 동역자 백업 파일이 아닙니다');return}
  const ks=Object.keys(j.data).filter(BKEY);if(!(await askYes(`${j.at?j.at.slice(0,10)+'에 만든 ':''}백업에서 ${ks.length}개 항목을 가져올까요? 같은 날짜의 자료는 백업 파일의 것으로 바뀝니다.`,'가져오기','그만두기')))return;
- for(const k of ks)try{localStorage.setItem(k,j.data[k])}catch(e){}toast('가져왔습니다');themeApply();render()}
+ for(const k of ks)try{SPS.setItem(k,j.data[k])}catch(e){}toast('가져왔습니다');themeApply();render()}
 const INTRO2=[['설교 동역자','이 앱은 설교를 대신 써 주지 않습니다. 본문을 깊이 보고, 뼈대를 세우고, 원고를 다듬는 일을 곁에서 돕는 <b>동역자</b>입니다.'],
  ['다섯 걸음','<b>1</b> 본문과 설교 설계(방법론·구조)를 고르면 AI가 개요와 자료 후보를 만듭니다.<br><b>2</b> 그것을 바탕으로 원고를 직접 씁니다.<br><b>3</b> AI가 원고를 평가하고 평점을 줍니다.<br><b>4</b> 찬송을 고르고 순서지를 만듭니다.<br><b>5</b> 설교 후 기록을 남깁니다.'],
- ['내 AI 연결','Claude·ChatGPT·Gemini 중 하나의 키를 한 번 넣으면 버튼 한 번으로 실행됩니다. AI가 처음이면 Gemini가 시작하기 쉽습니다(무료 한도). 연결하지 않아도 「질문만 복사」로 쓸 수 있습니다.'],
+ ['내 AI 연결','Claude·Gemini·ChatGPT 중 하나의 키를 한 번 넣으면 버튼 한 번으로 실행됩니다. AI가 처음이면 Gemini가 시작하기 쉽습니다(무료, 카드 필요 없음). 연결하지 않아도 「질문만 복사」로 쓸 수 있습니다.'],
  ['자료는 이 기기에','쓰신 것은 모두 이 기기 안에 저장됩니다. 기기를 바꾸거나 함께 쓰려면 <b>설정 → 내보내기</b>로 백업 파일을 만들어 두세요.']];
 function introSheet(i=0){const [h,b]=INTRO2[i],last=i===INTRO2.length-1;
  sheet(`<div class="intro"><p class="step">${i+1} / ${INTRO2.length}</p><h3>${h}</h3><p style="line-height:1.7">${b}</p><div class="bar">${last?'<button class="pill" data-sintrodone>시작하기</button>':`<button class="pill" data-sintro="${i+1}">다음</button><button class="ghost" data-sintrodone>건너뛰기</button>`}${last?'<button class="ghost" data-sconn1>AI 연결하기</button>':''}</div></div>`)}

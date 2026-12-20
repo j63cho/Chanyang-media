@@ -80,3 +80,14 @@ body.sapp{padding:0 0 calc(70px + env(safe-area-inset-bottom));margin:0;backgrou
 
 /* 쪽 그림 악보 (맞춤 없는 곡) */
 #songv .spage{display:block;width:100%;height:auto;max-width:900px;margin:0 auto 10px;background:#fff;border-radius:6px}
+/* 내 AI 키 안내 (2026-12-20) — 한 화면, 큰 글씨 */
+.spk h3{font-size:1.35rem;margin:.5rem 0 .2rem}
+.spk .spkai button{font-size:1.05rem;padding:.55rem .9rem}
+.spk .spcost{font-size:1.05rem;margin:.1rem 0 .6rem;color:var(--sub,#7a6a55)}
+.spk .spn{font-size:1rem;font-weight:700;margin:.4rem 0 .2rem;color:var(--acc,#8a5a2b)}
+.spk .spt{font-size:1.3rem;line-height:1.6;margin:.2rem 0 .8rem;min-height:4.2em}
+.spk .spbig{font-size:1.15rem;padding:.75rem 1.2rem;display:inline-block}
+.spk .spin{width:100%;box-sizing:border-box;font-size:1.15rem;padding:.75rem;margin:.2rem 0 .4rem}
+.spk .spadv{font-size:.95rem;margin:.3rem 0}.spk .spadv input{width:100%;box-sizing:border-box;font-size:1rem;padding:.5rem;margin-top:.3rem}
+.spk .spmsg{font-size:1.1rem;line-height:1.5;margin:.4rem 0;min-height:1.5em}.spk .spmsg.ok{color:#2e7d32;font-weight:700}.spk .spmsg.bad{color:#c0392b}
+.spk .spnav{margin:.6rem 0}.spk .spsm{font-size:.95rem;line-height:1.5;opacity:.85}

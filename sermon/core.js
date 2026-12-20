@@ -1,7 +1,7 @@
 // 자동으로 만든 파일 — sermon/build.py (주찬양 플레이어 app.js 에서 예배·설교 부분)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{return JSON.parse(SPS.getItem(k))??d}catch(e){return d}},set(k,v){try{SPS.setItem(k,JSON.stringify(v))}catch(e){}}};
 const IC={play:'<path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none"/>',
  pause:'<rect x="6" y="4.5" width="4.2" height="15" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2" fill="currentColor" stroke="none"/>',
  prev:'<path d="M6 5v14"/><path d="M19 5.5 9 12l10 6.5z" fill="currentColor"/>',
@@ -448,7 +448,7 @@ function worWriteForm(d,E,note){const hasS=!!(SERM&&SERM.days&&wSvc()==='sun'&&S
 // 설교 기록·검색 (2026-12-15 목사님 선택 5): 설교 노트(sermons.json) + 이 기기에서 쓴 노트
 function worArchive(){const m={};
  if(SERM&&SERM.days)for(const k in SERM.days){const E=SERM.days[k];m[k]={k,title:E.title||'',text:E.text||'',name:E.name||''}}
- try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i),mm=key.match(/^worNote_((?:dawn|wed|fri|sp)-)?(\d{4}-\d\d-\d\d)$/);if(!mm)continue;const dk=(mm[1]||'')+mm[2];let n=null;try{n=LS.get('worNote_'+dk,null)}catch(e){}
+ try{for(let i=0;i<SPS.length;i++){const key=SPS.key(i),mm=key.match(/^worNote_((?:dawn|wed|fri|sp)-)?(\d{4}-\d\d-\d\d)$/);if(!mm)continue;const dk=(mm[1]||'')+mm[2];let n=null;try{n=LS.get('worNote_'+dk,null)}catch(e){}
   if(n&&(n.title||n.text)&&!m[dk])m[dk]={k:dk,title:n.title||'',text:n.text||'',name:(mm[1]?wSvcName(mm[1].slice(0,-1))+' · ':'')+'내 노트'}}}catch(e){}
  return Object.values(m).sort((a,b)=>a.k.slice(-10)<b.k.slice(-10)?1:-1)}
 const worPas=t=>{const m=String(t||'').match(/^([가-힣]+)\s*(\d+)/);return m?m[1]+m[2]:''};
@@ -595,7 +595,7 @@ $('#view').addEventListener('click',async e=>{if(tab!=='prep')return;let b;
  if(b=e.target.closest('[data-wvdel]')){if(!(await askYes('이 저장한 개요를 삭제할까요? 되돌릴 수 없습니다.')))return;const k=wKey(worDate());LS.set('worVers_'+k,wvList(k).filter(x=>x.id!==b.dataset.wvdel));toast('삭제했습니다');try{render()}catch(x){}return}
  if(e.target.closest('[data-wnnew]')){LS.set('worNew_'+wKey(worDate()),1);try{render()}catch(x){}const h=document.getElementById('wsnote');if(h)h.scrollIntoView({block:'start'});return}
  if(e.target.closest('[data-wnorig]')){LS.set('worNew_'+wKey(worDate()),0);try{render()}catch(x){}return}
- if(e.target.closest('[data-wndel]')){if(!(await askYes('지금 보는 개요를 화면에서 비울까요? (저장한 개요 목록과 설교 원고·평가는 남습니다)')))return;const k=wKey(worDate());LS.set('worNote_'+k,null);try{localStorage.removeItem('worNote_'+k)}catch(x){}LS.set('worNew_'+k,0);toast('지웠습니다');try{render()}catch(x){}return}
+ if(e.target.closest('[data-wndel]')){if(!(await askYes('지금 보는 개요를 화면에서 비울까요? (저장한 개요 목록과 설교 원고·평가는 남습니다)')))return;const k=wKey(worDate());LS.set('worNote_'+k,null);try{SPS.removeItem('worNote_'+k)}catch(x){}LS.set('worNew_'+k,0);toast('지웠습니다');try{render()}catch(x){}return}
  if(e.target.closest('[data-wconn]')){worConnSheet(e.target.closest('[data-wconn]').dataset.wconn);return}
  if(b=e.target.closest('[data-wclaude]')){const id=worAI(),a=WAI.find(x=>x.id===id)||WAI[0];
   if(!WAPI[id]){const q=worPrompt();if(a.q){window.open(a.u+encodeURIComponent(q),'_blank');toast('답을 받으면 「AI 답 붙여 넣기」에 붙이세요')}else{worCopy(q);toast(a.n+'에 붙여 넣으세요 — 질문을 복사했습니다');window.open(a.u,'_blank')}return}

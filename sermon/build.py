@@ -49,6 +49,8 @@ for a,b in P:
     n=s.count(a)
     if not n:sys.exit('바꿀 곳 없음: '+a)
     s=s.replace(a,b)
+# 설교 동역자는 자기 저장소(store.js 의 SPS, IndexedDB)를 씀 — 주찬양·골프앱과 작은 저장 칸을 나눠 쓰지 않게 (2026-12-20)
+s=s.replace('localStorage','SPS')
 open(os.path.join(here,'core.js'),'w',encoding='utf-8').write(s+'\n')
 print('core.js',len(s))
 
