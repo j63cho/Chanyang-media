@@ -79,7 +79,7 @@ const K = (id, v) => {
   const k = E.KINDS.find(x => x.id === id); if (!k || !k.vars) return k;
   const pv = v || (S.form && S.form.v && S.form.v[id]);
   const vr = k.vars.find(x => x.id === pv) || k.vars[0];
-  return Object.assign({}, k, { how: vr.how, tip: vr.tip, steps: vr.steps, q: vr.q, vr });
+  return Object.assign({}, k, { how: vr.how, tip: vr.tip, steps: vr.steps, q: vr.q, vr }, vr.len ? { len: vr.len, def: vr.def || k.def } : {});
 };
 const dispKind = k => { if (!k) return ''; if (L() === 'ko' || L() === 'en') return kname(k, L() === 'ko'); return k.vr ? (k.varSuffix ? nm(k) + ' · ' + nm(k.vr.label) : nm(k.vr.label)) : nm(k); };
 const kname = (k, ko) => k ? (k.vr ? (k.varSuffix ? (ko ? k.ko + ' · ' + k.vr.label.ko : k.en + ' · ' + k.vr.label.en) : (ko ? k.vr.label.ko : k.vr.label.en)) : (ko ? k.ko : k.en)) : '';
@@ -87,6 +87,7 @@ function guessVar(s, kid) {
   if (kid === 'preface') return /프롤로그|prologue/i.test(s) ? 'pro' : 'intro';
   if (kid === 'afterword') return /에필로그|epilogue/i.test(s) ? 'epi' : 'outro';
   if (kid === 'holiday') return holidayOf(s);
+  if (kid === 'submit') return /출판|원고|출간|책|publisher|manuscript|query|book/i.test(s) ? 'pitch' : 'column';
   return undefined;
 }
 function holidayOf(s) {
@@ -628,10 +629,12 @@ function renderHead() {
   const hd = document.getElementById('head'); hd.textContent = '';
   hd.append(h('button', { type: 'button', id: 'bmenu', class: 'ghost sm icon menubtn', 'aria-label': t('menu'), title: t('menu'), onclick: openMenu }, svg(ICON.menu), h('span', { class: 'rlab' }, t('menu'))),
     h('div', { class: 'brand' }, h('b', null, t('title')), h('small', null, S.tab === 'write' ? t('sub') : t('tab_' + S.tab))),
+    h('div', { class: 'langwrap' },
     h('button', { type: 'button', id: 'blang', class: 'ghost sm langbtn', 'aria-label': t('m_lang'), title: t('m_lang'),
       onclick: headLangClick },
       ...(() => { const pr = pairOf(), o = S.set.outLang; return [h('span', { class: o === pr[0] ? 'on' : null }, lcode(pr[0])), h('span', { class: 'sep' }, '/'), h('span', { class: o === pr[1] ? 'on' : null }, lcode(pr[1])),
-        !pr.includes(o) && LANGS[o] ? h('span', { class: 'on fl' }, '· ' + lcode(o)) : null]; })()));
+        !pr.includes(o) && LANGS[o] ? h('span', { class: 'on fl' }, '· ' + lcode(o)) : null]; })()),
+    h('button', { type: 'button', id: 'blangpick', class: 'ghost sm langpick', onclick: openLangChoose }, '🌐 ' + t('lang_choose'))));
   renderNav();
   document.body.dataset.tab = S.tab;
 }
@@ -678,7 +681,16 @@ function headLangClick() {
   const pr = pairOf(), cur = S.set.outLang;
   setLang(cur === pr[0] ? pr[1] : pr[0]);
 }
-function openLangs() {
+function openLangChoose() {
+  const cur = S.set.outLang;
+  const grid = h('div', { class: 'langgrid' }, Object.keys(LANGS).map(id => h('button', { type: 'button', class: 'langopt' + (cur === id ? ' on' : ''), 'aria-pressed': String(cur === id),
+    onclick: () => { closeSheet(); if (S.set.outLang !== id) setTimeout(() => setLang(id), 220); } },
+    h('b', null, LANGS[id].n), langName(id) !== LANGS[id].n ? h('small', null, langName(id)) : null)));
+  const det = h('details', { class: 'pairdet' }, h('summary', null, t('m_lang')), langPairBody());
+  openSheet(t('lang_choose'), h('div', null, h('p', { class: 'small soft' }, t('lang_choose_note')), grid, det));
+}
+function openLangs() { openSheet(t('m_lang'), langPairBody()); }
+function langPairBody() {
   const body = h('div');
   const draw = () => {
     body.textContent = '';
@@ -694,7 +706,7 @@ function openLangs() {
       h('p', { class: 'langnow' }, t('lang_btn_now') + ' ', h('b', null, lcode(pr[0]) + ' / ' + lcode(pr[1]))));
   };
   draw();
-  openSheet(t('m_lang'), body);
+  return body;
 }
 function detectLang(text) {
   const n = re => (text.match(re) || []).length;
@@ -901,13 +913,28 @@ function structureBox(k) {
     h('p', { class: 'small' }, h('b', null, t('method') + ': '), nm(k.how)),
     h('p', { class: 'small soft' }, nm(k.tip)));
 }
+/* 글 종류 설명: 고른 종류의 설명을 ① 화면에 그대로 보여 줌 (글 종류 설명 탭과 같은 말) */
+function kLenText(k, lens, def) {
+  return t(def) + ' · ' + (L() === 'ko' ? '약 ' + fmtN(lens[def]) + '자' : 'about ' + fmtN(lens[def]) + ' Korean chars') + (k.speak ? (L() === 'ko' ? ' (약 ' + r1(lens[def] / 150) + '분)' : ' (about ' + r1(lens[def] / 150) + ' min)') : '');
+}
+function kindInfo(k) {
+  return h('div', { class: 'card kind kinfo', id: 'kinfo' },
+    h('div', { class: 'dhead' }, h('b', { class: 'kname' }, dispKind(k)), levelBadge(k.lv)),
+    h('p', null, h('span', { class: 'flab' }, t('k_who') + ' '), nm(k.who)),
+    h('p', null, h('span', { class: 'flab' }, t('k_how') + ' '), nm(k.how)),
+    h('div', null, h('span', { class: 'flab' }, t('k_steps'))),
+    h('ol', { class: 'steps' }, k.steps.map(s => h('li', null, nm(s)))),
+    h('p', { class: 'small soft' }, h('span', { class: 'flab' }, t('k_tip') + ' '), nm(k.tip)),
+    h('p', { class: 'small' }, h('span', { class: 'flab' }, t('k_len') + ' '), kLenText(k, k.len, k.def)));
+}
 function wFull(m) {
   const f = S.form; let k = K(f.kind); if (!k) { k = E.KINDS[0]; f.kind = k.id; }
   const lang = f.lang || S.set.outLang;
   if (![1, 2, 3, 4, 5].includes(S.pickLv)) S.pickLv = k.lv;
   const kindRows = [S.pickLv].map(lv => h('div', { class: 'kindrow' },
     h('div', { class: 'kgroups' }, useGroups(lv).map(([u, ks]) => h('div', { class: 'usegrp' }, h('span', { class: 'usetag' }, nm(E.USES[u])),
-      h('div', { class: 'chips' }, ks.map(x => h('button', { type: 'button', class: 'chip' + (x.id === f.kind ? ' on' : ''), 'aria-pressed': String(x.id === f.kind), onclick: () => { f.kind = x.id; f.ask = []; if (!x.speak && f.lenMode === 'time') f.lenMode = 'size'; f.size = ''; save(); renderMain(); } }, nm(x)))))))));
+      h('div', { class: 'chips' }, ks.map(x => [h('button', { type: 'button', class: 'chip' + (x.id === f.kind ? ' on' : ''), 'aria-pressed': String(x.id === f.kind), onclick: () => { f.kind = x.id; f.ask = []; if (!x.speak && f.lenMode === 'time') f.lenMode = 'size'; f.size = ''; save(); renderMain(); } }, nm(x)),
+        x.id === 'holiday' ? h('button', { type: 'button', class: 'chip cardchip', onclick: openCard }, t('card_chip')) : null])))))));
   const pickVar = v => { f.v = f.v || {}; f.v[k.id] = v; f.ask = []; save(); renderMain(); };
   const varItems = k.vars ? k.vars.map(v => ({ id: v.id, label: nm(v.label) })) : [];
   const varBox = k.vars ? h('div', { class: 'field varbox' }, h('span', { class: 'flab' }, k.varq ? nm(k.varq) : t('var_pick')),
@@ -915,7 +942,8 @@ function wFull(m) {
     h('p', { class: 'small' }, nm(k.vr.desc))) : null;
   if (S.fsub !== 'fill') {
     m.append(h('div', { class: 'card' }, h('div', { class: 'flab' }, t('pick_lv')), lvTabs(S.pickLv, lv => { S.pickLv = lv; save(); renderMain(); }), h('div', { class: 'flab flab2' }, t('pick_kind')), kindRows, varBox));
-    m.append(h('div', { class: 'btns' }, h('button', { type: 'button', class: 'pill big wide', onclick: () => { S.fsub = 'fill'; save(); renderMain(); toTop(); } }, t('fs_next'))));
+    if (k.lv === S.pickLv) m.append(kindInfo(k));
+    m.append(h('div', { class: 'btns fsnext' }, h('button', { type: 'button', class: 'pill big wide', onclick: () => { S.fsub = 'fill'; save(); renderMain(); toTop(); } }, t('fs_next'))));
     return;
   }
   const sdet = h('details', { class: 'structdet' }, h('summary', null, t('struct_show')), structureBox(k));
@@ -1190,8 +1218,9 @@ function rKinds(m) {
           h('p', null, h('span', { class: 'flab' }, t('k_how') + ' '), nm(v.how)),
           h('div', null, h('span', { class: 'flab' }, t('k_steps'))),
           h('ol', { class: 'steps' }, v.steps.map(s => h('li', null, nm(s)))),
-          h('p', { class: 'small soft' }, h('span', { class: 'flab' }, t('k_tip') + ' '), nm(v.tip))]),
-        h('p', { class: 'small' }, h('span', { class: 'flab' }, t('k_len') + ' '), t(k.def) + ' · ' + (L() === 'ko' ? '약 ' + fmtN(lens[k.def]) + '자' : 'about ' + fmtN(lens[k.def]) + ' Korean chars') + (k.speak ? (L() === 'ko' ? ' (약 ' + r1(lens[k.def] / 150) + '분)' : ' (about ' + r1(lens[k.def] / 150) + ' min)') : '')),
+          h('p', { class: 'small soft' }, h('span', { class: 'flab' }, t('k_tip') + ' '), nm(v.tip)),
+          v.len ? h('p', { class: 'small' }, h('span', { class: 'flab' }, t('k_len') + ' '), kLenText(k, v.len, v.def || k.def)) : null]),
+        k.vars && k.vars[0].len ? null : h('p', { class: 'small' }, h('span', { class: 'flab' }, t('k_len') + ' '), kLenText(k, lens, k.def)),
         h('div', { class: 'btns' }, h('button', { type: 'button', class: 'pill sm', onclick: () => { S.form.kind = k.id; S.form.ask = []; S.form.size = ''; if (!k.speak && S.form.lenMode === 'time') S.form.lenMode = 'size'; S.mode = 'full'; S.fsub = 'fill'; S.step = 1; S.tab = 'write'; save(); window.scrollTo(0, 0); renderAll(); } }, t('k_write')))));
     }); });
   });

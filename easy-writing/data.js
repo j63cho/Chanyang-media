@@ -211,6 +211,48 @@ EW.KINDS = [
      {id:'strength',ko:'장점과 사례 (줄마다 하나)',en:'Strengths with examples (one per line)',ph:{ko:'예: 성실함 — 3년 동안 한 번도 봉사에 빠지지 않았습니다',en:'e.g. Reliable: never missed a shift in three years'},multi:true},
      {id:'contact',ko:'내 연락처',en:'Your contact details',ph:{ko:'예: 이메일 또는 전화번호',en:'e.g. email or phone'}}]},
 
+ {id:'submit', lv:5, use:'formal', ko:'투고', en:'Submission', len:{s:1000,m:2000,l:3000}, def:'m', quote:'',
+  who:{ko:'신문·잡지·출판사의 편집자, 그리고 그 글을 읽을 독자',en:'An editor at a newspaper, magazine or publisher, and the readers behind them'},
+  varq:{ko:'어디에 보내나요?',en:'Where is it going?'}, varSuffix:true,
+  vars:[
+   {id:'column', label:{ko:'신문·잡지 기고',en:'Op-ed / magazine piece'}, len:{s:1000,m:2000,l:3000}, def:'m',
+    desc:{ko:'신문·잡지·교단지에 싣는 글: 제목과 첫머리 → 내 주장 한 줄 → 근거와 사례 → 다른 생각에 답하기 → 맺는 제안 → 필자 소개',en:'A piece for a newspaper, magazine or church paper: title and opening, your point in one line, reasons and examples, an answer to the other side, a closing call, a line about you'},
+    how:{ko:'말하고 싶은 것을 한 가지로 정합니다. 요즘 일어난 일이나 직접 겪은 장면으로 시작해, 주장을 한 문장으로 밝히고, 근거와 사례로 받친 뒤, 다른 생각에도 짧게 답하고, 독자에게 바라는 것으로 맺습니다.',en:'Pick one point. Open with a recent event or a scene you lived, state your point in one sentence, back it with reasons and examples, answer the other side briefly, and close with what you hope readers will do.'},
+    tip:{ko:'실을 곳의 투고 안내에서 분량, 보내는 곳, 실명 여부를 먼저 확인하세요. 신문은 보통 원고지 10매(약 2,000자) 안팎이고, 같은 글을 여러 곳에 한꺼번에 보내지 않는 것이 예의입니다.',en:'Check the paper\'s own submission rules for length, where to send it and whether your full name is required. Many papers take about 600 to 800 words, and it is courteous to send a piece to one paper at a time.'},
+    steps:[
+     {ko:'제목과 첫머리',en:'Title and opening', t:{ko:['{q.title}','{q.news}||[요즘 일어난 일이나 직접 겪은 장면으로 시작해 주세요]','{sit}'], en:['{q.title}','{q.news}||[Open with a recent event or a scene you lived]','{sit}']}},
+     {ko:'내 주장 한 줄',en:'My point in one line', t:{ko:['{q.claim}||[이 글에서 말하고 싶은 것을 한 문장으로 적어 주세요]'], en:['{q.claim}||[What this piece argues, in one sentence]']}},
+     {ko:'근거와 사례',en:'Reasons and examples', t:{ko:['{list:q.proof}||[주장을 받쳐 주는 근거나 사례를 두세 가지 적어 주세요]'], en:['{list:q.proof}||[Two or three reasons or examples that support your point]']}},
+     {ko:'다른 생각에 답하기',en:'Answering the other side', t:{ko:['{q.counter}'], en:['{q.counter}']}},
+     {ko:'맺는 제안',en:'Closing call', t:{ko:['{q.ask}||[독자나 사회에 바라는 것을 한 문장으로 적어 주세요]','{pts}'], en:['{q.ask}||[What you hope readers or the community will do, in one sentence]','{pts}']}},
+     {ko:'필자 소개',en:'About the writer', t:{ko:['{q.bio}||[필자 이름과 소개 한 줄]'], en:['{q.bio}||[Your name and one line about you]']}}
+    ],
+    q:[{id:'title',ko:'제목 (생각해 둔 것이 있으면)',en:'Headline idea (optional)',ph:{ko:'예: 감사 편지 한 장이 동네를 바꾼다',en:'e.g. One Thank-You Note Can Change a Town'}},
+       {id:'news',ko:'글을 쓰게 된 일 (요즘 일어난 일·겪은 장면)',en:'What prompted it (a recent event or scene)',ph:{ko:'예: 지난주 동네 우체국이 문을 닫는다는 소식을 들었습니다',en:'e.g. last week I heard our town post office is closing'},multi:true},
+       {id:'claim',ko:'내 주장 한 줄',en:'Your point in one line',ph:{ko:'예: 손으로 쓴 짧은 글이 이웃을 다시 잇습니다',en:'e.g. short handwritten notes bring neighbors back together'}},
+       {id:'proof',ko:'근거와 사례 (줄마다 하나)',en:'Reasons and examples (one per line)',ph:{ko:'예: 우리 교회 감사 편지 쓰기에 석 달 동안 120명이 함께했습니다',en:'e.g. 120 people joined our church\'s thank-you note drive in three months'},multi:true},
+       {id:'counter',ko:'다른 생각과 내 답 (없으면 비워 두세요)',en:'The other side and your answer (optional)',ph:{ko:'예: 문자가 더 빠르다고들 하지만, 오래 남는 것은 손글씨입니다',en:'e.g. some say texting is faster, but it is the handwritten note people keep'},multi:true},
+       {id:'ask',ko:'독자에게 바라는 것',en:'What you hope readers will do',ph:{ko:'예: 이번 주에 고마운 이웃 한 사람에게 짧은 글을 써 보십시오',en:'e.g. write one short note to a neighbor this week'}},
+       {id:'bio',ko:'필자 소개 한 줄',en:'One line about you',ph:{ko:'예: 홍길동 (○○교회 은퇴 목사)',en:'e.g. John Kim is a retired pastor in Teaneck, N.J.'}}]},
+   {id:'pitch', label:{ko:'출판사 원고 투고',en:'Query letter to a publisher'}, len:{s:600,m:1000,l:1500}, def:'m',
+    desc:{ko:'출판사에 원고를 보낼 때 함께 보내는 투고 편지: 인사와 책 소개 → 책 내용 → 읽을 사람 → 나를 소개 → 보내는 자료와 부탁',en:'The letter you send with your manuscript: greeting and the book in brief, what it covers, who it is for, about you, what you are sending'},
+    how:{ko:'편집자는 하루에 많은 투고를 읽습니다. 첫 문단에 책 제목, 분야와 분량, 한 줄 소개를 밝히고, 내용과 읽을 사람을 짧게 보여 준 뒤, 나를 소개하고 함께 보내는 자료를 알리며 맺습니다.',en:'Editors read many submissions a day. In the first paragraph give the title, genre and length, and the book in one line; then show what it covers and who it is for, introduce yourself, and list what you are sending.'},
+    tip:{ko:'A4 한 쪽을 넘기지 않습니다. 출판사마다 받는 분야와 투고 방법이 다르니 누리집의 투고 안내를 먼저 보세요. 원고 전체보다 기획서와 앞부분 원고를 먼저 보내라는 곳이 많습니다.',en:'Keep it to one page. Each publisher takes different genres and has its own rules, so read its submission guidelines first. Many ask for a proposal and sample chapters before the full manuscript.'},
+    steps:[
+     {ko:'인사와 책 소개',en:'Greeting and the book in brief', t:{ko:['{to} 귀하||편집부 담당자님께','제가 쓴 {b:q.title} 원고를 투고합니다.||제가 쓴 [책 제목] 원고를 투고합니다.','{q.genre}||[분야와 분량을 적어 주세요]','{q.hook}||[책을 한 문장으로 소개해 주세요]'], en:['Dear {to},||Dear Editor,','I am pleased to submit my manuscript {b:q.title} for your consideration.||I am pleased to submit my manuscript [title] for your consideration.','{q.genre}||[Genre and length]','{q.hook}||[The book in one sentence]']}},
+     {ko:'책 내용',en:'What the book covers', t:{ko:['{q.summary}||[책의 내용이나 차례를 짧게 적어 주세요]'], en:['{q.summary}||[A short summary or the chapter outline]']}},
+     {ko:'읽을 사람',en:'Who it is for', t:{ko:['이 책은 {q.reader#을} 위한 책입니다.||이 책은 [읽을 사람]을 위한 책입니다.','{pts}'], en:['This book is for {q.reader}.||This book is for [your readers].','{pts}']}},
+     {ko:'나를 소개',en:'About me', t:{ko:['{q.me}||[나를 소개해 주세요: 하는 일, 이 책을 쓸 수 있는 까닭, 펴낸 책]','{sit}'], en:['{q.me}||[About you: what you do, why you can write this book, earlier books]','{sit}']}},
+     {ko:'보내는 자료와 부탁',en:'What I am sending', t:{ko:['기획서와 원고 앞부분을 함께 보내 드립니다.','검토해 주시면 감사하겠습니다. 회신을 기다리겠습니다.'], en:['I have attached a proposal and the opening chapters.','Thank you for considering it. I look forward to hearing from you.']}}
+    ],
+    q:[{id:'title',ko:'책 제목',en:'Book title',ph:{ko:'예: 은퇴 후 첫 편지',en:'e.g. Letters After Retirement'}},
+       {id:'genre',ko:'분야와 분량',en:'Genre and length',ph:{ko:'예: 신앙 에세이이며, 약 6만 자입니다',en:'e.g. It is a work of Christian nonfiction of about 60,000 words.'}},
+       {id:'hook',ko:'책 한 줄 소개',en:'The book in one line',ph:{ko:'예: 은퇴한 목사가 교우들에게 쓴 편지 52통으로 감사하는 삶을 보여 줍니다',en:'e.g. Fifty-two letters from a retired pastor show what a grateful life looks like.'},multi:true},
+       {id:'summary',ko:'책 내용이나 차례 (짧게)',en:'Summary or chapter outline (short)',ph:{ko:'예: 1부 봄 편지, 2부 여름 편지, 3부 가을 편지, 4부 겨울 편지',en:'e.g. Part 1 Spring, Part 2 Summer, Part 3 Autumn, Part 4 Winter'},multi:true},
+       {id:'reader',ko:'읽을 사람',en:'Who it is for',ph:{ko:'예: 은퇴를 앞둔 50~60대 신앙인',en:'e.g. people of faith nearing retirement'}},
+       {id:'me',ko:'나를 소개 (하는 일, 펴낸 책, 연락처)',en:'About you (work, earlier books, contact)',ph:{ko:'예: 20년 동안 목회했고, 묵상 책 두 권을 펴냈습니다. 이메일: ○○○',en:'e.g. I served as a pastor for 20 years and have published two devotional books. Email: ___'},multi:true}]}
+  ]},
+
  {id:'preface', lv:5, use:'book', ko:'머리말(프롤로그)', en:'Preface / Prologue', len:{s:800,m:1500,l:3000}, def:'m', quote:'book',
   who:{ko:'이 책을 처음 펼친 독자',en:'Readers opening your book for the first time'},
   vars:[
@@ -372,6 +414,7 @@ EW.EXAMPLES = {
 EW.GUESS = [
  ['afterword',/맺음말|맺는\s*말|에필로그|후기|afterword|epilogue/i],
  ['preface',/머리말|머릿말|서문|프롤로그|책을 펴내며|preface|prologue|foreword/i],
+ ['submit',/투고|기고|칼럼|오피니언|출판사|op-?ed|letter to the editor|query letter|manuscript|submission|publisher/i],
  ['recommend',/추천서|reference|recommendation/i],
  ['toast',/축사|결혼식|회갑|칠순|팔순|고희|개업|은퇴식|toast|wedding speech/i],
  ['speech',/발표|연설|강연|인사말씀|speech|presentation|talk/i],

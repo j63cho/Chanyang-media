@@ -100,3 +100,26 @@ add('de', {fin_title:'Vor dem Senden die Lücken füllen', fin_note:'Es sind noc
 add('fr', {fin_title:'Complétez les blancs avant d\u2019envoyer', fin_note:'Il reste {n} blancs marqués [ ]. Envoyé ainsi, le lecteur verra les blancs.', fin_ai:'Terminer avec l\u2019IA', fin_drop:'Enlever les blancs et continuer', fin_self:'Corriger moi-même', fin_busy:'Préparation du texte final…', fin_done:'C\u2019est maintenant un texte final. Appuyez sur Annuler s\u2019il ne vous plaît pas.', fin_left:'Blancs à remplir ({n}) :', fin_undo:'Annuler', fin_again:'Le texte est prêt. Appuyez encore sur « Ouvrir Messages ».', st3_from:'Brouillon {i} de l\u2019étape 2 repris. Pour un autre, appuyez sur « Modifier celui-ci » à l\u2019étape 2.'});
 add('hi', {fin_title:'भेजने से पहले खाली जगहें भरें', fin_note:'लेख में [ ] वाली {n} खाली जगहें बची हैं। ऐसे ही भेजने पर पढ़ने वाले को खाली जगहें दिखेंगी।', fin_ai:'AI से भरकर पूरा करें', fin_drop:'खाली जगहें हटाकर आगे बढ़ें', fin_self:'ख़ुद ठीक करें', fin_busy:'पूरा लेख बन रहा है…', fin_done:'पूरा लेख बन गया। पसंद न आए तो «वापस लें» दबाएँ।', fin_left:'भरने वाली खाली जगहें ({n}):', fin_undo:'वापस लें', fin_again:'लेख पूरा हो गया। «संदेश खोलें» एक बार और दबाएँ।', st3_from:'चरण 2 का मसौदा {i} ले आए। दूसरे के लिए चरण 2 में «इसे बदलें» दबाएँ।'});
 })();
+
+/* 12월 22일: 투고, 언어 고르기, 그림 카드 단추 */
+(function () {
+var EW = window.EW, T = EW.T;
+var S8 = {
+  lang_choose: { ko: '언어 고르기', en: 'Choose language', ja: '言語を選ぶ', zh: '选择语言', es: 'Elegir idioma', de: 'Sprache wählen', fr: 'Choisir la langue', hi: 'भाषा चुनें' },
+  lang_choose_note: { ko: '누르면 바로 그 말로 바뀝니다. 화면 글자와 만드는 글이 바뀌고, ③의 다 쓴 글도 번역됩니다.', en: 'Tap a language to switch now. The screen and new writing change to it, and finished text on step 3 is translated.', ja: '押すとすぐその言語に変わります。画面の文字と作る文章が変わり、③の書き上げた文章も翻訳されます。', zh: '点一下就马上换成那种语言。画面文字和新写的文字都会改变，③中写好的文字也会被翻译。', es: 'Toque un idioma para cambiar ahora. La pantalla y los textos nuevos cambian a ese idioma, y el texto terminado del paso 3 se traduce.', de: 'Tippen Sie auf eine Sprache, um sofort zu wechseln. Bildschirm und neue Texte wechseln in diese Sprache, und der fertige Text in Schritt 3 wird übersetzt.', fr: 'Touchez une langue pour changer tout de suite. L\u2019écran et les nouveaux textes passent dans cette langue, et le texte terminé de l\u2019étape 3 est traduit.', hi: 'किसी भाषा को दबाते ही वह भाषा लग जाती है। स्क्रीन और नए लेख उस भाषा में बदल जाते हैं, और चरण 3 का पूरा लेख अनुवादित हो जाता है।' },
+  card_chip: { ko: '🖼 그림 카드', en: '🖼 Picture card', ja: '🖼 絵カード', zh: '🖼 图片卡', es: '🖼 Tarjeta', de: '🖼 Bildkarte', fr: '🖼 Carte illustrée', hi: '🖼 चित्र कार्ड' }
+};
+Object.keys(S8).forEach(function (k) { Object.keys(S8[k]).forEach(function (l) { if (T[l]) T[l][k] = S8[k][l]; }); });
+var KN = { ja: '投稿', zh: '投稿', es: 'Envío para publicar', de: 'Einsendung', fr: 'Soumission', hi: 'प्रकाशन के लिए लेख' };
+var VN = {
+  column: { ja: '新聞・雑誌への寄稿', zh: '报刊投稿', es: 'Columna para periódico o revista', de: 'Gastbeitrag für Zeitung oder Zeitschrift', fr: 'Tribune pour journal ou magazine', hi: 'अख़बार या पत्रिका के लिए लेख' },
+  pitch: { ja: '出版社への原稿投稿', zh: '向出版社投稿', es: 'Carta a una editorial', de: 'Anschreiben an einen Verlag', fr: 'Lettre à un éditeur', hi: 'प्रकाशक को पांडुलिपि पत्र' }
+};
+var VQ = { ja: 'どこに送りますか？', zh: '寄到哪里？', es: '¿A dónde lo envía?', de: 'Wohin geht es?', fr: 'Où l\u2019envoyez-vous ?', hi: 'कहाँ भेज रहे हैं?' };
+EW.KINDS.forEach(function (k) {
+  if (k.id !== 'submit') return;
+  Object.keys(KN).forEach(function (l) { k[l] = KN[l]; });
+  if (k.varq) Object.keys(VQ).forEach(function (l) { k.varq[l] = VQ[l]; });
+  k.vars.forEach(function (v) { if (VN[v.id]) Object.keys(VN[v.id]).forEach(function (l) { v.label[l] = VN[v.id][l]; }); });
+});
+})();
