@@ -123,3 +123,9 @@ EW.KINDS.forEach(function (k) {
   k.vars.forEach(function (v) { if (VN[v.id]) Object.keys(VN[v.id]).forEach(function (l) { v.label[l] = VN[v.id][l]; }); });
 });
 })();
+
+/* 12월 23일: 그림 카드 배경 고르기 */
+(function () {
+var T = window.EW.T, v = { ko: '배경 고르기', en: 'Pick a background', ja: '背景を選ぶ', zh: '选择背景', es: 'Elegir fondo', de: 'Hintergrund wählen', fr: 'Choisir le fond', hi: 'पृष्ठभूमि चुनें' };
+Object.keys(v).forEach(function (l) { if (T[l]) T[l].card_style = v[l]; });
+})();

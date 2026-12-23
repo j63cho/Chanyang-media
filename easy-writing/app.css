@@ -473,3 +473,11 @@ details.more > summary { min-height: 52px; display: flex; align-items: center; f
 .kinfo .steps { margin: 4px 0 6px; }
 .fsnext { position: sticky; bottom: calc(53px + env(safe-area-inset-bottom)); z-index: 5; padding: 8px 0; margin-top: 8px; background: color-mix(in srgb, var(--bg) 94%, transparent); }
 .chip.cardchip { border-style: dashed; }
+
+/* 12월 23일: 그림 카드 배경 다섯 가지 */
+.bgstyles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 6px; }
+.bgsty { position: relative; padding: 0; border: 3px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; overflow: hidden; }
+.bgsty canvas { display: block; width: 100%; height: auto; }
+.bgsty span { position: absolute; left: 4px; top: 4px; min-width: 1.6em; padding: 0 .3em; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-weight: 800; font-size: max(16px, .9em); line-height: 1.5; text-align: center; }
+.bgsty.on { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc); }
+.bgsty.on span { background: var(--acc); }
