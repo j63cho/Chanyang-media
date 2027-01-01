@@ -481,3 +481,95 @@ details.more > summary { min-height: 52px; display: flex; align-items: center; f
 .bgsty span { position: absolute; left: 4px; top: 4px; min-width: 1.6em; padding: 0 .3em; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-weight: 800; font-size: max(16px, .9em); line-height: 1.5; text-align: center; }
 .bgsty.on { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc); }
 .bgsty.on span { background: var(--acc); }
+
+/* 12월 25일: 메뉴 정리 */
+#head .langone { flex: none; margin-left: auto; width: auto; min-height: 44px; padding: 0 14px; border-radius: 999px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; }
+#head .langone b { color: var(--acc); }
+.langopt.wide { grid-column: 1 / -1; }
+.menuhead { margin: 10px 2px 0; font-size: max(16px, .85em); font-weight: 700; color: var(--soft); }
+.menuhead:first-child { margin-top: 0; }
+.autosave { margin: 8px 2px 0; }
+
+/* 12월 25일 (2): 처음 화면 한 화면, 목적별 고르기, 설명 접기, 알림 글 위로 */
+.homecard { padding-bottom: 10px; }
+.exline { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.exline::-webkit-scrollbar { display: none; }
+.exline .chip { flex: none; white-space: nowrap; }
+.homebtns.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.homebtns.three .homebtn { align-items: center; text-align: center; padding: 12px 4px; min-height: 84px; justify-content: center; gap: 4px; }
+.homebtns.three .ico { font-size: 28px; line-height: 1; }
+.homebtns.three b { font-size: max(17px, calc(17px * var(--z) * var(--pz))); word-break: keep-all; }
+.contbtn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; cursor: pointer; }
+.contbtn b { flex: none; color: var(--acc); }
+.contbtn .rt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
+.usetabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
+.usetab { min-height: 46px; padding: 6px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 1em; cursor: pointer; }
+.usetab.on { border: 2px solid var(--acc); color: var(--acc); background: var(--acc-bg); font-weight: 700; }
+.kbig .chip { min-height: 46px; }
+.kchip { display: inline-flex; align-items: center; gap: 6px; }
+.lvdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.lvdot.lv1 { background: var(--lv1); } .lvdot.lv2 { background: var(--lv2); } .lvdot.lv3 { background: var(--lv3); } .lvdot.lv4 { background: var(--lv4); } .lvdot.lv5 { background: var(--lv5); }
+.steps.inline { display: flex; flex-wrap: wrap; gap: 2px 18px; padding-left: 22px; }
+.steps.inline li { margin-right: 14px; }
+details.kmore > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--acc); font-weight: 700; list-style: none; }
+details.kmore > summary::-webkit-details-marker { display: none; }
+details.kmore > summary::before { content: "▸ "; margin-right: 4px; }
+details.kmore[open] > summary::before { content: "▾ "; }
+.edtext { min-height: 96px; }
+#toast { bottom: auto; top: calc(64px + env(safe-area-inset-top)); transform: translate(-50%, -20px); border-radius: 16px; }
+#toast.on { transform: translate(-50%, 0); }
+
+.homecard .bigtext { min-height: 64px; }
+.homecard .flab.mt { margin-top: 8px; }
+.homebtns.three .homebtn { min-height: 74px; padding: 8px 4px; }
+.usetabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.usetab { padding: 4px 4px; min-height: 50px; word-break: keep-all; line-height: 1.2; font-size: max(16px, .95em); }
+
+/* 12월 31일: 처음 화면에 그림 카드 */
+.homecards { padding: 10px 12px 10px; margin-bottom: 8px; }
+.hchead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.hchead b { font-size: max(17px, 1.02em); }
+.hcall { border: 0; background: none; color: var(--acc); font-weight: 700; font-size: max(16px, .95em); min-height: 36px; padding: 0 2px; cursor: pointer; white-space: nowrap; }
+.hcrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hcard { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.hcard canvas { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.hcard span { font-size: max(16px, .9em); font-weight: 700; line-height: 1.2; text-align: center; word-break: keep-all; }
+.hcard:active canvas { outline: 3px solid var(--acc); }
+.homecard { padding-top: 10px; }
+.homecard .bigtext { min-height: 58px; }
+.homebtns.two { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.homebtns.two .homebtn { flex-direction: row; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 6px 8px; }
+.homebtns.two .ico { font-size: 24px; line-height: 1; }
+.homebtns.two b { font-size: max(17px, calc(17px * var(--z) * var(--pz))); }
+@media (max-width: 380px) { .homebtns.two { grid-template-columns: 1fr 1fr; } }
+
+/* 12월 31일 (2): 처음 화면 한 화면 */
+.homecard .exline { margin-top: 8px; }
+.homebtns.three .homebtn { min-height: 64px; padding: 6px 4px; }
+.homebtns.three .ico { font-size: 22px; }
+
+/* 12월 31일 (3): 디자인 — 큰 카드, 초안에서 바로 보내기, 한 화면 */
+.hcrow { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-snap-type: x proximity; }
+.hcrow::-webkit-scrollbar { display: none; }
+.hcard { flex: none; width: 112px; scroll-snap-align: start; }
+.hcard canvas { border-radius: 12px; }
+.cardsheet .cardcv { margin-top: 0; }
+.cardacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 4px; }
+.cardacts .pill { min-height: 56px; font-size: 1.08em; width: 100%; }
+details.picdet { margin-top: 10px; }
+.draft .btns { display: grid; grid-template-columns: 1.5fr 1fr auto; gap: 8px; }
+.draft .btns .pill, .draft .btns .ghost { min-height: 50px; width: 100%; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.chips.polish { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+.chips.polish::-webkit-scrollbar { display: none; }
+.chips.polish .chip { flex: none; white-space: nowrap; width: auto; }
+.sendbig.two { grid-template-columns: 1.4fr 1fr !important; gap: 8px; margin-top: 10px; }
+.sendbig.two .big { min-height: 58px; font-size: 1.02em; padding-left: 6px; padding-right: 6px; line-height: 1.25; }
+.usetabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+.usetabs::-webkit-scrollbar { display: none; }
+.usetab { flex: none; white-space: nowrap; padding: 4px 14px; min-height: 48px; }
+.hcard { width: 98px; }
+.homecards { padding: 8px 12px 6px; }
+.homecards .hchead { margin-bottom: 4px; }
+.homebtns.three .homebtn { min-height: 54px; padding: 4px; gap: 2px; }
+.homebtns.three .ico { font-size: 18px; }
+.cardsheet canvas.cardcv { width: min(100%, calc(52vh * 0.8)); margin: 0 auto 4px; }

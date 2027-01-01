@@ -211,10 +211,10 @@ const downloads = {
 /* ---------- 화면 글자 ---------- */
 const TX = {
   ko: {
-    key_title: '내 {ai} 키', key_have: '{ai} 키가 이 기기에 있습니다', key_none: '키를 넣으면 버튼 한 번으로 {ai}가 초안을 씁니다. 키가 없으면 지금처럼 복사해서 붙여 넣는 방식으로 씁니다.',
+    key_title: '내 {ai} 키', key_have: '{ai} 키가 이 기기에 있습니다', key_none: '키를 넣으면 버튼 한 번으로 {ai}가 사정에 꼭 맞는 초안을 씁니다. 키가 없어도 미리 넣어 둔 인사말과 틀로 초안이 바로 나옵니다.',
     key_ph: '여기에 키를 붙여 넣으세요', key_save: '키 저장', key_del: '키 지우기', key_how: '키 받는 방법',
     key_saved: '키를 저장했습니다. 이제 버튼 한 번으로 초안이 나옵니다.', key_deleted: '키를 지웠습니다',
-    key_bad: '키가 맞지 않습니다. 설정에서 키를 다시 넣어 주세요. 이번에는 복사 방법으로 씁니다.',
+    key_bad: '키가 맞지 않습니다. 설정에서 키를 다시 넣어 주세요. 이번에는 미리 넣어 둔 초안으로 씁니다.',
     key_bad_form: '키 모양이 맞지 않습니다. 처음부터 끝까지 빠짐없이 붙여 넣어 주세요.',
     key_credit: '이 키에 남은 금액이 없습니다. 그 회사 누리집에서 결제 카드나 금액을 넣어 주세요. 이번에는 복사 방법으로 씁니다.',
     key_copy: '복사 방법으로 씁니다.',
@@ -228,10 +228,10 @@ const TX = {
     kg_chatgpt: '아래 「챗GPT 키 받는 곳 열기」를 누릅니다.\n챗GPT 계정으로 로그인합니다.\nBilling(결제)에서 카드를 넣고 금액(예: 5달러)을 충전합니다.\nAPI keys에서 「Create new secret key」(새 키 만들기)를 누릅니다.\n나온 키(sk-로 시작)를 복사합니다. 한 번만 보이니 바로 복사하세요.\n이 앱 ☰ → 설정 → 「쓰는 AI」에서 챗GPT를 고르고, 키 칸에 붙여 넣고 「키 저장」을 누릅니다.'
   },
   en: {
-    key_title: 'My {ai} key', key_have: 'A {ai} key is saved on this device', key_none: 'With a key, {ai} writes drafts at one tap. Without one, the copy-and-paste way still works.',
+    key_title: 'My {ai} key', key_have: 'A {ai} key is saved on this device', key_none: 'With a key, {ai} writes drafts that fit your situation at one tap. Without one, ready-made greetings and templates still give you a draft right away.',
     key_ph: 'Paste your key here', key_save: 'Save key', key_del: 'Delete key', key_how: 'How to get a key',
     key_saved: 'Key saved. Drafts now come at one tap.', key_deleted: 'Key deleted',
-    key_bad: 'The key did not work. Enter it again in Settings. Using the copy method this time.',
+    key_bad: 'The key did not work. Enter it again in Settings. Using a ready-made draft this time.',
     key_bad_form: 'That does not look like a key. Paste the whole key, start to end.',
     key_credit: 'This key has no credit left. Add a card or credit on that company\u2019s site. Using the copy method this time.',
     key_copy: 'Using the copy method.',

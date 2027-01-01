@@ -516,6 +516,48 @@ function aiErr(e) {
   toast(t('ai_fail'));
 }
 /* drafts: kind -> fmt json/marker 프롬프트 */
+/* 틀 초안: AI를 거치지 않고 그 자리에서 바로 만듦 (한 줄로 쓴 글은 글 종류를 짐작해서) */
+function tplNote(lang) {
+  return t('tpl_note') + (FOREIGN.includes(lang) ? ' ' + t('tpl_only').replace('{lang}', langName(lang)) : lang === 'en' ? ' ' + t('en_tpl') : lang === 'both' ? ' ' + (L() === 'ko' ? '「둘 다」의 영어 부분은 AI로 만들어 주세요.' : 'For the English part, use AI.') : '');
+}
+function tplDrafts(src) {
+  let text = '', kind = S.form.kind, lang = S.form.lang || S.set.outLang;
+  if (src === 'line') {
+    const line = S.line.trim(); let gk = guessKind(line);
+    /* 「추천서 부탁」「부탁 메일」은 부탁글, 「결혼 축하 문자」처럼 축사가 아닌 글은 짧은 인사로 */
+    if (/부탁|요청|ask(ing)? for|request/i.test(line) && ['recommend', 'email'].includes(gk)) gk = 'request';
+    if (gk === 'toast' && !/축사|toast|speech|건배/i.test(line)) gk = 'hello';
+    lang = S.set.outLang;
+    if (!['email', 'request', 'apology', 'toast', 'speech', 'recommend', 'submit', 'preface', 'afterword'].includes(gk)) {
+      /* 짧은 인사: 그림 카드에 넣어 둔 인사말 세 가지를 초안으로 */
+      let bg = guessBg(line, gk);
+      if (bg === 'ordain' && !/임직|안수|ordin/i.test(line)) bg = guessBg(line.replace(/장로|권사|집사|deacon/gi, ''), gk);
+      const cl = cardLangOf(''), cd = cardData(bg === 'season' ? 'season_' + seasonOf(line) : bg);
+      const ok = x => !(S.set.faith && /명복/.test(x));
+      const arr = (S.set.faith ? (cd.faith[cl] || []).slice(0, 1) : []).concat(cd.samples[cl] || []).filter(ok).slice(0, 3);
+      if (arr.length) {
+        S.drafts = arr.map((x, n) => ({ label: t('tpl_label'), text: x, kind: gk, src: 'tpl', via: src, lang: cl }));
+        S.dNote = t('tpl_note_s') + (FOREIGN.includes(lang) ? ' ' + t('tpl_only').replace('{lang}', langName(lang)) : '');
+        S.dIdx = 0; S.step = 2; save(); renderMain(); toTop(); return;
+      }
+    }
+    const keep = S.form, gv = guessVar(line, gk);
+    S.form = Object.assign({}, keep, { kind: gk, to: '', rel: '', sit: '', pts: '', goal: '', tone: '', lenMode: 'size', size: '', lang: '', quote: false, sign: true, q: {}, ask: [], v: Object.assign({}, keep.v || {}, gv ? { [gk]: gv } : {}) });
+    try { text = makeTemplate(); } finally { S.form = keep; }
+    kind = gk;
+  } else text = makeTemplate();
+  if (!text || !text.trim()) { aiByCopy(src); return; }
+  S.drafts = [{ label: t('tpl_label'), text, kind, src: 'tpl', via: src }]; S.dNote = tplNote(lang); S.dIdx = 0; S.step = 2; save(); renderMain(); toTop();
+}
+function aiByCopy(src) {
+  const mp = src === 'line' ? (fmt => linePrompt(fmt).prompt) : src === 'full' ? fullPrompt : replyPrompt;
+  const kind = src === 'line' ? linePrompt('json').kind : src === 'full' ? S.form.kind : 'reply';
+  copyFlow(mp('marker'), S.set.ai, text => {
+    const ds = parseMarkers(text); if (!ds.length) { toast(t('ai_fail')); return; }
+    const gl = (src === 'full' ? S.form.lang : src === 'reply' ? S.reply.lang : '') || S.set.outLang;
+    S.drafts = labelDrafts(ds).map(d => ({ ...d, kind, src, lang: gl })); S.dNote = ''; S.dIdx = 0; S.step = 2; save(); renderMain(); toTop();
+  });
+}
 async function runDrafts(makePrompt, kind, src) {
   const ai = S.set.ai;
   const done = ds => {
@@ -538,6 +580,7 @@ async function runDrafts(makePrompt, kind, src) {
       }
     }
   }
+  if (src !== 'reply') { tplDrafts(src); return; }
   copyFlow(makePrompt('marker'), ai === 'claude' ? 'claude' : ai, text => done(parseMarkers(text)));
 }
 async function runPolish(kind) {
@@ -629,12 +672,8 @@ function renderHead() {
   const hd = document.getElementById('head'); hd.textContent = '';
   hd.append(h('button', { type: 'button', id: 'bmenu', class: 'ghost sm icon menubtn', 'aria-label': t('menu'), title: t('menu'), onclick: openMenu }, svg(ICON.menu), h('span', { class: 'rlab' }, t('menu'))),
     h('div', { class: 'brand' }, h('b', null, t('title')), h('small', null, S.tab === 'write' ? t('sub') : t('tab_' + S.tab))),
-    h('div', { class: 'langwrap' },
-    h('button', { type: 'button', id: 'blang', class: 'ghost sm langbtn', 'aria-label': t('m_lang'), title: t('m_lang'),
-      onclick: headLangClick },
-      ...(() => { const pr = pairOf(), o = S.set.outLang; return [h('span', { class: o === pr[0] ? 'on' : null }, lcode(pr[0])), h('span', { class: 'sep' }, '/'), h('span', { class: o === pr[1] ? 'on' : null }, lcode(pr[1])),
-        !pr.includes(o) && LANGS[o] ? h('span', { class: 'on fl' }, '· ' + lcode(o)) : null]; })()),
-    h('button', { type: 'button', id: 'blangpick', class: 'ghost sm langpick', onclick: openLangChoose }, '🌐 ' + t('lang_choose'))));
+    h('button', { type: 'button', id: 'blang', class: 'ghost sm langone', 'aria-label': t('lang_choose'), title: t('lang_choose'), onclick: openLangChoose },
+      '🌐 ', h('b', null, LANGS[S.set.outLang] ? LANGS[S.set.outLang].n : langName(S.set.outLang))));
   renderNav();
   document.body.dataset.tab = S.tab;
 }
@@ -686,8 +725,11 @@ function openLangChoose() {
   const grid = h('div', { class: 'langgrid' }, Object.keys(LANGS).map(id => h('button', { type: 'button', class: 'langopt' + (cur === id ? ' on' : ''), 'aria-pressed': String(cur === id),
     onclick: () => { closeSheet(); if (S.set.outLang !== id) setTimeout(() => setLang(id), 220); } },
     h('b', null, LANGS[id].n), langName(id) !== LANGS[id].n ? h('small', null, langName(id)) : null)));
-  const det = h('details', { class: 'pairdet' }, h('summary', null, t('m_lang')), langPairBody());
-  openSheet(t('lang_choose'), h('div', null, h('p', { class: 'small soft' }, t('lang_choose_note')), grid, det));
+  const both = h('button', { type: 'button', class: 'langopt wide' + (cur === 'both' ? ' on' : ''), 'aria-pressed': String(cur === 'both'),
+    onclick: () => { closeSheet(); if (S.set.outLang !== 'both') { S.set.outLang = 'both'; S.form.lang = ''; S.reply.lang = ''; S.set.u = Date.now(); save(); putSettings(); renderAll(); } } },
+    h('b', null, LANGS.ko.n + ' + ' + LANGS.en.n), h('small', null, t('lang_both_h')));
+  grid.append(both);
+  openSheet(t('lang_choose'), h('div', null, h('p', { class: 'small soft' }, t('lang_choose_note')), grid));
 }
 function openLangs() { openSheet(t('m_lang'), langPairBody()); }
 function langPairBody() {
@@ -775,16 +817,18 @@ function openMenu() {
   const clr = h('button', { type: 'button', class: 'menuitem danger', onclick: () => {
     if (!sure) { sure = true; clr.textContent = t('rs_sure'); clr.classList.add('sure'); return; }
     clearWriting(); closeSheet(); S.tab = 'write'; renderAll(); toTop(); toast(t('cleared'));
-  } }, t('rs_clear'));
+  } }, t('m_new'));
   const item = (label, fn, cur) => h('button', { type: 'button', class: 'menuitem' + (cur ? ' on' : ''), onclick: fn }, label);
   openSheet(t('menu'), h('div', { class: 'menulist' },
-    clr,
-    item(t('m_card'), () => { closeSheet(); setTimeout(openCard, 220); }),
-    item(t('m_kinds'), () => go('kinds'), S.tab === 'kinds'),
-    item(t('tab_phr'), () => go('phr'), S.tab === 'phr'),
-    item(t('tab_ppl'), () => go('ppl'), S.tab === 'ppl'),
+    h('div', { class: 'menuhead' }, t('m_box')),
     item(t('tab_rec'), () => go('rec'), S.tab === 'rec'),
-    item(t('set'), () => { closeSheet(); setTimeout(openSettings, 220); })), true);
+    item(t('tab_ppl'), () => go('ppl'), S.tab === 'ppl'),
+    item(t('tab_phr'), () => go('phr'), S.tab === 'phr'),
+    h('div', { class: 'menuhead' }, t('set')),
+    item(t('set_open'), () => { closeSheet(); setTimeout(openSettings, 220); }),
+    h('div', { class: 'menuhead' }, t('m_etc')),
+    clr,
+    item(t('rs_reload'), reloadApp)), true);
 }
 function openRestart() {
   let sure = false;
@@ -828,14 +872,13 @@ function stepNav(prev, next, nextLabel) {
 }
 function rWrite(m) {
   if (![1, 2, 3].includes(S.step)) S.step = 1;
-  if (!S.set.seen && S.step === 1 && S.mode === 'line') m.append(guideCard());
   if (S.step === 1) {
     if (S.mode === 'line') {
-      m.append(stepHead(1, t('st1')));
+      wHomeCards(m);
       wLine(m);
       m.append(h('div', { id: 'busy', class: 'busy', hidden: true }));
       wHomeBtns(m);
-      wRecent(m);
+      if (!S.set.seen) m.append(guideCard());
     } else {
       m.append(h('div', { class: 'modehead' },
         h('button', { type: 'button', class: 'ghost sm', onclick: () => { S.mode = 'line'; save(); renderMain(); toTop(); } }, t('home_back')),
@@ -843,7 +886,7 @@ function rWrite(m) {
       if (S.mode === 'full') wFull(m); else wReply(m);
       m.append(h('div', { id: 'busy', class: 'busy', hidden: true }));
     }
-    m.append(stepNav(0, S.drafts.length ? 2 : ((S.ed.text || '').trim() ? 3 : 0), S.drafts.length ? t('st2') : t('st3')));
+    if (S.mode !== 'line') m.append(stepNav(0, S.drafts.length ? 2 : ((S.ed.text || '').trim() ? 3 : 0), S.drafts.length ? t('st2') : t('st3')));
   } else if (S.step === 2) {
     m.append(stepHead(2, t('st2')));
     if (S.drafts.length) wResults(m);
@@ -870,41 +913,71 @@ function rWrite(m) {
   }
 }
 function wLine(m) {
-  const ta = h('textarea', { class: 'bigtext', rows: 3, placeholder: t('line_ph') }); ta.value = S.line;
+  const ta = h('textarea', { class: 'bigtext', rows: 2, placeholder: t('line_ph') }); ta.value = S.line;
   ta.addEventListener('input', () => { S.line = ta.value; save(); });
   const exs = exList(L());
-  const exBox = h('div', { class: 'chips exchips' });
-  const drawEx = () => {
-    exBox.textContent = '';
-    (exMore ? exs : exs.slice(0, 4)).forEach(x => exBox.append(h('button', { type: 'button', class: 'chip', onclick: () => { S.line = x; ta.value = x; save(); } }, x)));
-    if (exs.length > 4) exBox.append(h('button', { type: 'button', class: 'chip more', 'aria-expanded': String(exMore), onclick: () => { exMore = !exMore; drawEx(); } }, exMore ? t('ex_less') : t('ex_more') + ' (' + (exs.length - 4) + ')'));
-  };
-  drawEx();
-  m.append(h('div', { class: 'card' }, ta,
-    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'pill big wide', onclick: goLine }, t('line_go'))),
-    h('div', { class: 'flab mt' }, t('line_ex')), exBox,
-    emoCheck()));
+  const exBox = h('div', { class: 'exline', role: 'group', 'aria-label': t('line_ex') },
+    exs.map(x => h('button', { type: 'button', class: 'chip', onclick: () => { S.line = x; ta.value = x; save(); } }, x)));
+  m.append(h('div', { class: 'card homecard' }, ta,
+    h('div', { class: 'btns' }, h('button', { type: 'button', class: 'pill big wide', onclick: goLine }, direct() ? t('line_go') : t('draft_go'))),
+    exBox));
 }
 let exMore = false;
 function goLine() { if (!S.line.trim()) { toast(t('need_line')); return; } const r = linePrompt('json'); runDrafts(fmt => linePrompt(fmt).prompt, r.kind, 'line'); }
 function goFull() { runDrafts(fullPrompt, S.form.kind, 'full'); }
 function goReply() { if (!S.reply.text.trim()) { toast(t('need_in')); return; } runDrafts(replyPrompt, 'reply', 'reply'); }
-/* ① 처음 화면: 큰 단추 둘 + 그림 카드 */
+/* ① 처음 화면 맨 위: 철에 맞는 그림 카드 네 장 (달과 날짜로 고름) */
+function seasonCards(d) {
+  const m = d.getMonth() + 1, day = d.getDate();
+  if ((m === 12 && day >= 26) || (m === 1 && day <= 10)) return ['newyear', 'seollal', 'bday', 'thanks'];
+  if (m === 1 || (m === 2 && day <= 20)) return ['seollal', 'bday', 'thanks', 'comfort'];
+  if (m === 2 || m === 3 || m === 4) return ['easter', 'bday', 'thanks', 'comfort'];
+  if (m >= 9 && m <= 11) return ['harvest', 'bday', 'thanks', 'comfort'];
+  if (m === 12) return ['xmas', 'newyear', 'bday', 'thanks'];
+  return ['bday', 'thanks', 'comfort', 'cele'];
+}
+const homeThumbs = {};
+function homeThumb(id) {
+  const lang = cardLangOf(''), key = id + '|' + lang + '|' + (S.set.faith ? 1 : 0);
+  if (homeThumbs[key]) return homeThumbs[key];
+  try {
+    const cd = cardData(id), B = BG[id], big = document.createElement('canvas'); big.width = CARD_W; big.height = CARD_H;
+    const c = big.getContext && big.getContext('2d'); if (!c) return null;
+    const title = ((S.set.faith && cd.ftitles ? cd.ftitles[lang] : null) || []).concat(cd.titles[lang] || [])[0] || '';
+    c.save(); B.draw(c); c.restore();
+    c.fillStyle = B.panel || 'rgba(255,255,255,0.93)'; c.beginPath(); if (c.roundRect) c.roundRect(70, 215, CARD_W - 140, 925, 40); else c.rect(70, 215, CARD_W - 140, 925); c.fill();
+    /* 작은 그림에서도 읽히게 제목만 크게 */
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = B.acc;
+    let ts = 150, tl = [];
+    for (; ts >= 90; ts -= 6) { c.font = '700 ' + ts + 'px ' + CARD_SERIF; tl = wrapLines(c, title, CARD_W - 140 - 90); if (tl.length <= 4) break; }
+    const lh = ts * 1.3, y0 = 215 + (925 - tl.length * lh) / 2 + ts * 0.95;
+    tl.forEach((l, n) => c.fillText(l, CARD_W / 2, y0 + n * lh));
+    const sm = document.createElement('canvas'); sm.width = 216; sm.height = 270; sm.getContext('2d').drawImage(big, 0, 0, 216, 270);
+    return (homeThumbs[key] = sm);
+  } catch (e) { return null; }
+}
+function wHomeCards(m) {
+  const ids = seasonCards(new Date()).concat(['bday', 'thanks', 'hospital', 'comfort', 'wedding', 'cele']).filter((id, n, a) => BG[id] && a.indexOf(id) === n).slice(0, 6);
+  m.append(h('div', { class: 'card homecards' },
+    h('div', { class: 'hchead' }, h('b', null, t('home_cards')), h('button', { type: 'button', class: 'hcall', onclick: () => openCard() }, t('home_cards_all'))),
+    h('div', { class: 'hcrow' }, ids.map(id => h('button', { type: 'button', class: 'hcard', 'aria-label': t('bg_' + id), onclick: () => openCard(id) }, homeThumb(id) || null, h('span', null, t('bg_' + id)))))));
+}
+/* ① 처음 화면: 큰 단추 둘 */
 function wHomeBtns(m) {
   const toKind = () => { if (S.line.trim()) { S.form.kind = guessKind(S.line); { const gv = guessVar(S.line, S.form.kind); if (gv) S.form.v[S.form.kind] = gv; } if (!S.form.sit) S.form.sit = S.line.trim(); S.pickLv = 0; } S.fsub = 'kind'; S.mode = 'full'; save(); renderMain(); toTop(); };
-  const big = (lab, sub, fn) => h('button', { type: 'button', class: 'homebtn', onclick: fn }, h('b', null, lab), h('small', null, sub));
-  m.append(h('div', { class: 'homebtns' },
-    big(t('home_kind'), t('home_kind_h'), toKind),
-    big(t('home_reply'), t('home_reply_h'), () => { S.mode = 'reply'; save(); renderMain(); toTop(); })));
-  m.append(h('div', { class: 'btns cardrow' }, h('button', { type: 'button', class: 'ghost wide', onclick: openCard }, t('m_card'))));
+  const big = (ico, lab, fn) => h('button', { type: 'button', class: 'homebtn', onclick: fn }, h('span', { class: 'ico', 'aria-hidden': 'true' }, ico), h('b', null, lab));
+  const rec = S.data.records.slice().sort((a, b) => (b.u || 0) - (a.u || 0))[0];
+  m.append(h('div', { class: 'homebtns ' + (rec ? 'three' : 'two') },
+    big('📝', t('hb_kind'), () => { pickUse = ''; toKind(); }),
+    big('💬', t('hb_reply'), () => { S.mode = 'reply'; save(); renderMain(); toTop(); }),
+    rec ? big('↩', t('cont'), () => openRecord(rec)) : null));
 }
 /* ① 처음 화면: 최근 글 2개 */
 function wRecent(m) {
-  const recs = S.data.records.slice().sort((a, b) => (b.u || 0) - (a.u || 0)).slice(0, 2);
-  if (!recs.length) return;
-  m.append(h('div', { class: 'card tight recent' }, h('div', { class: 'flab' }, t('recent')),
-    recs.map(r => h('button', { type: 'button', class: 'listbtn', onclick: () => openRecord(r) },
-      h('span', { class: 'rt' }, r.title || t('untitled')), h('small', { class: 'soft' }, kindLabel(r.kind) + ' · ' + fmtDate(r.u || r.c) + (r.to ? ' · ' + r.to : ''))))));
+  const r = S.data.records.slice().sort((a, b) => (b.u || 0) - (a.u || 0))[0];
+  if (!r) return;
+  m.append(h('button', { type: 'button', class: 'contbtn', onclick: () => openRecord(r) },
+    h('b', null, '↩ ' + t('cont')), h('span', { class: 'rt' }, r.title || t('untitled'))));
 }
 function structureBox(k) {
   return h('div', { class: 'struct' },
@@ -921,35 +994,45 @@ function kindInfo(k) {
   return h('div', { class: 'card kind kinfo', id: 'kinfo' },
     h('div', { class: 'dhead' }, h('b', { class: 'kname' }, dispKind(k)), levelBadge(k.lv)),
     h('p', null, h('span', { class: 'flab' }, t('k_who') + ' '), nm(k.who)),
-    h('p', null, h('span', { class: 'flab' }, t('k_how') + ' '), nm(k.how)),
-    h('div', null, h('span', { class: 'flab' }, t('k_steps'))),
-    h('ol', { class: 'steps' }, k.steps.map(s => h('li', null, nm(s)))),
-    h('p', { class: 'small soft' }, h('span', { class: 'flab' }, t('k_tip') + ' '), nm(k.tip)),
-    h('p', { class: 'small' }, h('span', { class: 'flab' }, t('k_len') + ' '), kLenText(k, k.len, k.def)));
+    h('details', { class: 'kmore' }, h('summary', null, t('k_more')),
+      h('div', null, h('span', { class: 'flab' }, t('k_steps'))),
+      h('ol', { class: 'steps inline' }, k.steps.map(s => h('li', null, nm(s)))),
+      h('p', null, h('span', { class: 'flab' }, t('k_how') + ' '), nm(k.how)),
+      h('p', { class: 'small soft' }, h('span', { class: 'flab' }, t('k_tip') + ' '), nm(k.tip)),
+      h('p', { class: 'small' }, h('span', { class: 'flab' }, t('k_len') + ' '), kLenText(k, k.len, k.def))));
 }
+let pickBy = 'use', pickUse = '';
 function wFull(m) {
   const f = S.form; let k = K(f.kind); if (!k) { k = E.KINDS[0]; f.kind = k.id; }
   const lang = f.lang || S.set.outLang;
   if (![1, 2, 3, 4, 5].includes(S.pickLv)) S.pickLv = k.lv;
-  const kindRows = [S.pickLv].map(lv => h('div', { class: 'kindrow' },
-    h('div', { class: 'kgroups' }, useGroups(lv).map(([u, ks]) => h('div', { class: 'usegrp' }, h('span', { class: 'usetag' }, nm(E.USES[u])),
-      h('div', { class: 'chips' }, ks.map(x => [h('button', { type: 'button', class: 'chip' + (x.id === f.kind ? ' on' : ''), 'aria-pressed': String(x.id === f.kind), onclick: () => { f.kind = x.id; f.ask = []; if (!x.speak && f.lenMode === 'time') f.lenMode = 'size'; f.size = ''; save(); renderMain(); } }, nm(x)),
-        x.id === 'holiday' ? h('button', { type: 'button', class: 'chip cardchip', onclick: openCard }, t('card_chip')) : null])))))));
+  if (!E.USES[pickUse]) pickUse = k.use;
+  const kchip = (x, dot) => h('button', { type: 'button', class: 'chip kchip' + (x.id === f.kind ? ' on' : ''), 'aria-pressed': String(x.id === f.kind), onclick: () => { f.kind = x.id; f.ask = []; if (!x.speak && f.lenMode === 'time') f.lenMode = 'size'; f.size = ''; save(); renderMain(); } },
+    dot ? h('span', { class: 'lvdot lv' + x.lv, title: lvShort(x.lv) }) : null, nm(x));
+  const kindRows = pickBy === 'use'
+    ? h('div', { class: 'chips kbig' }, E.KINDS.filter(x => x.use === pickUse).map(x => kchip(x, true)))
+    : h('div', { class: 'kindrow' }, h('div', { class: 'kgroups' }, useGroups(S.pickLv).map(([u, ks]) => h('div', { class: 'usegrp' }, h('span', { class: 'usetag' }, nm(E.USES[u])),
+      h('div', { class: 'chips' }, ks.map(x => kchip(x, false)))))));
   const pickVar = v => { f.v = f.v || {}; f.v[k.id] = v; f.ask = []; save(); renderMain(); };
   const varItems = k.vars ? k.vars.map(v => ({ id: v.id, label: nm(v.label) })) : [];
   const varBox = k.vars ? h('div', { class: 'field varbox' }, h('span', { class: 'flab' }, k.varq ? nm(k.varq) : t('var_pick')),
     k.vars.length > 3 ? chips(varItems, k.vr.id, pickVar) : seg(varItems, k.vr.id, pickVar),
     h('p', { class: 'small' }, nm(k.vr.desc))) : null;
   if (S.fsub !== 'fill') {
-    m.append(h('div', { class: 'card' }, h('div', { class: 'flab' }, t('pick_lv')), lvTabs(S.pickLv, lv => { S.pickLv = lv; save(); renderMain(); }), h('div', { class: 'flab flab2' }, t('pick_kind')), kindRows, varBox));
-    if (k.lv === S.pickLv) m.append(kindInfo(k));
+    const bySeg = seg([{ id: 'use', label: t('by_use') }, { id: 'lv', label: t('by_lv') }], pickBy, v => { pickBy = v; if (v === 'lv') S.pickLv = k.lv; else pickUse = k.use; renderMain(); });
+    const useTabs = h('div', { class: 'usetabs', role: 'tablist' }, Object.keys(E.USES).filter(u => E.KINDS.some(x => x.use === u)).map(u => h('button', { type: 'button', role: 'tab', class: 'usetab' + (u === pickUse ? ' on' : ''), 'aria-selected': String(u === pickUse), onclick: () => { pickUse = u; renderMain(); } }, nm(E.USES[u]))));
+    m.append(h('div', { class: 'card' }, bySeg,
+      pickBy === 'use' ? useTabs : lvTabs(S.pickLv, lv => { S.pickLv = lv; save(); renderMain(); }),
+      h('div', { class: 'flab flab2' }, t('pick_kind')), kindRows,
+      (pickBy === 'use' ? k.use === pickUse : k.lv === S.pickLv) ? varBox : null));
+    if (pickBy === 'use' ? k.use === pickUse : k.lv === S.pickLv) m.append(kindInfo(k));
     m.append(h('div', { class: 'btns fsnext' }, h('button', { type: 'button', class: 'pill big wide', onclick: () => { S.fsub = 'fill'; save(); renderMain(); toTop(); } }, t('fs_next'))));
     return;
   }
   const sdet = h('details', { class: 'structdet' }, h('summary', null, t('struct_show')), structureBox(k));
   m.append(h('div', { class: 'card tight kindnow' },
     h('div', { class: 'dhead' }, h('span', null, h('span', { class: 'flab inl' }, t('fs_kind') + ' '), h('b', null, dispKind(k))),
-      h('button', { type: 'button', class: 'ghost sm', onclick: () => { S.fsub = 'kind'; S.pickLv = k.lv; save(); renderMain(); toTop(); } }, t('fs_change'))),
+      h('button', { type: 'button', class: 'ghost sm', onclick: () => { S.fsub = 'kind'; S.pickLv = k.lv; pickUse = k.use; save(); renderMain(); toTop(); } }, t('fs_change'))),
     sdet));
 
   const toIn = inp(f.to, t('f_to_ph'), v => { f.to = v; });
@@ -989,8 +1072,8 @@ function wFull(m) {
 
   m.append(h('div', { class: 'card tight' }, h('p', { class: 'small soft target0' }, t('target') + ': ' + targetText(tg, k)),
     h('div', { class: 'btns' },
-      h('button', { type: 'button', class: 'pill', onclick: goFull }, t('go_ai')),
-      h('button', { type: 'button', class: 'ghost', onclick: () => { S.drafts = [{ label: t('go_tpl'), text: makeTemplate(), kind: f.kind, src: 'tpl' }]; S.dNote = t('tpl_note') + (FOREIGN.includes(lang) ? ' ' + t('tpl_only').replace('{lang}', langName(lang)) : lang === 'en' ? ' ' + t('en_tpl') : lang === 'both' ? ' ' + (L() === 'ko' ? '「둘 다」의 영어 부분은 「AI로 초안 3개」로 만들어 주세요.' : 'For the English part, use 3 drafts with AI.') : ''); S.step = 2; save(); renderMain(); toTop(); } }, t('go_tpl')),
+      h('button', { type: 'button', class: 'pill', onclick: goFull }, direct() ? t('go_ai') : t('draft_go')),
+      direct() ? h('button', { type: 'button', class: 'ghost', onclick: () => tplDrafts('full') }, t('go_tpl')) : h('button', { type: 'button', class: 'ghost', onclick: () => aiByCopy('full') }, t('tpl_ai')),
       k.lv >= 4 ? h('button', { type: 'button', class: 'ghost', onclick: runAsk }, t('go_ask')) : null)));
 }
 function wReply(m) {
@@ -1020,21 +1103,22 @@ function wResults(m) {
       h('div', { class: 'dhead' }, h('b', null, t('res') + ' ' + (i + 1) + ' · ' + d.label), h('small', { class: 'soft' }, countInfo(d.text, d.kind))),
       h('div', { class: 'dtext' }, d.text),
       h('div', { class: 'btns' },
-        h('button', { type: 'button', class: 'pill sm', onclick: () => { edFromDraft(d); S.step = 3; save(); renderMain(); toTop(); fitOut(); } }, t('use')),
-        h('button', { type: 'button', class: 'ghost sm', onclick: async () => toast((await copyText(d.text)) ? t('copied') : t('ai_fail')) }, t('s_copy'))))));
+        h('button', { type: 'button', class: 'pill kakao sm', onclick: () => { edFromDraft(d); S.step = 3; save(); renderMain(); toTop(); fitOut(); sendCopy('copied_send'); } }, t('d_send')),
+        h('button', { type: 'button', class: 'pill sm', onclick: () => { edFromDraft(d); S.step = 3; save(); renderMain(); toTop(); fitOut(); openCard(); } }, t('d_card')),
+        h('button', { type: 'button', class: 'ghost sm', onclick: () => { edFromDraft(d); S.step = 3; save(); renderMain(); toTop(); fitOut(); } }, t('d_edit'))))));
   let x0 = null;
   box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   box.addEventListener('touchend', e => { if (x0 == null || n < 2) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) go(S.dIdx + (dx < 0 ? 1 : -1)); }, { passive: true });
   add(m, [S.dNote ? h('p', { class: 'note' }, S.dNote) : null, pager, box,
-    redo ? h('div', { class: 'btns' }, h('button', { type: 'button', class: 'ghost', onclick: redo }, '↻ ' + t('redo'))) : null]);
+    redo ? h('div', { class: 'btns' }, h('button', { type: 'button', class: 'ghost', onclick: redo }, '↻ ' + t('redo'))) : null,
+    src === 'tpl' && S.drafts[0].via ? h('div', { class: 'btns' }, h('button', { type: 'button', class: 'ghost', onclick: () => aiByCopy(S.drafts[0].via) }, t('tpl_ai'))) : null]);
 }
 let emoOpen = false;
 function wEditor(m) {
   const ed = S.ed;
-  const ta = h('textarea', { id: 'edtext', class: 'edtext', rows: 10, placeholder: t('ed_ph') }); ta.value = ed.text;
+  const ta = h('textarea', { id: 'edtext', class: 'edtext', rows: 3, placeholder: t('ed_ph') }); ta.value = ed.text;
   const cnt = h('div', { class: 'count' }, countInfo(ed.text, ed.kind));
   ta.addEventListener('input', () => { ed.text = ta.value; ed.open = true; cnt.textContent = countInfo(ta.value, ed.kind); save(); });
-  const langBtn = isEnText(ed.text || ' ') ? t('p_ko') : t('p_en');
   const emoRow = emojiOk(ed.kind) ? h('div', { class: 'emorow', hidden: !emoOpen },
     h('div', { class: 'emos', role: 'group', 'aria-label': t('emo') }, EMOJI.map(e => h('button', { type: 'button', class: 'emo', 'aria-label': e, onpointerdown: ev => ev.preventDefault(), onclick: () => insertEmoji(e) }, e))),
     h('p', { class: 'small soft' }, t('emo_hint'))) : null;
@@ -1050,7 +1134,7 @@ function wEditor(m) {
   };
   ta.addEventListener('input', drawBlank);
   drawBlank();
-  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight + 4, 160) + 'px'; };
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight + 4, 96) + 'px'; };
   ta.addEventListener('input', fit); requestAnimationFrame(fit); setTimeout(fit, 120);
   m.append(h('div', { id: 'editor', class: 'card editor' },
     h('div', { class: 'dhead' }, h('b', null, t('editor')), ed.kind && K(ed.kind) ? h('small', { class: 'soft' }, nm(K(ed.kind))) : null),
@@ -1062,19 +1146,16 @@ function wEditor(m) {
       h('button', { type: 'button', class: 'chip', onclick: () => runPolish('short') }, t('p_short')),
       h('button', { type: 'button', class: 'chip', onclick: () => runPolish('warm') }, t('p_warm')),
       h('button', { type: 'button', class: 'chip', onclick: () => runPolish('polite') }, t('p_polite')),
-      h('button', { type: 'button', class: 'chip', onclick: () => runPolish('lang') }, langBtn),
       h('button', { type: 'button', class: 'chip', onclick: swapQuote }, t('p_quote'))),
-    h('div', { class: 'flab mt' }, t('send')),
-    h('div', { class: 'sendbig' },
+    h('div', { class: 'sendbig two' },
       h('button', { type: 'button', class: 'pill kakao big', onclick: () => sendCopy('copied_send') }, t('send_copy')),
-      h('button', { type: 'button', class: 'pill big', onclick: openCard }, t('s_card'))),
-    isPhone() ? h('div', { class: 'btns' }, smsLink()) : null,
-    h('details', { class: 'more' }, h('summary', null, t('more')),
+      h('button', { type: 'button', class: 'pill big', onclick: () => { saveRecord(); openCard(); } }, t('s_card'))),
+    h('details', { class: 'more' }, h('summary', null, t('send_more')),
       h('div', { class: 'btns' },
-        h('button', { type: 'button', class: 'ghost', onclick: () => ensureFinal(() => openMulti()) }, t('multi')),
-        h('button', { type: 'button', class: 'ghost', onclick: () => ensureFinal(txt => saveWord(txt, ed.kind)) }, t('s_word')),
-        h('button', { type: 'button', class: 'ghost', onclick: () => { if (!edText().trim()) { toast(t('need_text')); return; } saveRecord(); toast(t('saved_rec')); } }, t('s_save')),
-        h('button', { type: 'button', class: 'ghost', onclick: openRestart }, t('s_new'))))));
+        h('button', { type: 'button', class: 'ghost', onclick: () => ensureFinal(() => { saveRecord(); openMulti(); }) }, t('multi')),
+        isPhone() ? smsLink() : null,
+        h('button', { type: 'button', class: 'ghost', onclick: () => ensureFinal(txt => saveWord(txt, ed.kind)) }, t('s_word')))),
+    h('p', { class: 'small soft autosave' }, t('auto_saved'))));
 }
 function edText() { const ta = document.getElementById('edtext'); return ta ? ta.value : S.ed.text; }
 /* 완성본: 내보내기 전에 이름표를 빼고, [ ] 빈칸이 남았으면 채우거나 지우게 함 */
@@ -1427,16 +1508,14 @@ function openSettings() {
       field(t('st_sign'), sign),
       field(t('st_faith'), seg([{ id: true, label: t('on') }, { id: false, label: t('off') }], S.set.faith, v => { setSet('faith', v); draw(); renderMain(); })),
       ...(S.set.faith ? bibleNotes() : []),
+      emoCheck(),
       field(t('st_font'), seg([{ id: 1, label: t('f1') }, { id: 2, label: t('f2') }, { id: 3, label: t('f3') }], S.set.font, v => { setSet('font', v); renderHead(); draw(); })),
       field(t('st_ai'), seg([{ id: 'claude', label: t('ai_claude') }, { id: 'gemini', label: t('ai_gemini') }, { id: 'chatgpt', label: t('ai_gpt') }], S.set.ai, v => { setSet('ai', v); draw(); renderMain(); })),
       ...(WEB ? [keyField(draw)] : []),
       (() => { const dt = h('details', { class: 'more' }, h('summary', null, t('st_more')),
-        field(t('st_ui'), chips(Object.keys(LANGS).map(id => ({ id, label: langName(id) })), S.set.ui, v => { setSet('ui', v); renderAll(); openSettings(); })),
-        field(t('st_lang'), chips(langItems(), S.set.outLang, v => { setSet('outLang', v); draw(); renderAll(); })),
         field(t('st_tone'), chips(E.TONES.map(x => ({ id: x.id, label: nm(x) })), S.set.tone, v => { setSet('tone', v); draw(); renderMain(); })),
         h('div', { class: 'btns' },
-          h('button', { type: 'button', class: 'ghost sm', onclick: () => { closeSheet(); setTimeout(openLangs, 220); } }, t('m_lang') + ' · ' + lcode(pairOf()[0]) + '/' + lcode(pairOf()[1])),
-          h('button', { type: 'button', class: 'ghost sm', onclick: reloadApp }, t('rs_reload')),
+          h('button', { type: 'button', class: 'ghost sm', onclick: () => { closeSheet(); S.tab = 'kinds'; save(); window.scrollTo(0, 0); renderAll(); } }, t('m_kinds')),
           h('button', { type: 'button', class: 'ghost sm', onclick: () => { setSet('seen', false); closeSheet(); S.tab = 'write'; renderAll(); window.scrollTo(0, 0); } }, t('guide_again'))),
         h('div', { class: 'field' }, h('span', { class: 'flab' }, t('st_store')), h('p', { class: 'small', id: 'storeinfo' }, DB.ok ? t('store_db') : t('store_local'))),
         h('div', { class: 'btns' }, h('button', { type: 'button', class: 'ghost sm', onclick: exportJson }, t('rc_export')), importBtn()));
@@ -2578,9 +2657,10 @@ function cardFrom(lang) {
   if (lang === 'en') return 'From ' + s;
   return /(드림|올림)$/.test(s) ? s : s + ' 드림';
 }
-function openCard() {
-  if (!edText().trim()) { openCardRaw(); return; }
-  ensureFinal(() => openCardRaw());
+function openCard(bg) {
+  const pre = typeof bg === 'string' && BG[bg] ? bg : '';
+  if (!edText().trim()) { openCardRaw(pre); return; }
+  ensureFinal(() => openCardRaw(pre));
 }
 /* 그림 카드 예문·제목은 한국어·영어만 있음: 한국어 글이면 한국어, 그 밖의 말이면 영어 */
 function cardLangOf(src) {
@@ -2588,9 +2668,9 @@ function cardLangOf(src) {
   const o = S.set.outLang;
   return o === 'ko' || o === 'both' || (!LANGS[o] && L() === 'ko') ? 'ko' : 'en';
 }
-function openCardRaw() {
+function openCardRaw(pre) {
   const src = edText().trim();
-  const st = { bg: guessBg(src, S.ed.kind), season: seasonOf(src), lang: cardLangOf(src), title: '', tAuto: true, text: src, xAuto: !src, si: { f: false, i: 0 }, ti: { f: false, i: 0 }, from: '', fAuto: true, sty: 1 };
+  const st = { bg: pre || guessBg(src, S.ed.kind), season: seasonOf(src), lang: cardLangOf(src), title: '', tAuto: true, text: src, xAuto: !src, si: { f: false, i: 0 }, ti: { f: false, i: 0 }, from: '', fAuto: true, sty: 1 };
   const eid = () => st.bg === 'season' ? 'season_' + st.season : st.bg;
   const did = () => st.sty > 1 && BG[eid() + '_' + st.sty] ? eid() + '_' + st.sty : eid();
   const noMb = arr => S.set.faith ? (arr || []).filter(x => !/명복/.test(x)) : (arr || []);
@@ -2658,10 +2738,12 @@ function openCardRaw() {
       toast(t('card_copied'));
     } catch (e) { toast(t('card_copy_fail')); }
   } }, t('card_copy'));
+  const picDet = h('details', { class: 'more picdet' }, h('summary', null, t('card_bg')), picBox);
+  picDet.open = !pre;
   body.append(
-    h('div', { class: 'field' }, h('span', { class: 'flab' }, t('card_bg')), picBox),
     cv, note,
-    h('div', { class: 'btns' }, copyBtn, saveBtn),
+    h('div', { class: 'btns cardacts' }, copyBtn, saveBtn),
+    picDet,
     field(t('card_head'), tIn),
     h('div', { class: 'field' }, h('span', { class: 'flab' }, t('card_titles')), titleBox),
     h('div', { class: 'field' }, h('span', { class: 'flab' }, t('card_samples')), h('small', { class: 'hint' }, t('card_samples_h')),
